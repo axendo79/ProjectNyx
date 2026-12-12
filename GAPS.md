@@ -82,6 +82,16 @@ ADR 0030's ordinary writer compares retained semantic contents and returns the
 original committed pair; the raw legacy wrapper retains the original event ID.
 No hash formula or accepted event semantics changed.
 
+### Report-detail candidate-load error classification — resolved
+**Resolved P3:** Under [ADR 0031 section 8(g)](decisions/0031-source-report-claims.md#g-named-reader-adapter-inputs-and-exact-return-shape),
+the initial named candidate read in `src/nyx/reports.py` now raises
+`IntegrityError` for malformed projector-1 JSON and missing projector-2
+candidate-map nodes. The four original synthetic cases failed before the
+change under both transaction owners. [Reader regressions](tests/test_report_reader_errors.py)
+check exact causes, identity of existing integrity errors, caller savepoints,
+missing IDs, invalid requests and unchanged event and payload rows.
+The adapter still accepts only projectors "1" and "2".
+
 ### Typed identity freshness and `is_stale` — resolved for stage two
 **RESOLVED:** `storage.read_identity_status` and its typed wrappers disclose
 record presence, applied progress, and append freshness for versions "1"/"2".
