@@ -119,7 +119,12 @@ def read_report_details(conn, claim_candidate_ids, *, projector_version):
     progress = storage.read_projection_status(conn, projector_version)['derived_progress']
     result, stale = [], False
     for identifier in claim_candidate_ids:
-        candidate = storage.read_claim_candidate(conn, identifier, projector_version)
+        try:
+            candidate = storage.read_claim_candidate(conn, identifier, projector_version)
+        except ValueError as exc:
+            if isinstance(exc, integrity.IntegrityError):
+                raise
+            raise integrity.IntegrityError(f'inconsistent report provenance: {exc}') from exc
         if candidate is None: raise KeyError(identifier)
         _require(isinstance(candidate, dict) and candidate.get('claim_candidate_id') == identifier,
                  'named candidate slot identifies a different record')
