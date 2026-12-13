@@ -327,7 +327,8 @@ def read_details(conn, *, projector_version, handle):
         if belief is None:
             raise KeyError(bid)
         candidates = (dict(live=belief['claim_candidates'], retained=[]) if projector_version == '2'
-                      else storage.read_candidate_sets(conn, bid, projector_version))
+                      else storage._candidate_sets(conn, snapshot, belief, projector_version,
+                                                   separate_live=True))
         tip = conn.execute('SELECT max(rowid) FROM events').fetchone()[0] or 0
         return dict(status='ok', prefix=prefix, stale=tip > prefix['log_position'],
                     belief=belief, **candidates)

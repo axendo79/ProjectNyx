@@ -1452,14 +1452,23 @@ def read_candidate_sets(conn, belief_id, projector_version):
     belief = snapshot.belief(belief_id)
     if belief is None:
         return None
+    return _candidate_sets(conn, snapshot, belief, projector_version, separate_live=False)
+
+
+def _candidate_sets(conn, snapshot, belief, projector_version, *, separate_live):
+    """Check every member of a belief loaded from this transaction's snapshot."""
     live, retained = [], []
     for candidate in belief["claim_candidates"]:
         details = _candidate_details(conn, snapshot, candidate["claim_candidate_id"], projector_version,
                                      expected=candidate)
         if details is None:
             raise ValueError("belief candidate differs from indexed candidate")
-        (live if details["ending_relation"] is None else retained).append(
-            candidate if details["ending_relation"] is None else details)
+        # Detail also returns the belief. Keep its contents independently
+        # editable. A set-only caller needs just one copy of each live row.
+        if details["ending_relation"] is None:
+            live.append(details["candidate"] if separate_live else candidate)
+        else:
+            retained.append(details)
     return {"live": live, "retained": retained}
 
 
