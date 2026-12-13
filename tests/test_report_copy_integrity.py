@@ -92,3 +92,26 @@ def test_invalid_digest_is_a_bundle_integrity_error(tmp_path, empty_bundle):
     with pytest.raises(integrity.IntegrityError, match='hash mismatch'):
         restore(empty_bundle, tmp_path / 'out')
     assert not list(tmp_path.glob('out*'))
+
+
+@pytest.mark.parametrize('operation', ['backup', 'restore'])
+def test_reserved_destination_refused_before_resolution(tmp_path, monkeypatch, operation):
+    target = tmp_path / 'reserved'
+    redirect = tmp_path / 'redirect'
+    try:
+        target.symlink_to(redirect, target_is_directory=operation == 'backup')
+    except OSError:
+        # Windows can require a privilege to create a link.
+        original, resolve = Path.is_symlink, Path.resolve
+        monkeypatch.setattr(Path, 'is_symlink', lambda p: p == target or original(p))
+        monkeypatch.setattr(Path, 'resolve', lambda p, *a, **kw:
+                            redirect if p == target else resolve(p, *a, **kw))
+    with closing(deployment(tmp_path).open_writer(create=True, indexed_projectors=set())) as conn:
+        if operation == 'restore':
+            bundle = capture(conn, tmp_path / 'archive')
+            with pytest.raises(FileExistsError):
+                restore(bundle, target)
+        else:
+            with pytest.raises(FileExistsError):
+                capture(conn, target)
+    assert not redirect.exists()

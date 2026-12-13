@@ -22,6 +22,14 @@ def _revision(value, name):
         raise ValueError(f'{name} must name the exact release revision')
 
 
+def _fresh_path(name):
+    # Resolving first would silently redirect a dangling final component.
+    path = Path(name)
+    if path.is_symlink() or path.exists():
+        raise FileExistsError(path)
+    return path.resolve()
+
+
 def backup_bundle(conn, destination, *, projector_version, software_revision, policy_revision):
     """Quiesce the owning writer; capture SQLite, retained requests and loaded policy.
 
@@ -32,8 +40,7 @@ def backup_bundle(conn, destination, *, projector_version, software_revision, po
     _revision(software_revision, 'software_revision'); _revision(policy_revision, 'policy_revision')
     if not isinstance(conn, writer.WriterConnection) or conn.owner_lock is None or conn.report_policy is None:
         raise ValueError('backup requires the owning trusted report writer')
-    target = Path(destination).resolve()
-    if target.exists(): raise FileExistsError(target)
+    target = _fresh_path(destination)
     with conn.append_lock:
         if conn.in_transaction: raise RuntimeError('backup requires no active writer transaction')
         imports = report_importer.imports_dir(conn)
@@ -89,7 +96,7 @@ def _bundle(bundle, projector_version):
 def restore_bundle(bundle, store, *, repositories, projector_version):
     """Restore only to a fresh destination, after bundle and full policy validation."""
     report_importer.selected(projector_version)
-    destination = Path(store).resolve()
+    destination = _fresh_path(store)
     if destination.is_relative_to(Path(bundle).resolve()):
         raise ValueError('restore destination must be outside the input bundle')
     for suffix in ('', '.imports', '.policy', '-wal', '-shm', '-journal'):

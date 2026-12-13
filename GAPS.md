@@ -214,7 +214,8 @@ backup must preserve requests and release material with its store. Assignment
 empty request directory, reuse of occupied SQLite companion paths, malformed
 digest handling and re-reading source files after validating a separate copy.
 [Regression cases](tests/test_report_copy_integrity.py) check early refusal
-and use of the checked image. Restore still requires a trusted quiescent
+and use of the checked image. A dangling link at either output name also
+counts as occupied before resolution. Restore still requires a trusted quiescent
 bundle and a fresh destination. Filesystem failure during output can leave
 partial files. No atomic multi-file install or private protection is claimed.
 
