@@ -54,7 +54,7 @@ def _populate_report(conn, projector_version):
 def test_candidate_storage_corruption_uses_report_integrity_error(
         tmp_path, projector_version, caller_transaction):
     # ADR 0031 section 8(g): corrupt provenance differs from an absent named ID.
-    with closing(storage.init_db(tmp_path / 'synthetic.db', create=True)) as conn:
+    with closing(storage.init_db(tmp_path / 'synthetic.db', create=True, indexed_projectors=set())) as conn:
         _populate_report(conn, projector_version)
         read = lambda names: reports.read_report_details(
             conn, names, projector_version=projector_version)
@@ -108,7 +108,7 @@ def test_typed_integrity_error_keeps_identity_and_cause(
         assert (identifier, version) == ('candidate', projector_version)
         raise error from cause
 
-    with closing(storage.init_db(tmp_path / 'typed.db', create=True)) as conn:
+    with closing(storage.init_db(tmp_path / 'typed.db', create=True, indexed_projectors=set())) as conn:
         _populate_report(conn, projector_version)
         log = _layer_a(conn)
         monkeypatch.setattr(storage, 'read_claim_candidate', corrupt_candidate)
@@ -125,3 +125,87 @@ def test_typed_integrity_error_keeps_identity_and_cause(
         assert conn.in_transaction is caller_transaction
         assert _layer_a(conn) == log
         conn.rollback()
+
+
+def _store_null_candidate(conn, version):
+    """A present, decodable JSON null, including a correctly hashed version-2 leaf."""
+    from nyx import merkle
+
+    with conn:
+        if version == '1':
+            assert conn.execute(
+                "UPDATE projected_claim_candidates SET content='null' "
+                "WHERE projector_version='1' AND claim_candidate_id='candidate'").rowcount == 1
+        else:
+            leaf = merkle.put(None, 'candidate', None)
+            conn.execute('INSERT INTO committed_nodes VALUES (?, ?, ?)', (version, leaf.digest, leaf.raw))
+            assert conn.execute(
+                "UPDATE committed_roots SET root_hash=? "
+                "WHERE projector_version='2' AND kind='claim_candidates'", (leaf.digest,)).rowcount == 1
+
+
+@pytest.mark.parametrize('projector_version', ['1', '2'])
+@pytest.mark.parametrize('caller_transaction', [False, True])
+def test_stored_null_is_not_a_missing_name(tmp_path, projector_version, caller_transaction):
+    path = tmp_path / 'null.db'
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as writer:
+        _populate_report(writer, projector_version)
+        before = _layer_a(writer)
+        _store_null_candidate(writer, projector_version)
+        with closing(storage.open_readonly(path)) as reader:
+            reader.autocommit = True
+            if caller_transaction:
+                reader.execute('SAVEPOINT caller')
+            with pytest.raises(integrity.IntegrityError, match='inconsistent report provenance'):
+                reports.read_report_details(reader, ['candidate'], projector_version=projector_version)
+            assert reader.in_transaction is caller_transaction
+            with pytest.raises(KeyError) as missing:
+                reports.read_report_details(reader, ['absent'], projector_version=projector_version)
+            assert type(missing.value) is KeyError and missing.value.args == ('absent',)
+            assert reader.in_transaction is caller_transaction
+            if caller_transaction:
+                reader.execute('ROLLBACK TO caller')
+                reader.execute('RELEASE caller')
+            assert not reader.in_transaction and reader.total_changes == 0
+        assert _layer_a(writer) == before
+
+
+@pytest.mark.parametrize('projector_version', ['1', '2'])
+@pytest.mark.parametrize('caller_transaction', [False, True])
+def test_autocommit_reader_snapshot_across_publication(tmp_path, projector_version, caller_transaction):
+    path = tmp_path / 'advance.db'
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as writer:
+        _populate_report(writer, projector_version)
+        with closing(storage.open_readonly(path)) as reader:
+            reader.autocommit = True
+
+            def read(name='candidate'):
+                return reports.read_report_details(reader, [name], projector_version=projector_version)
+
+            if caller_transaction:
+                reader.execute('SAVEPOINT caller')
+            before = read()
+            assert before['publication'] == {'log_position': 2, 'stale': False}
+            stamp = '2026-10-28T11:00:03+00:00'
+            pair = events.build_event(
+                event_type=events.ENTITY_MENTION_RECORDED, origin_type='observed',
+                source={'actor_id': 'synthetic-author'}, source_class='synthetic',
+                occurred_at=stamp, recorded_at=stamp, event_id='event-3',
+                entity_refs=['other'], prev_event_hash=storage.last_event_hash(writer),
+                payload={'mention_id': 'other-mention', 'subject_id': 'other',
+                         'text': 'another subject', 'link_state': 'constitutive'})
+            storage.safe_append_event(writer, *pair, projector_version)
+            assert storage.materialize_pending(writer, stamp, projector_version) == 1
+            log = _layer_a(writer)
+            if caller_transaction:
+                assert read() == before
+                reader.execute('ROLLBACK TO caller')
+                reader.execute('RELEASE caller')
+            after = read()
+            assert after['publication'] == {'log_position': 3, 'stale': False}
+            assert after['reports'] == before['reports']
+            assert not reader.in_transaction
+            with pytest.raises(KeyError):
+                read('absent')
+            assert not reader.in_transaction and reader.total_changes == 0
+            assert _layer_a(writer) == log

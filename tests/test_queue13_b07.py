@@ -21,7 +21,7 @@ def tied_log():
 def test_b07_tied_cutoff_has_complete_chain_in_hash_order(tmp_path):
     log = tied_log()
     before = "2026-07-13T23:59:59.999999Z"
-    with closing(storage.init_db(tmp_path / "tied.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "tied.db", create=True, indexed_projectors=set())) as conn:
         for pair in log:
             append(conn, pair)
         earlier = projection.project_snapshot(decoded(log), before, "3")

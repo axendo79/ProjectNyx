@@ -16,7 +16,7 @@ def expiry(targets, bid="b-a"):
 def test_expiry_no_successor_and_scalar_refusal(tmp_path, monkeypatch):
     from nyx import transition_dependencies
     log = simple_log()
-    with closing(storage.init_db(tmp_path / "store.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "store.db", create=True, indexed_projectors=set())) as conn:
         for pair in log: append(conn, pair)
         calls = []
         original = transition_dependencies.check_transition_dependencies
@@ -44,7 +44,7 @@ def test_report_expiry_refuses(tmp_path, monkeypatch):
     pair = event(events.CANDIDATE_EXPIRED, expiry(["c-A"]), 3, log[-1])
     with pytest.raises(NotImplementedError, match="report"):
         projection.project_snapshot(decoded(log + [pair]), T2, "3")
-    with closing(storage.init_db(tmp_path / "store.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "store.db", create=True, indexed_projectors=set())) as conn:
         ordinary = initial_log()
         for item in ordinary: append(conn, item)
         pair = event(events.CANDIDATE_EXPIRED, expiry(["c-A"]), 3, ordinary[-1])
@@ -61,7 +61,7 @@ def test_report_expiry_refuses(tmp_path, monkeypatch):
                                      "reverse_predecessors", "reverse_restrictions"])
 def test_every_transition_checks_dependencies(tmp_path, monkeypatch, kind, data, damage):
     log = initial_log()
-    with closing(storage.init_db(tmp_path / "store.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "store.db", create=True, indexed_projectors=set())) as conn:
         for pair in log: append(conn, pair)
         snapshot = storage.read_snapshot(conn, "3")
         cid = "c-B" if damage.startswith("reverse_") else "c-A"

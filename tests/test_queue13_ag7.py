@@ -13,7 +13,7 @@ def ddl(conn):
 def test_ag7_schema5_migration_preserves_all_unrelated_ddl_bytes(tmp_path):
     source, copy = tmp_path / "schema4.db", tmp_path / "schema5.db"
     schema_four(source)
-    with closing(storage.init_db(source)) as conn:
+    with closing(storage.init_db(source, indexed_projectors=set())) as conn:
         # Preserve layout, quoting and constraint text, not normalized SQL.
         with conn:
             conn.execute('CREATE TABLE "fixture_unrelated" (\n  "key" TEXT PRIMARY KEY,\n  value TEXT CHECK(length(value)>0)\n)')

@@ -36,7 +36,7 @@ def submit(path, belief_id, value):
 @pytest.fixture
 def live(tmp_path, monkeypatch):
     path = tmp_path / "nyx.db"
-    storage.init_db(path, create=True).close()
+    storage.init_db(path, create=True, indexed_projectors=set()).close()
     set_clock(monkeypatch, T1)
     a = submit(path, A, "one")
     set_clock(monkeypatch, T2)
@@ -130,7 +130,7 @@ def test_time_dependent_evaluation(live, monkeypatch):
 
 def test_determinism_and_layer_a_immutability(live, monkeypatch):
     path, conn, _ = live
-    with closing(storage.init_db(path)) as inspect:
+    with closing(storage.init_db(path, indexed_projectors=set())) as inspect:
         before = tuple(inspect.iterdump())
     def forbidden_clock():
         pytest.fail("explicit evaluation must not sample the clock")
@@ -138,7 +138,7 @@ def test_determinism_and_layer_a_immutability(live, monkeypatch):
     first = storage.evaluate_whole_view(conn, T3)
     second = storage.evaluate_whole_view(conn, T3)
     assert serialized(first) == serialized(second)
-    with closing(storage.init_db(path)) as inspect:
+    with closing(storage.init_db(path, indexed_projectors=set())) as inspect:
         assert tuple(inspect.iterdump()) == before
     assert not conn.in_transaction
 

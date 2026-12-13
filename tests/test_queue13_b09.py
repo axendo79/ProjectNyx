@@ -20,7 +20,7 @@ def test_b09_every_target_recording_instant_checked(tmp_path, late_id, stamp, al
     correction = event("correction_appended", payload("correction_appended", canonical_ids([early_id, late_id])),
                        4, log[-1], occurred_at=stamp)
     path = tmp_path / "different-instants.db"
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in log:
             append(conn, pair)
         if allowed:

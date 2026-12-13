@@ -80,6 +80,15 @@ class Report:
         return dict(ok=not self.data['failures'], **self.data)
 
 
+def _unique_object(pairs):
+    result = {}
+    for name, value in pairs:
+        if name in result:
+            raise ValueError('duplicate_payload_key')
+        result[name] = value
+    return result
+
+
 def read_log(conn, report):
     rows = conn.execute('SELECT rowid AS log_position,* FROM events ORDER BY rowid').fetchall()
     payloads = defaultdict(list)
@@ -90,7 +99,8 @@ def read_log(conn, report):
     for row in rows:
         envelope = {field: row[field] for field in FIELDS}
         eid = envelope['event_id']
-        report.check('event_schema', eid, envelope['schema_version'] == SCHEMA_VERSION,
+        report.check('event_schema', eid, envelope['schema_version'] == SCHEMA_VERSION or
+                     (report.data['projector'] == '4' and envelope['schema_version'] == '1'),
                      'unsupported event envelope schema version')
         report.check('event_schema', eid, envelope['origin_type'] in ORIGINS,
                      'unknown origin_type')
@@ -127,6 +137,15 @@ def read_log(conn, report):
                 if payload['redacted']:
                     report.skip('payload_hash', eid, 'redacted payload: no shipped redacted replay contract')
                 else:
+                    if envelope['schema_version'] == '1':
+                        if report.data['projector'] != '4':
+                            raise ValueError('unsupported strict profile')
+                        # json.loads also accepts BLOBs. The recorded strict profile requires text.
+                        if not isinstance(payload['ciphertext'], str):
+                            raise ValueError('missing strict payload text')
+                        # Preserve decoded member names before numeric conversion.
+                        json.loads(payload['ciphertext'], object_pairs_hook=_unique_object,
+                                   parse_int=str, parse_float=str)
                     data = json.loads(payload['ciphertext'])
                     payload_available = True
                     report.check('payload_hash', eid,
@@ -296,7 +315,7 @@ def load_projection(conn, version, report):
                     records[kind][row[1]] = record
                 except (TypeError, ValueError) as error:
                     report.check('coverage', row[1], False, f'invalid projected record: {error}')
-    elif version in ('2', '3'):
+    elif version in ('2', '3', '4'):
         trees = Trees(conn, report)
         root_rows = conn.execute("SELECT kind,root_hash FROM committed_roots WHERE projector_version=?", (version,)).fetchall()
         roots = dict(root_rows)
@@ -387,7 +406,7 @@ class Replay:
                 raise NotImplementedError(f'projector 0 has no {event_type} semantics')
             self.legacy(envelope, payload)
             return
-        transition = self.version == '3' and event_type in TRANSITIONS
+        transition = self.version in ('3', '4') and event_type in TRANSITIONS
         if event_type not in (OBSERVATION, MENTION) and not transition:
             raise NotImplementedError(f'stage two has no {event_type} semantics')
         records = self.records
@@ -448,7 +467,7 @@ class Replay:
                 source_class=envelope['source_class'], origin_type=envelope['origin_type'],
                 provenance_paths=[[{'event_id': link['event_id'], 'mention_id': mid, 'subject_id': sid},
                                    {'event_id': eid, 'belief_id': bid, 'claim_candidate_id': cid}]])
-            if self.version == '3':
+            if self.version in ('3', '4'):
                 candidate['live_status'] = 'live'
             records['claim_candidates'][cid] = candidate
             groups = self.collections.setdefault(bid, {k: {} for k in COLLECTIONS})
@@ -620,7 +639,7 @@ def check_freshness(conn, projector_version, entries, report):
                 for claim in payload['claims']:
                     subjects[claim['subject_id']] = eid
                     associations[claim['belief_id']] = claim['subject_id']
-            elif projector_version == '3' and envelope['event_type'] in TRANSITIONS:
+            elif projector_version in ('3', '4') and envelope['event_type'] in TRANSITIONS:
                 bid = payload['belief_id'] if envelope['event_type'] == EXPIRY else payload['claim']['belief_id']
                 subjects[associations[bid]] = eid
             else:
@@ -640,6 +659,9 @@ def check_freshness(conn, projector_version, entries, report):
         if projector_version == '3' or conn.execute(
                 "SELECT 1 FROM identity_event_index WHERE projector_version='3' LIMIT 1").fetchone():
             versions += ('3',)
+        if projector_version == '4' or conn.execute(
+                "SELECT 1 FROM identity_event_index WHERE projector_version='4' LIMIT 1").fetchone():
+            versions += ('4',)
         expected_subjects = {(v, sid): eid for v in versions for sid, eid in subjects.items()}
         expected_beliefs = {(v, bid): sid for v in versions for bid, sid in associations.items()}
         identity_rows = conn.execute('SELECT projector_version,subject_id,latest_event_id FROM identity_event_index').fetchall()
@@ -653,18 +675,96 @@ def check_freshness(conn, projector_version, entries, report):
                          'missing, extra or differing append index relative to the full committed log')
 
 
+def _audit_access_paths(conn, report):
+    """Check actual O8 index associations independently of the production DDL."""
+    paths = {
+        'mentions_text': ('o3_mentions', 'text_bytes', 'mention_key'),
+        'mentions_subject': ('o3_mentions', 'subject_id', 'mention_key'),
+        'subjects_lifecycle': ('o3_subjects', 'lifecycle_status', 'subject_key'),
+        'beliefs_subject': ('o3_beliefs', 'subject_id', 'lifecycle_status', 'belief_key'),
+        'beliefs_property': ('o3_beliefs', 'property_key', 'lifecycle_status', 'belief_key'),
+        'beliefs_subject_property': ('o3_beliefs', 'subject_id', 'property_key', 'lifecycle_status', 'belief_key'),
+        'event_profile': ('events', 'schema_version'),
+    }
+    for suffix, (table, *keys) in paths.items():
+        name = 'idx_o3_' + suffix
+        if table != 'events':
+            keys.insert(0, 'projector_version')
+        indexes = {r['name']: r for r in conn.execute(f'PRAGMA index_list({table})')}
+        columns = [(r['name'], r['desc'], r['coll']) for r in conn.execute(f'PRAGMA index_xinfo({name})')
+                   if r['key']]
+        report.check('coverage', name, name in indexes and not indexes[name]['partial']
+                     and not indexes[name]['unique'] and columns == [(key, 0, 'BINARY') for key in keys],
+                     'missing or inconsistent discovery access path')
+
+
+def _audit_discovery(conn, report, records, entries, position):
+    """Enumerate every O8 column directly from this verifier's replay."""
+    selected = report.data['projector']
+    params = (selected,)
+    if conn.execute('SELECT version FROM schema_meta').fetchone()[0] != 6:
+        if getattr(report, 'require_discovery', False):
+            report.check('coverage', 'o3_builds', False, 'discovery requires schema 6')
+        return
+    rows = {table: [tuple(row) for row in conn.execute(
+        f'SELECT * FROM {table} WHERE projector_version=?', params)]
+        for table in ('o3_builds', 'o3_subjects', 'o3_mentions', 'o3_beliefs')}
+    if not any(rows.values()) and not getattr(report, 'require_discovery', False):
+        return
+    _audit_access_paths(conn, report)
+    if position == 0:
+        for table in ('committed_roots', 'committed_nodes', 'candidate_relations',
+                      *(f'projected_{kind}' for kind in KINDS)):
+            present = conn.execute(f'SELECT 1 FROM {table} WHERE projector_version=? LIMIT 1', params).fetchone()
+            report.check('coverage', table, present is None, 'nonempty discovery genesis')
+    event = next((e for p, e, _ in entries if p == position), {})
+    expected = {
+        'o3_builds': [(selected, 'nyx-o3-index/1', position, event.get('event_id'), event.get('event_hash'))],
+        'o3_subjects': [(selected, sid, sid.encode(), subject['lifecycle_status'],
+                         subject['constituting_mention_id'], subject['event_id'])
+                        for sid, subject in records['entities'].items()],
+        'o3_mentions': [(selected, mid, mid.encode(), mention['subject_id'],
+                         mention['text'].encode(), mention['event_id'])
+                        for mid, mention in records['mentions'].items()],
+        'o3_beliefs': [(selected, bid, bid.encode(), belief['subject_id'], belief['property_id'],
+                        belief['property_id'].encode(), belief['lifecycle_status'])
+                       for bid, belief in records['beliefs'].items()],
+    }
+    for table, inventory in expected.items():
+        report.check('coverage', table, len(inventory) == len(rows[table]) and
+                     set(inventory) == set(rows[table]), 'missing, extra or altered discovery row')
+
+
+def verify_discovery(db, *, projector_version):
+    """Require a ready O3 publication, even when every row was removed."""
+    if projector_version not in ('2', '3', '4'):
+        raise ValueError('unsupported discovery projector')
+    report = Report(db, projector_version)
+    report.require_discovery = True
+    try:
+        with closing(open_readonly(db)) as conn:
+            verify_connection(conn, projector_version, report)
+    except (sqlite3.Error, OSError, ValueError, KeyError, TypeError) as error:
+        report.check('coverage', 'o3_inventory', False, type(error).__name__)
+    return report.result()
+
+
 def verify_connection(conn, version, report):
     conn.row_factory = sqlite3.Row
     conn.execute('BEGIN')  # One consistent snapshot for log, roots and progress.
     entries = read_log(conn, report)
     report.data['event_count'] = len(entries)
-    if version not in ('0', '1', '2', '3'):
+    if version not in ('0', '1', '2', '3', '4'):
         for kind in ('coverage', 'merkle', 'lineage'):
             report.skip(kind, version, 'unsupported projector contract')
         return
     if version == '3' and not report.check('coverage', 'schema',
-            conn.execute('SELECT version FROM schema_meta').fetchone()[0] == 5,
+            conn.execute('SELECT version FROM schema_meta').fetchone()[0] in (5, 6),
             'projector 3 requires schema 5'):
+        return
+    if version == '4' and not report.check('coverage', 'schema',
+            conn.execute('SELECT version FROM schema_meta').fetchone()[0] == 6,
+            'projector 4 requires schema 6'):
         return
     check_freshness(conn, version, entries, report)
     records, headers, trees = load_projection(conn, version, report)
@@ -679,7 +779,7 @@ def verify_connection(conn, version, report):
                                     'progress does not identify a log prefix')
         if not prefix_valid:
             position = 0  # Only a loop bound; no publication position is inferred.
-    elif version in ('1', '2', '3') and (any(records.values()) or (trees and trees.nodes)):
+    elif version in ('1', '2', '3', '4') and (any(records.values()) or (trees and trees.nodes)):
         prefix_valid = False
         report.check('coverage', 'derived_progress', False, 'materialization exists without a publication checkpoint')
     elif version == '0' and records['beliefs']:
@@ -714,6 +814,9 @@ def verify_connection(conn, version, report):
     replay = Replay(version, conn)
     expected = deepcopy(replay.records)
     expected_relations = {}
+    # A frozen reducer may refuse a later pending transition. The already
+    # reconstructed publication must still undergo every equality check.
+    prefix_complete = position == 0
     complete = True
     for p, envelope, payload in entries:
         if not complete:
@@ -724,27 +827,33 @@ def verify_connection(conn, version, report):
             if p == position:
                 expected = deepcopy(replay.records)
                 expected_relations = dict(replay.relations)
+                prefix_complete = True
         except NotImplementedError as error:
             complete = False
-            if version == '3' and envelope['event_type'] in TRANSITIONS:
+            if version in ('3', '4') and envelope['event_type'] in TRANSITIONS:
                 report.check('coverage', envelope['event_id'], False, str(error))
             else:
                 report.skip('coverage', envelope['event_id'], str(error))
         except (KeyError, TypeError, ValueError) as error:
             complete = False
             report.check('coverage', envelope['event_id'], False, f'independent reconstruction failed: {error}')
-    if complete and prefix_valid:
+    if version in ('2', '3', '4') and prefix_valid:
+        if prefix_complete:
+            _audit_discovery(conn, report, expected, entries, position)
+        elif getattr(report, 'require_discovery', False):
+            report.check('coverage', 'o3_builds', False, 'published prefix cannot be reconstructed')
+    if prefix_valid and (complete or (version in ('2', '3', '4') and prefix_complete)):
         for kind in KINDS:
             compare_maps(kind, expected[kind], records[kind], report)
-        if version in ('2', '3'):
+        if version in ('2', '3', '4'):
             pairs = {hashing.canonical_json([b['subject_id'], b['property_id']]): bid for bid, b in expected['beliefs'].items()}
             compare_maps('current_beliefs', pairs, records.get('current_beliefs', {}), report)
-        if version == '3':
+        if version in ('3', '4'):
             event_positions = {e['event_id']: p for p, e, _ in entries}
             expected_rows = {(cid, eid, relation, event_positions[eid])
                              for (cid, eid), relation in expected_relations.items()}
             rows = conn.execute("SELECT target_candidate_id,event_id,relation,log_position "
-                                "FROM candidate_relations WHERE projector_version='3'").fetchall()
+                                "FROM candidate_relations WHERE projector_version=?", (version,)).fetchall()
             report.check('relations', 'inventory', len(rows) == len(expected_rows) and
                          {tuple(row) for row in rows} == expected_rows,
                          'missing, extra, duplicate or altered relation relative to recorded transitions')
@@ -760,7 +869,7 @@ def verify_connection(conn, version, report):
                              'candidate status/superseding events differ from relation and recorded event')
     else:
         report.skip('coverage', 'projection equality', 'complete reconstruction or valid publication prefix unavailable')
-    if version in ('2', '3'):
+    if version in ('2', '3', '4'):
         check_headers(headers, trees, replay, entries, report)
         # Publication retains immutable nodes (ADR 0025); checking only the
         # surviving current header would miss deletion of historical lineage.

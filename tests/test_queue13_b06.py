@@ -13,7 +13,7 @@ def test_b06_untargeted_report_unchanged_through_ordinary_chain(tmp_path):
     log.append(event("observation_recorded", {"claims": [claim("report")]}, 3, log[-1],
                      source={"actor_id": "report", "config": {"report_vocabulary": "v1"}}))
     path = tmp_path / "coexisting.db"
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in log:
             append(conn, pair)
             assert_prefix(conn, path, log[:conn.execute("SELECT count(*) FROM events").fetchone()[0]])

@@ -48,7 +48,7 @@ def metadata_fixture(path, row=VALID_ROW, *, ddl=META_DDL, rows=None):
 def refused_unchanged(path, reason, *, create=False, detail=None):
     before = snapshot(path)
     with pytest.raises(storage.SchemaCompatibilityError) as error:
-        storage.init_db(path, create=create)
+        storage.init_db(path, create=create, indexed_projectors=set())
     assert error.value.reason == reason
     if detail is not None:
         assert detail in str(error.value)
@@ -63,9 +63,9 @@ def test_fresh_initialization(path, existing):
         with closing(sqlite3.connect(path)) as conn:
             conn.execute("VACUUM")
     before = datetime.now(timezone.utc)
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         row = conn.execute("SELECT * FROM schema_meta").fetchone()
-        assert row[:2] == (1, 5)
+        assert row[:2] == (1, 6)
         assert before <= datetime.fromisoformat(row[2]) <= datetime.now(timezone.utc)
         assert datetime.fromisoformat(row[2]).utcoffset().total_seconds() == 0
         assert row[3] == "nyx/0.0.0"
@@ -86,11 +86,11 @@ def test_fresh_initialization(path, existing):
 
 
 def test_supported_reopen(path):
-    storage.init_db(path, create=True).close()
+    storage.init_db(path, create=True, indexed_projectors=set()).close()
     before = snapshot(path)
     bytes_before = path.read_bytes()
     for _ in range(2):
-        storage.init_db(path).close()
+        storage.init_db(path, indexed_projectors=set()).close()
     assert snapshot(path) == before
     assert path.read_bytes() == bytes_before
 
@@ -146,7 +146,7 @@ def test_malformed_metadata(path, row):
         conn.execute("DELETE FROM schema_meta")
         conn.execute("INSERT INTO schema_meta VALUES (?, ?, ?, ?)", VALID_ROW)
         conn.commit()
-    storage.init_db(path).close()
+    storage.init_db(path, indexed_projectors=set()).close()
 
 
 @pytest.mark.parametrize("ddl", [
@@ -168,7 +168,7 @@ def test_multiple_metadata_rows(path):
 
 @pytest.mark.parametrize("version, reason", [
     (0, "zero_version"), (1, "unsupported_version"), (2, "unsupported_version"),
-    (3, "unsupported_version"), (6, "unsupported_version"),
+    (3, "unsupported_version"), (7, "unsupported_version"),
 ])
 def test_older_and_newer_versions(path, version, reason):
     # ADR 0025 extends refuse-and-preserve through version 3; no migration.
@@ -195,7 +195,7 @@ def test_failed_fresh_initialization(path, tmp_path, monkeypatch, failure):
             raise RuntimeError("injected validation failure")
         monkeypatch.setattr(storage, "_validate_schema", fail)
     with pytest.raises((sqlite3.DatabaseError, RuntimeError)):
-        storage.init_db(path, create=True)
+        storage.init_db(path, create=True, indexed_projectors=set())
     with closing(sqlite3.connect(path)) as conn:
         assert conn.execute("SELECT count(*) FROM sqlite_master").fetchone() == (0,)
     # Failure closes its connection and releases locks; no partial initialization.
@@ -205,22 +205,22 @@ def test_failed_fresh_initialization(path, tmp_path, monkeypatch, failure):
 
 
 def test_repeated_init_detects_substitution(path, tmp_path):
-    storage.init_db(path, create=True).close()
+    storage.init_db(path, create=True, indexed_projectors=set()).close()
     replacement = tmp_path / "replacement.db"
-    metadata_fixture(replacement, (1, 6, "time", "software"))
+    metadata_fixture(replacement, (1, 7, "time", "software"))
     replacement.replace(path)
     refused_unchanged(path, "unsupported_version")
 
 
 def test_fold_versus_replay_equality(path):
-    storage.init_db(path, create=True).close()
+    storage.init_db(path, create=True, indexed_projectors=set()).close()
     belief = record_observation(path, {
         "belief_id": "entity:test/property:value", "value": "one",
         "verifiability": "externally_checkable", "occurred_at": "2026-07-12T00:00:00Z",
         "source": {"actor_id": "sensor:test", "config": {}},
         "source_class": "direct_observation",
     })
-    with closing(storage.init_db(path)) as conn:
+    with closing(storage.init_db(path, indexed_projectors=set())) as conn:
         assert projection.project(storage.read_all_events(conn), belief["projected_as_of"], "0") == {
             belief["belief_id"]: storage.read_belief(conn, belief["belief_id"])
         }
@@ -230,7 +230,7 @@ def test_fold_versus_replay_equality(path):
 @pytest.mark.parametrize("kind", ["supported", "unversioned", "view"])
 def test_create_nonempty_refuses(path, kind):
     if kind == "supported":
-        storage.init_db(path, create=True).close()
+        storage.init_db(path, create=True, indexed_projectors=set()).close()
     else:
         with closing(sqlite3.connect(path)) as conn:
             conn.execute("CREATE VIEW v AS SELECT 1" if kind == "view" else "CREATE TABLE events (id)")
@@ -239,12 +239,12 @@ def test_create_nonempty_refuses(path, kind):
 
 def test_ordinary_open_never_creates(path):
     with pytest.raises(sqlite3.OperationalError):
-        storage.init_db(path)
+        storage.init_db(path, indexed_projectors=set())
     assert not path.exists()
 
 
 def test_write_connection_validates_before_use(path):
-    metadata_fixture(path, (1, 6, "time", "software"))
+    metadata_fixture(path, (1, 7, "time", "software"))
     before = snapshot(path)
     with pytest.raises(storage.SchemaCompatibilityError):
         record_observation(path, {
@@ -304,7 +304,7 @@ def test_generated_diagnostic_among_four_columns_refuses(path):
 def test_check_comparison_ignores_formatting_and_comments(path):
     ddl = META_DDL.replace("CHECK (id = 1)", 'check ([id] /* annotation */ = 1)').replace("typeof(version)", 'TYPEOF("version")')
     metadata_fixture(path, ddl=ddl)
-    storage.init_db(path).close()
+    storage.init_db(path, indexed_projectors=set()).close()
 
 
 def test_check_text_in_comment_does_not_count(path):

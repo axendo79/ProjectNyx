@@ -20,7 +20,7 @@ def transition_log():
 
 def test_reads_and_every_prefix(tmp_path):
     log = transition_log()
-    with closing(storage.init_db(tmp_path / "store.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "store.db", create=True, indexed_projectors=set())) as conn:
         for pos, pair in enumerate(log, 1):
             append(conn, pair)
             snapshot = projection.project_snapshot(decoded(log), pair[0].recorded_at, "3")
@@ -53,7 +53,7 @@ def test_reads_and_every_prefix(tmp_path):
                                     "committed_roots", "projected_beliefs"])
 def test_append_and_publication_crash_recovers(tmp_path, table):
     log = transition_log()[:3]
-    with closing(storage.init_db(tmp_path / "store.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "store.db", create=True, indexed_projectors=set())) as conn:
         for pair in log[:2]: append(conn, pair)
         storage.safe_append_event(conn, *log[2], "3")
         # Layer A survives; until publication the previous atomic prefix remains.
@@ -74,7 +74,7 @@ def test_append_and_publication_crash_recovers(tmp_path, table):
 
 @pytest.mark.parametrize("damage", ["deleted", "relation", "position", "extra"])
 def test_relation_reads_refuse_corruption(tmp_path, damage):
-    with closing(storage.init_db(tmp_path / "store.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "store.db", create=True, indexed_projectors=set())) as conn:
         for pair in transition_log()[:3]: append(conn, pair)
         with conn:
             if damage == "deleted": conn.execute("DELETE FROM candidate_relations")
@@ -87,7 +87,7 @@ def test_relation_reads_refuse_corruption(tmp_path, damage):
 
 def test_selected_forward_freshness_and_frozen_inventory(tmp_path):
     log = simple_log()
-    with closing(storage.init_db(tmp_path / "store.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "store.db", create=True, indexed_projectors=set())) as conn:
         for pair in log:
             storage.safe_append_event(conn, *pair, "2")
             storage.materialize_pending(conn, T2, "2")
@@ -105,7 +105,7 @@ def test_cli_live_and_retained_at_cutoff(tmp_path, capsys):
     from nyx import cli
     path = tmp_path / "store.db"
     log = transition_log()
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in log: append(conn, pair)
     assert cli.main(["belief", "b-a", "--db", str(path), "--projector", "3", "--json"]) == 0
     current = json.loads(capsys.readouterr().out)

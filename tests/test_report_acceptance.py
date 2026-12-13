@@ -20,7 +20,7 @@ def test_slice_one_finish_line(tmp_path, monkeypatch, projector_version):
     d = deployment(tmp_path)
     paths = sorted(a[2] for a in d.policy.artifacts if a[:2] == (REPOSITORY, REVISION))
     release = git(ROOT, 'rev-parse', 'HEAD').decode().strip()
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         importer.prepare_import(conn, REPOSITORY, REVISION, paths, 'public', projector_version=projector_version)
         first = importer.resume_import(conn, 'public', projector_version=projector_version)
         assert first['publication']['log_position'] == tip(conn)[0]
@@ -65,7 +65,7 @@ def test_slice_one_finish_line(tmp_path, monkeypatch, projector_version):
         bundle = report_backup.backup_bundle(conn, tmp_path / 'bundle', projector_version=projector_version,
             software_revision=release, policy_revision=release)
     restored = report_backup.restore_bundle(bundle, tmp_path / 'restored.db', repositories={REPOSITORY: ROOT}, projector_version=projector_version)
-    with closing(restored.open_writer()) as conn:
+    with closing(restored.open_writer(indexed_projectors=set())) as conn:
         assert tip(conn) == before
         final = importer.resume_import(conn, 'public', projector_version=projector_version)
         assert final['publication'] == {'log_position': before[0], 'stale': False}
@@ -78,13 +78,13 @@ def test_slice_one_finish_line(tmp_path, monkeypatch, projector_version):
 def test_saved_uncommitted_requests_retirement_refuses_without_repair(tmp_path):
     config = policy_files(tmp_path)
     d = deployment(tmp_path, config)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         file = importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], 'uncommitted', projector_version='2')
         saved = file.read_bytes()
         assert tip(conn) == (0, None)
     (config / 'report-admission.json').write_text('{"format":"nyx.report-admission/1","admitted":[]}', encoding='utf-8')
     retired = deployment(tmp_path, config)
-    with closing(retired.open_writer()) as conn:
+    with closing(retired.open_writer(indexed_projectors=set())) as conn:
         with pytest.raises(ReportPolicyError): importer.resume_import(conn, 'uncommitted', projector_version='2')
         assert tip(conn) == (0, None)
         assert file.read_bytes() == saved
@@ -98,7 +98,7 @@ def test_correct_caller_definition_hash_never_supplies_reviewed_trust(tmp_path):
     digest = definition_digest(definition)
     supplied = source(d.policy)
     supplied['config']['report_vocabulary'].update(identity=definition['identity'], definition_digest=digest)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         before = tip(conn)
         with pytest.raises(ReportPolicyError):
             storage.append_submission(conn, mention(conn, d.policy, supplied), '2')
@@ -109,13 +109,13 @@ def test_correct_caller_definition_hash_never_supplies_reviewed_trust(tmp_path):
 def test_config_only_vocabulary_collision_precedes_retirement(tmp_path, event_kind):
     config = policy_files(tmp_path)
     d = deployment(tmp_path, config)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         m = mention(conn, d.policy)
         committed_m = ingestion.submit(conn, m, AS_OF, '2')
         o = observation(conn, d.policy)
         committed_o = ingestion.submit(conn, o, AS_OF, '2')
     (config / 'report-admission.json').write_text('{"format":"nyx.report-admission/1","admitted":[]}', encoding='utf-8')
-    with closing(deployment(tmp_path, config).open_writer()) as conn:
+    with closing(deployment(tmp_path, config).open_writer(indexed_projectors=set())) as conn:
         retained, committed = (m, committed_m) if event_kind == 'mention' else (o, committed_o)
         before = tip(conn)
         changed = json.loads(retained[0].source)

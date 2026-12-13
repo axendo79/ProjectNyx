@@ -39,7 +39,7 @@ def layer_a(conn):
 def test_append_refuses_unpublished_prefix_without_caller_publication(tmp_path, clock_step):
     now = AT
     with closing(storage.init_db(tmp_path / "store.db", create=True,
-                                 clock=lambda: now, threshold=THRESHOLD)) as conn:
+                                 clock=lambda: now, threshold=THRESHOLD, indexed_projectors=set())) as conn:
         first = storage.append_submission(conn, request(observation(-10, "64GB")), "0")
         storage.materialize_pending(conn, AT, "0")
         now = shifted(clock_step)
@@ -65,7 +65,7 @@ def test_append_refuses_unpublished_prefix_without_caller_publication(tmp_path, 
 @pytest.mark.parametrize("progress", [None, (1, "wrong-event"), (2, "tip")])
 def test_append_checks_both_progress_position_and_event_identity(tmp_path, progress):
     with closing(storage.init_db(tmp_path / "store.db", create=True,
-                                 clock=lambda: AT, threshold=THRESHOLD)) as conn:
+                                 clock=lambda: AT, threshold=THRESHOLD, indexed_projectors=set())) as conn:
         tip = storage.append_submission(conn, request(observation(0, "64GB")), "0")
         storage.materialize_pending(conn, AT, "0")
         with conn:
@@ -93,7 +93,7 @@ def test_skeleton_publishes_clamped_tip_and_refuses_backdated_correction(tmp_pat
             return datetime.fromisoformat(now).astimezone(tz)
 
     monkeypatch.setattr(skeleton, "datetime", Clock)
-    with closing(storage.init_db(path, create=True, threshold=THRESHOLD)) as conn:
+    with closing(storage.init_db(path, create=True, threshold=THRESHOLD, indexed_projectors=set())) as conn:
         storage.append_submission(conn, request(observation(-10, "64GB")), "0")
         storage.materialize_pending(conn, AT, "0")
         now = shifted(-100)

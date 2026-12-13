@@ -16,7 +16,7 @@ def test_b02_partly_stale_set_refuses_before_append_and_at_replay(tmp_path, kind
     targets = canonical_ids([stale, "m-live"])
     assert targets.index(stale) == (0 if stale == "a-stale" else 1)
     forged = event(kind, payload(kind, targets), 4, log[-1])
-    with closing(storage.init_db(tmp_path / "stale.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "stale.db", create=True, indexed_projectors=set())) as conn:
         for pair in log:
             append(conn, pair)
         before = contents(conn)

@@ -47,7 +47,7 @@ def test_frozen_snapshot_reads_before_new_type_and_refuses_when_reached(projecto
 @pytest.mark.parametrize('kind', ['candidate_replaced', 'candidate_expired'])
 def test_frozen_append_refuses_and_historical_rebuild_works(tmp_path, projector_version, kind):
     log = prefix()
-    with closing(storage.init_db(tmp_path / 'probe.db', create=True)) as conn:
+    with closing(storage.init_db(tmp_path / 'probe.db', create=True, indexed_projectors=set())) as conn:
         for pair in log:
             submit_fixture(conn, pair, BEFORE, projector_version)
         pair = transition(log, kind)
@@ -68,7 +68,7 @@ def test_frozen_append_refuses_and_historical_rebuild_works(tmp_path, projector_
 def test_legacy_handler_still_refuses_new_types(tmp_path, kind):
     pair = event(kind, {'targets': ['c-a'], 'belief_id': 'b-a',
                         'basis': {'kind': 'stated', 'statement': 'probe'}})
-    with closing(storage.init_db(tmp_path / 'legacy.db', create=True)) as conn:
+    with closing(storage.init_db(tmp_path / 'legacy.db', create=True, indexed_projectors=set())) as conn:
         before = tuple(conn.iterdump())
         with pytest.raises(NotImplementedError, match=f"^append handler for '{kind}' not implemented$"):
             storage.safe_append_event(conn, *pair, '0')

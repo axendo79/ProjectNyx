@@ -23,7 +23,7 @@ verifier = runpy.run_path(str(SCRIPT))
 def database(tmp_path, request):
     version = request.param
     path = tmp_path / 'verify.sqlite'
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         log = entries(version)
         for pair in log:
             storage.safe_append_event(conn, *pair, version)
@@ -48,7 +48,7 @@ def targeted(report, check):
 ])
 def test_non_object_publication_returns_json_coverage_failure(tmp_path, projector_version, table, content):
     path = tmp_path / 'non-object.sqlite'
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in entries(projector_version):
             storage.safe_append_event(conn, *pair, projector_version)
             storage.materialize_pending(conn, T2, projector_version)
@@ -222,7 +222,7 @@ def test_normal_read_and_projector_bugs_cannot_make_verifier_pass(database, monk
 def test_self_consistent_invalid_idempotency_commitment_fails(tmp_path):
     """RV3 review fixture: the envelope and derived hashes conceal no other defect."""
     path = tmp_path / 'idempotency.sqlite'
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         env, payload = entries('0')[0]
         storage.safe_append_event(conn, env, payload, '0')
         storage.materialize_pending(conn, T2, '0')
@@ -301,7 +301,7 @@ def test_readonly_opener_blocks_every_write(database, monkeypatch):
 def test_unpublished_event_is_pending_without_affecting_exit_status(tmp_path, version, capsys):
     path = tmp_path / 'pending.sqlite'
     log = entries(version)
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in log[:2]:
             storage.safe_append_event(conn, *pair, version)
             storage.materialize_pending(conn, T2, version)
@@ -324,7 +324,7 @@ def test_unpublished_event_is_pending_without_affecting_exit_status(tmp_path, ve
 def test_progress_claims_event_applied_but_projection_lacks_it(tmp_path, version):
     path = tmp_path / 'false-progress.sqlite'
     log = entries(version)
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in log[:2]:
             storage.safe_append_event(conn, *pair, version)
             storage.materialize_pending(conn, T2, version)
@@ -347,7 +347,7 @@ def test_multiple_claims_mentions_equal_times_and_arbitrary_values(tmp_path, ver
     c = event(events.OBSERVATION_RECORDED, {'claims': [claim(), claim('c-b', 'b-b', 's-b', 'm-b')]}, 3, b)
     d = event(events.OBSERVATION_RECORDED, {'claims': [claim('c-c', value={'event_id': 'literal, not a reference'}), claim('c-d')]},
               4, c, occurred_at=T0, recorded_at=c[0].recorded_at)
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in (a, b, c, d):
             storage.safe_append_event(conn, *pair, version)
             storage.materialize_pending(conn, T2, version)
@@ -357,7 +357,7 @@ def test_multiple_claims_mentions_equal_times_and_arbitrary_values(tmp_path, ver
 
 def test_unknown_version_and_empty_store_are_explicit(tmp_path):
     path = tmp_path / 'empty.sqlite'
-    storage.init_db(path, create=True).close()
+    storage.init_db(path, create=True, indexed_projectors=set()).close()
     for version in ('0', '1', '2', '999'):
         report = verifier['verify_store'](path, version)
         assert report['ok'], report
@@ -386,7 +386,7 @@ def test_replay_copy_count_scales_without_recopying_prefix(tmp_path, monkeypatch
     for size in (12, 24):
         path = tmp_path / f'{shape}-{size}.sqlite'
         previous = None
-        with closing(storage.init_db(path, create=True)) as conn:
+        with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
             for index in range(size):
                 subject = index if shape == 'mentions' else index // 6
                 sid, mid, bid = f's-{subject}', f'm-{subject}', f'b-{subject}'
@@ -487,7 +487,7 @@ def test_retained_tree_routes_are_hashed_once_per_key(tmp_path, monkeypatch):
         nodes, tree = {}, None
         for index in range(size):
             tree = merkle.put(tree, f'key-{index}', {'value': index}, nodes)
-        with closing(storage.init_db(path, create=True)) as conn:
+        with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
             with conn:
                 conn.executemany('INSERT INTO committed_nodes VALUES (?,?,?)',
                                  [('2', key, raw) for key, raw in nodes.items()])
@@ -524,7 +524,7 @@ def test_retained_routing_predicate_work_scales_with_nodes(tmp_path, monkeypatch
         nodes, tree = {}, None
         for index in range(size):
             tree = merkle.put(tree, f'key-{index}', index, nodes)
-        with closing(storage.init_db(tmp_path / f'predicates-{size}.db', create=True)) as conn:
+        with closing(storage.init_db(tmp_path / f'predicates-{size}.db', create=True, indexed_projectors=set())) as conn:
             with conn:
                 conn.executemany('INSERT INTO committed_nodes VALUES (?,?,?)',
                                  [('2', key, raw) for key, raw in nodes.items()])
@@ -556,7 +556,7 @@ def test_routing_summary_preserves_complete_audit(tmp_path, monkeypatch, damage)
             bad['right'] = bad['left']
         raw = hashing.canonical_json(bad)
         nodes[hashing._sha256_hex(raw)] = raw
-    with closing(storage.init_db(tmp_path / 'summary.db', create=True)) as conn:
+    with closing(storage.init_db(tmp_path / 'summary.db', create=True, indexed_projectors=set())) as conn:
         with conn:
             conn.executemany('INSERT INTO committed_nodes VALUES (?,?,?)',
                              [('2', key, raw) for key, raw in nodes.items()])
@@ -597,7 +597,7 @@ def test_digest_syntax_is_checked_once_per_string(tmp_path, monkeypatch):
             bad = {**json.loads(nodes[merkle.digest(tree)]), 'left': 'bad', 'prefix': prefix}
             raw = hashing.canonical_json(bad)
             nodes[hashing._sha256_hex(raw)] = raw
-        with closing(storage.init_db(tmp_path / f'syntax-{size}.db', create=True)) as conn:
+        with closing(storage.init_db(tmp_path / f'syntax-{size}.db', create=True, indexed_projectors=set())) as conn:
             with conn:
                 conn.executemany('INSERT INTO committed_nodes VALUES (?,?,?)',
                                  [('2', key, raw) for key, raw in nodes.items()])
@@ -634,7 +634,7 @@ def test_node_encoding_is_serialized_once_for_hash_and_bytes(tmp_path, monkeypat
         nodes = {}
         for index in range(size):
             merkle.put(None, f'key-{index}', index, nodes)
-        with closing(storage.init_db(tmp_path / f'encodings-{size}.db', create=True)) as conn:
+        with closing(storage.init_db(tmp_path / f'encodings-{size}.db', create=True, indexed_projectors=set())) as conn:
             with conn:
                 conn.executemany('INSERT INTO committed_nodes VALUES (?,?,?)',
                                  [('2', key, raw) for key, raw in nodes.items()])
@@ -656,7 +656,7 @@ def test_reused_node_encoding_retains_both_checks(tmp_path, damage):
         key = '0' * 64
     else:
         raw = json.dumps(json.loads(raw), ensure_ascii=False, indent=2)
-    with closing(storage.init_db(tmp_path / 'bad-encoding.db', create=True)) as conn:
+    with closing(storage.init_db(tmp_path / 'bad-encoding.db', create=True, indexed_projectors=set())) as conn:
         with conn:
             conn.execute('INSERT INTO committed_nodes VALUES (?,?,?)', ('2', key, raw))
         report = verifier['Report']('encoding-corruption', '2')

@@ -43,7 +43,7 @@ def mention(conn, name="a"):
 @pytest.fixture(params=["1", "2"])
 def db(tmp_path, request):
     path = tmp_path / "store.db"
-    with closing(storage.init_db(path, create=True, clock=lambda: AT, threshold=THRESHOLD)) as conn:
+    with closing(storage.init_db(path, create=True, clock=lambda: AT, threshold=THRESHOLD, indexed_projectors=set())) as conn:
         yield path, conn, request.param
 
 
@@ -121,7 +121,7 @@ def test_restart_rechecks_and_recovers_without_acknowledgment(db):
     original = submit(conn, original_request, version)
     request = mention(conn, "b")
     conn.close()
-    with closing(storage.init_db(path, clock=lambda: shifted(-121), threshold=THRESHOLD)) as restarted:
+    with closing(storage.init_db(path, clock=lambda: shifted(-121), threshold=THRESHOLD, indexed_projectors=set())) as restarted:
         before = tuple(restarted.iterdump())
         for _ in range(2):  # A lost refusal has no effect on the next attempt.
             with pytest.raises(writer.ClockSkewError):
@@ -236,7 +236,7 @@ def test_structured_refusal_surfaces_full_fields_on_stderr(tmp_path, monkeypatch
     def fail(*args, **kwargs):
         raise error
     path = tmp_path / "store.db"
-    storage.init_db(path, create=True, clock=lambda: AT, threshold=THRESHOLD).close()
+    storage.init_db(path, create=True, clock=lambda: AT, threshold=THRESHOLD, indexed_projectors=set()).close()
     if surface == "cli":
         monkeypatch.setattr(cli, "_run", fail)
         code = cli.main(["status", "--db", str(path)])
@@ -281,7 +281,7 @@ def test_reader_is_independent_and_second_writer_refuses_before_writes(db, monke
     lockfile = writer.lock_path(path)
     lock_before = lockfile.stat()
     with pytest.raises(writer.WriterBusyError):
-        storage.init_db(path, clock=lambda: AT, threshold=THRESHOLD)
+        storage.init_db(path, clock=lambda: AT, threshold=THRESHOLD, indexed_projectors=set())
     def forbidden(*args):
         pytest.fail("read-only opener must not acquire or create a lockfile")
     monkeypatch.setattr(writer, "acquire", forbidden)
@@ -294,7 +294,7 @@ def test_reader_is_independent_and_second_writer_refuses_before_writes(db, monke
 
 def test_readonly_does_not_create_missing_lockfile(tmp_path, monkeypatch):
     path = tmp_path / "store.db"
-    storage.init_db(path, create=True, clock=lambda: AT, threshold=THRESHOLD).close()
+    storage.init_db(path, create=True, clock=lambda: AT, threshold=THRESHOLD, indexed_projectors=set()).close()
     lockfile = writer.lock_path(path)
     lockfile.unlink()  # No owner; model an existing store without a lockfile.
     def forbidden(*args):
@@ -311,7 +311,7 @@ def test_killed_subprocess_releases_lock_for_new_writer(tmp_path):
 import sys, os
 from datetime import timedelta
 from nyx import storage
-conn = storage.init_db(sys.argv[1], create=True,
+conn = storage.init_db(sys.argv[1], indexed_projectors=set(), create=True,
     clock=lambda: "2026-07-13T12:00:00Z", threshold=timedelta(seconds=120))
 print(os.getpid(), flush=True)
 sys.stdin.read()
@@ -327,13 +327,13 @@ sys.stdin.read()
     try:
         assert int(ready.get(timeout=15).strip()) == proc.pid
         with pytest.raises(writer.WriterBusyError):
-            storage.init_db(path, clock=lambda: AT, threshold=THRESHOLD)
+            storage.init_db(path, clock=lambda: AT, threshold=THRESHOLD, indexed_projectors=set())
         with closing(storage.open_readonly(path)) as reader:
             assert storage.read_all_events(reader) == []
         proc.kill()
         proc.wait(timeout=15)
         assert proc.returncode != 0
-        with closing(storage.init_db(path, clock=lambda: AT, threshold=THRESHOLD)) as conn:
+        with closing(storage.init_db(path, clock=lambda: AT, threshold=THRESHOLD, indexed_projectors=set())) as conn:
             assert submit(conn, mention(conn), "2")[0].recorded_at == AT
     finally:
         if proc.poll() is None:

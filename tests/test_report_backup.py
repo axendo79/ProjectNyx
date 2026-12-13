@@ -20,7 +20,7 @@ def test_backup_restore_consistent_reports_resume_and_no_reappend(tmp_path, monk
     config = policy_files(tmp_path)
     d = deployment(tmp_path, config)
     revision = report_policy.git(ROOT, 'rev-parse', 'HEAD').decode().strip()
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         manifest = importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], 'one', projector_version=projector_version)
         saved = manifest.read_bytes()
         retained = importer.read_manifest(manifest, projector_version=projector_version)
@@ -49,7 +49,7 @@ def test_backup_restore_consistent_reports_resume_and_no_reappend(tmp_path, monk
     assert metadata['software_revision'] == metadata['policy_revision'] == revision
     assert dict(restored.policy.original_files) == originals
     assert (Path(str(restored.store) + '.imports') / 'one/requests.json').read_bytes() == saved
-    with closing(restored.open_writer()) as conn:
+    with closing(restored.open_writer(indexed_projectors=set())) as conn:
         assert tip(conn) == original_tip
         assert storage.read_projection_status(conn, projector_version) == original_status
         storage.read_all_events(conn)  # Consistent complete Layer A chain.
@@ -69,18 +69,18 @@ def test_backup_retired_definitions_and_committed_requests(tmp_path):
     from nyx import report_importer as importer, report_backup, report_policy
     config = policy_files(tmp_path)
     d = deployment(tmp_path, config)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], 'one', projector_version='2')
         importer.resume_import(conn, 'one', projector_version='2')
     (config / 'report-admission.json').write_text('{"format":"nyx.report-admission/1","admitted":[]}', encoding='utf-8')
     retired = deployment(tmp_path, config)
     revision = report_policy.git(ROOT, 'rev-parse', 'HEAD').decode().strip()
-    with closing(retired.open_writer()) as conn:
+    with closing(retired.open_writer(indexed_projectors=set())) as conn:
         bundle = report_backup.backup_bundle(conn, tmp_path / 'bundle', projector_version='2',
             software_revision=revision, policy_revision=revision)
     restored = report_backup.restore_bundle(bundle, tmp_path / 'restored.db', repositories={REPOSITORY: ROOT}, projector_version='2')
     assert not restored.policy.admitted and restored.policy.definitions
-    with closing(restored.open_writer()) as conn:
+    with closing(restored.open_writer(indexed_projectors=set())) as conn:
         before = tip(conn)
         importer.resume_import(conn, 'one', projector_version='2')
         assert tip(conn) == before
@@ -90,7 +90,7 @@ def test_bundle_refuses_corruption_and_existing_restore_destination(tmp_path):
     from nyx import report_importer as importer, report_backup, report_policy, integrity
     d = deployment(tmp_path)
     revision = report_policy.git(ROOT, 'rev-parse', 'HEAD').decode().strip()
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], 'one', projector_version='2')
         importer.resume_import(conn, 'one', projector_version='2')
         bundle = report_backup.backup_bundle(conn, tmp_path / 'bundle', projector_version='2',
@@ -111,7 +111,7 @@ def test_missing_historical_definition_refuses_restore_before_creation(tmp_path)
     import hashlib
     d = deployment(tmp_path)
     revision = report_policy.git(ROOT, 'rev-parse', 'HEAD').decode().strip()
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], 'one', projector_version='2')
         importer.resume_import(conn, 'one', projector_version='2')
         bundle = report_backup.backup_bundle(conn, tmp_path / 'bundle', projector_version='2',
@@ -138,7 +138,7 @@ def test_backup_launcher_and_restore(tmp_path):
     from nyx import report_importer as importer, report_policy
     d = deployment(tmp_path)
     revision = report_policy.git(ROOT, 'rev-parse', 'HEAD').decode().strip()
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], 'one', projector_version='2')
         importer.resume_import(conn, 'one', projector_version='2')
     script = str(ROOT / 'scripts/backup_report_store.py')

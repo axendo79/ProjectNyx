@@ -124,7 +124,7 @@ def test_ag5_new_side_added_live_status_is_required(nested):
 @pytest.mark.parametrize("version", ["2", "3"])
 def test_ag5_each_versions_own_lineage_is_independently_verified(tmp_path, version):
     path = tmp_path / "lineage.db"
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in entries("2"):
             storage.safe_append_event(conn, *pair, version)
             storage.materialize_pending(conn, T2, version)

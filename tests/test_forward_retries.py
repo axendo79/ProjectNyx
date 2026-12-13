@@ -15,7 +15,7 @@ def request(kind, payload, eid):
 
 
 def test_retry_after_successor_expired(tmp_path, monkeypatch):
-    with closing(storage.init_db(tmp_path / "store.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "store.db", create=True, indexed_projectors=set())) as conn:
         for pair in simple_log(): append(conn, pair)
         conn.clock = lambda: T2
         first = request(events.CANDIDATE_REPLACED, replacement(["c-a"]), "U1")
@@ -33,7 +33,7 @@ def test_retry_after_successor_expired(tmp_path, monkeypatch):
     (events.CANDIDATE_REPLACED, events.CANDIDATE_EXPIRED, replacement(["c-a"])),
     (events.CANDIDATE_EXPIRED, events.CANDIDATE_REPLACED, expiry(["c-a"]))])
 def test_cross_type_key_collision_precedes_payload_or_target_validation(tmp_path, first_kind, second_kind, data):
-    with closing(storage.init_db(tmp_path / "store.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "store.db", create=True, indexed_projectors=set())) as conn:
         for pair in simple_log(): append(conn, pair)
         conn.clock = lambda: T2
         ingestion.submit(conn, request(first_kind, data, "first"), T2, "3")

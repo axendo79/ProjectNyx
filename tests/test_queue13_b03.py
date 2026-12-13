@@ -17,7 +17,7 @@ def test_b03_identifier_bytes_are_preserved_and_noncanonical_targets_refuse(tmp_
     bad = event(kind, payload(kind, list(reversed(ordered))), 3, log[-1])
     good = event(kind, payload(kind, ordered), 3, log[-1])
     path = tmp_path / "bytes.db"
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in log:
             append(conn, pair)
         before = contents(conn)

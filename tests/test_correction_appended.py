@@ -69,7 +69,7 @@ CORRECTION = {
 @pytest.fixture()
 def db_path(tmp_path):
     path = str(tmp_path / "nyx.db")
-    storage.init_db(path, create=True).close()
+    storage.init_db(path, create=True, indexed_projectors=set()).close()
     return path
 
 
@@ -92,11 +92,11 @@ def _fold_in_order(db_path: str, first: dict, second: dict) -> tuple[dict, sqlit
     exactly "fold in this rowid order". Returns the resolved belief and an open
     connection for inspection.
     """
-    storage.init_db(db_path, create=True).close()
+    storage.init_db(db_path, create=True, indexed_projectors=set()).close()
     record = {"observation_recorded": record_observation, "correction_appended": record_correction}
     for event in (first, second):
         record[event["_event_type"]](db_path, {k: v for k, v in event.items() if k != "_event_type"})
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     return storage.read_belief(conn, BELIEF_ID), conn
 
 
@@ -113,7 +113,7 @@ def test_correction_supersedes_prior_value(db_path):
     assert belief["current_value"] == "128GB"
     assert belief["value_occurred_at"] == CORRECTION["occurred_at"]
 
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     try:
         # The correction is a superseding event (Inv. 6's named class).
         assert _logical(conn, belief["superseding_events"]) == {
@@ -186,7 +186,7 @@ def test_correction_resubmit_is_idempotent(db_path):
     record_correction(db_path, CORRECTION)
     record_correction(db_path, dict(CORRECTION))  # byte-identical resubmit
 
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     try:
         total = conn.execute("SELECT COUNT(*) FROM events").fetchone()[0]
         corrections = conn.execute(
@@ -226,7 +226,7 @@ def test_backdated_correction_does_not_poison_layer_a(db_path):
     with pytest.raises(BackdatedCorrectionError):
         record_correction(db_path, {**CORRECTION, "occurred_at": "2026-07-12T00:00:00+00:00"})
 
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     try:
         count = conn.execute("SELECT COUNT(*) FROM events").fetchone()[0]
         assert count == 1  # the observation only — the correction never landed
@@ -249,7 +249,7 @@ def test_append_only_triggers_still_hold_with_a_correction(db_path):
     """Layer A stays append-only (Invariant 1) — a correction supersedes, never edits."""
     record_observation(db_path, OBSERVATION)
     record_correction(db_path, CORRECTION)
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     try:
         with pytest.raises(sqlite3.IntegrityError, match="append-only"):
             conn.execute("UPDATE events SET event_type = 'tampered'")

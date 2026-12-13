@@ -20,7 +20,7 @@ import json, os, sys
 from nyx import storage, writer
 saved=json.loads(open(sys.argv[2], encoding="utf-8").read())
 request=writer.EventRequest(**saved[0]), writer.PayloadRequest(**saved[1])
-conn=storage.init_db(sys.argv[1], clock=lambda: "2026-07-14T00:00:00Z")
+conn=storage.init_db(sys.argv[1], indexed_projectors=set(), clock=lambda: "2026-07-14T00:00:00Z")
 storage.append_submission(conn, request, "3")
 count=0
 def pause():
@@ -46,7 +46,7 @@ def test_b10_three_target_batch_survives_process_death(tmp_path, point):
     log.append(event("observation_recorded", {"claims": [claim(cid) for cid in ["A", "B", "C"]]}, 2, log[-1]))
     log.append(event("candidate_replaced", payload("candidate_replaced", ["A"], "D"), 3, log[-1]))
     recorded = request("correction_appended", ["B", "C", "D"], "E")
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in log:
             append(conn, pair)
         old = storage.read_snapshot(conn, "3").complete()
@@ -82,7 +82,7 @@ def test_b10_three_target_batch_survives_process_death(tmp_path, point):
         _, stderr = proc.communicate(timeout=15)
         thread.join(timeout=1)
     assert not stderr, stderr
-    with closing(storage.init_db(path, clock=lambda: T2)) as conn:
+    with closing(storage.init_db(path, clock=lambda: T2, indexed_projectors=set())) as conn:
         storage.materialize_pending(conn, T2, "3")
         committed = ingestion.submit(conn, recorded, T2, "3")
         assert ingestion.submit(conn, recorded, T2, "3") == committed

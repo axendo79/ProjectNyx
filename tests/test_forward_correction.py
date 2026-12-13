@@ -29,7 +29,7 @@ def append(conn, pair):
 
 @pytest.fixture
 def store(tmp_path):
-    with closing(storage.init_db(tmp_path / "store.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "store.db", create=True, indexed_projectors=set())) as conn:
         log = initial_log()
         for pair in log:
             append(conn, pair)

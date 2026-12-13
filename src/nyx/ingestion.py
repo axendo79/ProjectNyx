@@ -32,6 +32,7 @@ Every claim supplies a fresh claim_candidate_id, mention_id, subject_id,
 property_id, value and verifiability. A supplied conflicting belief_id refuses;
 the writer never redirects a submitted association.
     """
+    storage._registered_projector(projector_version)
     validate_timestamp(occurred_at)
     recorded = []
     for claim in claims:
@@ -44,11 +45,14 @@ the writer never redirects a submitted association.
         elif "belief_id" not in claim:
             raise ValueError("new belief requires a retained recorded belief_id")
         recorded.append(claim)
-    return writer.prepare_event(
+    fields = dict(
         event_type=OBSERVATION_RECORDED, origin_type=ORIGIN_OBSERVED, source=source,
         source_class=source_class, occurred_at=occurred_at, payload={"claims": recorded},
         entity_refs=sorted({c["subject_id"] for c in recorded}),
         event_id=event_id)
+    if projector_version == "4":
+        return writer.prepare_strict_event(projector_version=projector_version, **fields)
+    return writer.prepare_event(**fields)
 
 
 def submit(conn, recorded_event, as_of, projector_version):
@@ -57,9 +61,22 @@ def submit(conn, recorded_event, as_of, projector_version):
     Before commit only positions may change. Append and derived publication are
     separate transactions; a publication failure never uncommits Layer A.
     """
+    writer.preflight(recorded_event, projector_version=projector_version)
     writer.validate_request(recorded_event)
     storage._registered_projector(projector_version)
     with conn.append_lock:
+        # Preserve frozen submit recovery when discovery is disabled. An existing
+        # build also matters during a restart that requests explicit disable.
+        desired = getattr(conn, "indexed_projectors", None)
+        if projector_version == "4" or (desired is not None and (
+            desired or conn.execute("SELECT 1 FROM o3_builds LIMIT 1").fetchone()
+        )):
+            if projector_version in ("3", "4"):
+                storage.require_projector_schema(conn, projector_version)
+            retained = storage._retrieve_before_publication(
+                conn, recorded_event, projector_version=projector_version)
+            if retained is not None:
+                return retained
         storage.materialize_pending(conn, as_of, projector_version)
         committed = storage.append_submission(conn, recorded_event, projector_version)
         storage.materialize_pending(conn, as_of, projector_version)

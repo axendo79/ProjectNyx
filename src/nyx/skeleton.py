@@ -63,7 +63,7 @@ def _record(db_path: str | Path, event_type: str, submission: Mapping[str, Any],
     a later event, never by editing one (Invariant 1).
     """
     storage._registered_projector(projector_version)
-    if projector_version in ("1", "2", "3"):
+    if projector_version in ("1", "2", "3", "4"):
         return _record_stage_two(db_path, event_type, submission, projector_version)
     if "recorded_at" in submission or "prev_event_hash" in submission:
         raise ValueError("recorded_at and prev_event_hash belong to the writer")
@@ -73,7 +73,7 @@ def _record(db_path: str | Path, event_type: str, submission: Mapping[str, Any],
         # path is a later slice (§8). The skeleton's happy path never rejects.
         raise ValueError(f"immune stage 1 rejected input: {result.reason}")
 
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     try:
         payload = {
             "belief_id": submission["belief_id"],
@@ -112,13 +112,18 @@ def record_observation(db_path: str | Path, observation: Mapping[str, Any],
 
 def _record_stage_two(db_path, event_type, recorded_event, projector_version):
     from .events import ENTITY_MENTION_RECORDED
+    writer.preflight(recorded_event, projector_version=projector_version)
+    if projector_version == "4":
+        # These legacy path wrappers own neither deployment configuration nor
+        # a retained-pair return contract. Never infer an empty enrollment.
+        raise ValueError("projector 4 requires ingestion.submit on an explicit schema 6 owner")
     if event_type not in (OBSERVATION_RECORDED, ENTITY_MENTION_RECORDED):
         raise NotImplementedError(f"stage two refuses {event_type!r}")
     writer.validate_request(recorded_event)
     if recorded_event[0].event_type != event_type:
         raise ValueError("recorded event type does not match writer operation")
     validate_timestamp(recorded_event[0].occurred_at)
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     try:
         with conn.append_lock:
             storage.materialize_pending(conn, _live_as_of(conn), projector_version)

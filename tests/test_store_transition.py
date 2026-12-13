@@ -46,7 +46,7 @@ def test_source_unchanged_every_position_proof_and_backup_restore(tmp_path, sche
         assert storage.read_snapshot(conn, '2').complete() == frozen
         forward.assert_semantically_equivalent(projection.project_snapshot(log, result['as_of'], '2'),
                                                storage.read_snapshot(conn, '3'))
-    with closing(storage.init_db(working, clock=lambda: T2)) as conn:
+    with closing(storage.init_db(working, clock=lambda: T2, indexed_projectors=set())) as conn:
         ingestion.submit(conn, request(events.CANDIDATE_EXPIRED, expiry(['c-a']), 'working-expiry'), T2, '3')
         sets = storage.read_candidate_sets(conn, 'b-a', '3')
         restored = tmp_path / 'restored.db'
@@ -94,7 +94,7 @@ def test_must_equal_mutation_fails_prefix_proof_without_source_write(tmp_path, m
 @pytest.mark.parametrize('populated', [False, True])
 def test_empty_and_wal_resident_sources_are_copied_without_source_mutation(tmp_path, populated):
     source, working = tmp_path / 'source.db', tmp_path / 'working.db'
-    with closing(storage.init_db(source, create=True, clock=lambda: T2)) as conn:
+    with closing(storage.init_db(source, create=True, clock=lambda: T2, indexed_projectors=set())) as conn:
         if populated:
             for pair in entries('2'):
                 storage.safe_append_event(conn, *pair, '2')
@@ -169,7 +169,7 @@ def interrupted_report_store(tmp_path, boundary='mention'):
     config = policy_files(tmp_path)
     d = deployment(tmp_path, config)
     revision = report_policy.git(ROOT, 'rev-parse', 'HEAD').decode().strip()
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         manifest = importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], 'one', projector_version='2')
         mention_request, _ = importer.requests(importer.read_manifest(manifest, projector_version='2'))
         if boundary == 'mention':
@@ -198,7 +198,7 @@ def test_report_store_transition_requires_its_bundle_and_resumes_on_working_copy
     assert result['report_bundle']['projector_version'] == '2'
     assert len(result['report_bundle']['bundle_sha256']) == 64
     resumed = ReportDeployment(working, config, repositories={REPOSITORY: ROOT})
-    with closing(resumed.open_writer()) as conn:
+    with closing(resumed.open_writer(indexed_projectors=set())) as conn:
         count = conn.execute('SELECT count(*) FROM events').fetchone()[0]
         out = importer.resume_import(conn, 'one', projector_version='2')
         assert conn.execute('SELECT count(*) FROM events').fetchone()[0] == 2
@@ -217,7 +217,7 @@ def test_report_store_transition_requires_its_bundle_and_resumes_on_working_copy
 def test_report_store_transition_refuses_a_stale_bundle(tmp_path):
     from nyx import report_importer as importer
     d, _, bundle = interrupted_report_store(tmp_path)
-    with closing(d.open_writer()) as conn:
+    with closing(d.open_writer(indexed_projectors=set())) as conn:
         importer.resume_import(conn, 'one', projector_version='2')
     with pytest.raises(ValueError, match='report bundle'):
         tool().transition_store(d.store, tmp_path / 'working.db', '3', report_bundle=bundle,
@@ -249,7 +249,7 @@ def test_transition_of_a_previously_restored_report_store(tmp_path):
                                             projector_version='2')
     assert (tmp_path / 'restored.db.imports' / 'bundle.json').is_file()
     revision = report_policy.git(ROOT, 'rev-parse', 'HEAD').decode().strip()
-    with closing(restored.open_writer()) as conn:
+    with closing(restored.open_writer(indexed_projectors=set())) as conn:
         second = report_backup.backup_bundle(conn, tmp_path / 'second', projector_version='2',
                                              software_revision=revision, policy_revision=revision)
     working = tmp_path / 'working.db'
@@ -257,6 +257,6 @@ def test_transition_of_a_previously_restored_report_store(tmp_path):
                                      repositories=repositories())
     assert 'bundle.json' in result['imports']
     resumed = ReportDeployment(working, config, repositories=repositories())
-    with closing(resumed.open_writer()) as conn:
+    with closing(resumed.open_writer(indexed_projectors=set())) as conn:
         importer.resume_import(conn, 'one', projector_version='2')
         assert conn.execute('SELECT count(*) FROM events').fetchone()[0] == 2

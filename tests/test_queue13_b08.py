@@ -19,7 +19,7 @@ def test_b08_correction_compares_successor_not_ancestor(tmp_path, stamp, allowed
     correction = event("correction_appended", payload("correction_appended", ["successor"], "fresh"),
                        4, log[-1], occurred_at=stamp)
     path = tmp_path / "successor.db"
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in log:
             append(conn, pair)
         if allowed:

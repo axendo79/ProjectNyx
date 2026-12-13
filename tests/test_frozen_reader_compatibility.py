@@ -43,7 +43,7 @@ def test_unknown_later_event_refuses_snapshot_even_before_cutoff():
 
 def test_unknown_later_event_refuses_rebuild_and_preserves_publication(tmp_path):
     log = prefix()
-    with closing(storage.init_db(tmp_path / 'probe.db', create=True)) as conn:
+    with closing(storage.init_db(tmp_path / 'probe.db', create=True, indexed_projectors=set())) as conn:
         for pair in log:
             submit_fixture(conn, pair, BEFORE, '2')
         before = tuple(conn.iterdump())

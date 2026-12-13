@@ -19,13 +19,13 @@ def test_b14_mixed_store_tied_prefixes_manifests_and_restore(tmp_path):
     d = deployment(tmp_path)
     repositories = {REPOSITORY: ROOT}
     revision = report_policy.git(ROOT, "rev-parse", "HEAD").decode().strip()
-    with closing(d.open_writer(create=True, clock=lambda: AS_OF)) as conn:
+    with closing(d.open_writer(create=True, clock=lambda: AS_OF, indexed_projectors=set())) as conn:
         manifest = report_importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], "saved", projector_version="2")
         report_importer.resume_import(conn, "saved", projector_version="2")
         saved = manifest.read_bytes()
     # Ordinary producer on a disposable unbound writer; this is persistence /
     # replay coverage, not a claim that report-only admission permits this writer.
-    with closing(storage.init_db(d.store)) as conn:
+    with closing(storage.init_db(d.store, indexed_projectors=set())) as conn:
         previous = storage.last_event_hash(conn)
         first = event("entity_mention_recorded", mention(), 3, recorded_at=AS_OF, prev_event_hash=previous)
         second = event("observation_recorded", {"claims": [claim("ordinary")]}, 4, first,
@@ -34,7 +34,7 @@ def test_b14_mixed_store_tied_prefixes_manifests_and_restore(tmp_path):
             storage.safe_append_event(conn, *pair, "2")
             storage.materialize_pending(conn, AS_OF, "2")
         original_log = storage.read_all_events(conn)
-    with closing(d.open_writer()) as conn:
+    with closing(d.open_writer(indexed_projectors=set())) as conn:
         bundle = report_backup.backup_bundle(conn, tmp_path / "source-bundle", projector_version="2",
                                              software_revision=revision, policy_revision=revision)
     source_bytes = d.store.read_bytes()
@@ -45,7 +45,7 @@ def test_b14_mixed_store_tied_prefixes_manifests_and_restore(tmp_path):
     assert result["positions_verified"] == 4
     assert d.store.read_bytes() == source_bytes and tree(bundle) == bundle_bytes
     assert (Path(str(working) + ".imports") / "saved/requests.json").read_bytes() == saved
-    with closing(storage.init_db(working)) as conn:
+    with closing(storage.init_db(working, indexed_projectors=set())) as conn:
         snapshot = storage.read_snapshot(conn, "3")
         reports = {cid: c for cid, c in snapshot.records("claim_candidates").items() if cid != "ordinary"}
         log = [first, second]
@@ -77,7 +77,7 @@ def test_b14_mixed_store_tied_prefixes_manifests_and_restore(tmp_path):
     # The existing report-bundle contract explicitly selects 2. SQLite backup
     # retains all version-3 rows as well; no report producer is upgraded to 3.
     working_deployment = report_policy.ReportDeployment(working, ROOT / "config", repositories=repositories)
-    with closing(working_deployment.open_writer()) as conn:
+    with closing(working_deployment.open_writer(indexed_projectors=set())) as conn:
         final_bundle = report_backup.backup_bundle(conn, tmp_path / "working-bundle", projector_version="2",
                                                    software_revision=revision, policy_revision=revision)
     captured = tree(final_bundle)

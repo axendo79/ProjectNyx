@@ -182,7 +182,7 @@ def test_live_projection_defaults_to_one_current_time(monkeypatch):
 
 def test_live_materialized_view_matches_replay(tmp_path):
     path = tmp_path / "nyx.db"
-    storage.init_db(path, create=True).close()
+    storage.init_db(path, create=True, indexed_projectors=set()).close()
     before = datetime.now(timezone.utc)
     belief = record_observation(path, {
         "belief_id": BELIEF_ID, "value": "64GB",
@@ -192,7 +192,7 @@ def test_live_materialized_view_matches_replay(tmp_path):
     })
     after = datetime.now(timezone.utc)
     assert before <= datetime.fromisoformat(belief["projected_as_of"]) <= after
-    conn = storage.init_db(path)
+    conn = storage.init_db(path, indexed_projectors=set())
     try:
         log = storage.read_all_events(conn)
         assert belief["updated_at"] == log[-1][0].recorded_at

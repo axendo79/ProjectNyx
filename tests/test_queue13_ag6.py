@@ -15,7 +15,7 @@ def test_ag6_fresh_correction_candidate_can_be_replaced_or_expired(tmp_path, kin
     path = tmp_path / "correction-successor.db"
     log = simple_log()
     log.append(event("correction_appended", payload("correction_appended", ["c-a"], "correction"), 3, log[-1]))
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in log:
             append(conn, pair)
         correction = storage.read_claim_candidate(conn, "correction", "3")

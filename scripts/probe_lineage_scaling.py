@@ -168,7 +168,7 @@ def database_sample(observations, projector_version):
     """
     as_of = (START + timedelta(seconds=observations + 1)).isoformat()
     with tempfile.TemporaryDirectory(prefix="nyx-lineage-") as folder:
-        with closing(storage.init_db(Path(folder) / "probe.db", create=True)) as conn:
+        with closing(storage.init_db(Path(folder) / "probe.db", create=True, indexed_projectors=set())) as conn:
             started = perf_counter()
             for envelope, payload in workload(observations):
                 storage.safe_append_event(conn, envelope, payload, projector_version)

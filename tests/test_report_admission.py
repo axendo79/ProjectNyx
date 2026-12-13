@@ -54,7 +54,7 @@ def tip(conn):
 def test_valid_reports_require_explicit_stage_two_projector(tmp_path, route, kind):
     from nyx.report_policy import ReportPolicyError
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         if kind == 'observation':
             ingestion.submit(conn, mention(conn, d.policy), AS_OF, '2')
             request = observation(conn, d.policy)
@@ -77,7 +77,7 @@ def test_valid_reports_require_explicit_stage_two_projector(tmp_path, route, kin
 def test_every_producer_route_refuses_before_mutation(tmp_path, route):
     from nyx.report_policy import ReportPolicyError
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         src = source(d.policy)
         del src['config']['report_vocabulary']
         src['actor_id'], src['source_class'] = 'disguised', 'direct'
@@ -115,7 +115,7 @@ def test_every_producer_route_refuses_before_mutation(tmp_path, route):
 def test_admission_refusal_matrix(tmp_path, change):
     from nyx.report_policy import ReportPolicyError
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         ingestion.submit(conn, mention(conn, d.policy), AS_OF, '2')
         request = observation(conn, d.policy)
         src, payload = json.loads(request[0].source), json.loads(request[1].ciphertext)
@@ -155,7 +155,7 @@ def test_r4_retry_matrix_and_frozen_lifetime(tmp_path, projector_version):
     from nyx.report_policy import ReportPolicyError
     config = policy_files(tmp_path)
     d = deployment(tmp_path, config)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         m, o = mention(conn, d.policy), observation(conn, d.policy)
         original = ingestion.submit(conn, m, AS_OF, projector_version)
         retire(config)
@@ -164,7 +164,7 @@ def test_r4_retry_matrix_and_frozen_lifetime(tmp_path, projector_version):
         assert d.policy.admitted
         with pytest.raises(AttributeError): conn.report_policy = None
     restarted = deployment(tmp_path, config)
-    with closing(restarted.open_writer()) as conn:
+    with closing(restarted.open_writer(indexed_projectors=set())) as conn:
         before = tip(conn)
         assert ingestion.submit(conn, m, AS_OF, projector_version) == original
         conflict = replace(m[0], source=m[0].source.replace('keep me', 'changed')), m[1]
@@ -175,13 +175,13 @@ def test_r4_retry_matrix_and_frozen_lifetime(tmp_path, projector_version):
     # A still-running owner continues accepting its snapshot even after file edits.
     other = tmp_path / 'other'; other.mkdir()
     live = deployment(other)
-    with closing(live.open_writer(create=True)) as conn:
+    with closing(live.open_writer(create=True, indexed_projectors=set())) as conn:
         committed_m = ingestion.submit(conn, mention(conn, live.policy), AS_OF, projector_version)
         committed_o = ingestion.submit(conn, observation(conn, live.policy), AS_OF, projector_version)
     # Retirement also permits equivalent observation retry, not just mention.
     from nyx.report_policy import ReportDeployment
     retired = ReportDeployment(live.store, config, repositories={REPOSITORY: ROOT})
-    with closing(retired.open_writer()) as conn:
+    with closing(retired.open_writer(indexed_projectors=set())) as conn:
         assert ingestion.submit(conn, observation(conn, live.policy), AS_OF, projector_version) == committed_o
         assert storage.safe_append_event(conn, *committed_o, projector_version) is False
 
@@ -195,7 +195,7 @@ def test_startup_before_store_and_historical_bundle_inspection(tmp_path):
     assert not (tmp_path / 'store.db.lock').exists()
     config = ROOT / 'config'
     d = deployment(tmp_path, config)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         ingestion.submit(conn, mention(conn, d.policy), AS_OF, '2')
     broken = policy_files(tmp_path / 'broken')
     definition = next((broken / 'report-vocabularies/sha256').glob('*.json'))
@@ -212,7 +212,7 @@ def test_startup_before_store_and_historical_bundle_inspection(tmp_path):
 def test_replay_publication_and_privileged_bypass_are_separate(tmp_path, monkeypatch):
     from nyx.report_policy import PolicySnapshot, ReportPolicyError
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         m = mention(conn, d.policy)
         pair = storage.append_submission(conn, m, '2')
         monkeypatch.setattr(PolicySnapshot, 'authorize', lambda *a: (_ for _ in ()).throw(AssertionError('policy consulted')))
@@ -221,7 +221,7 @@ def test_replay_publication_and_privileged_bypass_are_separate(tmp_path, monkeyp
         assert projection.project_snapshot(log, AS_OF, '2').records('mentions')
     # Equivalent privileges are explicitly outside the controlled producer boundary.
     unbound = tmp_path / 'bypass.db'
-    with closing(storage.init_db(unbound, create=True, clock=lambda: AT)) as conn:
+    with closing(storage.init_db(unbound, create=True, clock=lambda: AT, indexed_projectors=set())) as conn:
         undeclared = ingestion.prepare_mention(conn, mention_id='x', subject_id='y', text='external',
             source={'actor_id': 'other'}, source_class='direct', occurred_at=AT, origin_type='observed')
         assigned = writer.assign(undeclared, AT, None)
@@ -246,7 +246,7 @@ def test_replay_publication_and_privileged_bypass_are_separate(tmp_path, monkeyp
 def test_running_owner_ignores_retirement_and_bundle_is_deeply_frozen(tmp_path):
     config = policy_files(tmp_path)
     d = deployment(tmp_path, config)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         retire(config)
         ingestion.submit(conn, mention(conn, d.policy), AS_OF, '2')
         ingestion.submit(conn, observation(conn, d.policy), AS_OF, '2')
@@ -259,7 +259,7 @@ def test_history_added_before_acquisition_refuses_and_releases_owner(tmp_path, m
     import sqlite3
     from nyx.report_policy import ReportDeployment, ReportPolicyError, definition_digest
     older = deployment(tmp_path)
-    with closing(older.open_writer(create=True)):
+    with closing(older.open_writer(create=True, indexed_projectors=set())):
         pass
     config = policy_files(tmp_path / 'newer')
     definition_file = next((config / 'report-vocabularies/sha256').glob('*.json'))
@@ -279,7 +279,7 @@ def test_history_added_before_acquisition_refuses_and_releases_owner(tmp_path, m
     def acquire_after_commit(path):
         if not committed:
             committed.append(None)  # Nested acquisition uses the real seam.
-            with closing(newer.open_writer()) as conn:
+            with closing(newer.open_writer(indexed_projectors=set())) as conn:
                 src = source(newer.policy)
                 src['config']['report_vocabulary'] = newer_declaration
                 committed[0] = ingestion.submit(conn, mention(conn, newer.policy, src), AS_OF, projector_version)
@@ -293,12 +293,12 @@ def test_history_added_before_acquisition_refuses_and_releases_owner(tmp_path, m
     monkeypatch.setattr(writer, 'acquire', acquire_after_commit)
     monkeypatch.setattr(writer.WriterConnection, 'close', record_close)
     with pytest.raises(ReportPolicyError, match='missing retained definition/binding'):
-        with closing(older.open_writer()):
+        with closing(older.open_writer(indexed_projectors=set())):
             pass
     assert len(closed) == 1 and closed[0].owner_lock is None
     with pytest.raises(sqlite3.ProgrammingError, match='closed'):
         closed[0].execute('SELECT 1')
     # A complete bundle can immediately reacquire ownership; refusal did not
     # lose the intervening committed event or leak the writer lock.
-    with closing(newer.open_writer()) as conn:
+    with closing(newer.open_writer(indexed_projectors=set())) as conn:
         assert tip(conn) == (1, committed[0][0].event_hash)

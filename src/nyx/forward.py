@@ -69,10 +69,14 @@ class Projector(ReducerProjector):
 
 
 def reduce_transition(snapshot, envelope, payload, as_of):
-    from .projection import _instant, BackdatedCorrectionError
     if not isinstance(snapshot, Snapshot) or snapshot.projector_version != "3":
         raise ValueError("snapshot projector version does not match reducer")
     integrity.validate_event(envelope, payload)
+    return _transition_delta(snapshot, envelope, payload, as_of, "3")
+
+
+def _transition_delta(snapshot, envelope, payload, as_of, projector_version):
+    from .projection import _instant, BackdatedCorrectionError
     _instant(as_of, "as_of")
     _instant(envelope.recorded_at, "recorded_at")
     occurred = _instant(envelope.occurred_at)
@@ -121,7 +125,7 @@ def reduce_transition(snapshot, envelope, payload, as_of):
                   "envelope": asdict(envelope), "payload": deepcopy(payload)}
     delta = Delta(envelope.event_id, events={envelope.event_id: dependency})
     if claim is not None:
-        delta, belief_trees = committed.reduce_claims(snapshot, envelope, [claim], as_of, "3", delta)
+        delta, belief_trees = committed.reduce_claims(snapshot, envelope, [claim], as_of, projector_version, delta)
         trees = belief_trees[belief_id]
     else:
         _entity_refs(envelope, [belief["subject_id"]])
@@ -143,7 +147,7 @@ def reduce_transition(snapshot, envelope, payload, as_of):
     header["result_root"] = committed.result_root(header["collection_roots"])
     predecessors = [{"belief_id": belief_id, "view_version_hash": belief["view_version_hash"]}]
     header["view_version_hash"] = hashing._sha256_hex(hashing.canonical_json(
-        committed.lineage_for(envelope.event_id, envelope.event_hash, predecessors, header, "3")))
+        committed.lineage_for(envelope.event_id, envelope.event_hash, predecessors, header, projector_version)))
     return committed._finish(snapshot, delta, {belief_id: trees})
 
 

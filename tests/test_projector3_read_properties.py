@@ -202,7 +202,7 @@ def _assert_partition(sets, bid, claims, endings):
 def test_candidate_sets_partition_and_ending_relations(generated, tmp_path):
     """ADR 0034 R9/R10/R12, sections 7-8: complete disjoint sets and one recorded ending."""
     _, pairs = generated
-    with closing(storage.init_db(tmp_path / "partition.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "partition.db", create=True, indexed_projectors=set())) as conn:
         for position in _prefixes(conn, pairs):
             log = storage.read_all_events(conn)
             claims, endings = _model(log)
@@ -232,7 +232,7 @@ def test_materialized_snapshot_equals_replay_at_every_prefix(generated, tmp_path
     """ADR 0014 sections 1/7/9, ADR 0025 section 6, ADR 0034 durability: full equality at shared T."""
     _, pairs = generated
     tip = pairs[-1][0].recorded_at
-    with closing(storage.init_db(tmp_path / "replay.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "replay.db", create=True, indexed_projectors=set())) as conn:
         for position in _prefixes(conn, pairs):
             materialized = storage.read_snapshot(conn, "3")
             replay = projection.project_snapshot(storage.read_all_events(conn), tip, "3")
@@ -247,7 +247,7 @@ def test_materialized_snapshot_equals_replay_at_every_prefix(generated, tmp_path
 def test_as_of_never_retains_a_candidate_before_its_ending(generated, tmp_path):
     """ADR 0010 section 1 and ADR 0034 R3/section 7: inclusive recording cutoffs never rewrite history."""
     _, pairs = generated
-    with closing(storage.init_db(tmp_path / "history.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "history.db", create=True, indexed_projectors=set())) as conn:
         _populate(conn, pairs)
         log = storage.read_all_events(conn)
     final_claims, final_endings = _model(log)
@@ -282,7 +282,7 @@ def test_public_belief_reads_never_choose_a_winner(generated, tmp_path):
     """ADR 0024 sections 1-3 and ADR 0034 R10/section 7: scalar refusal, including agreeing/live/retained claims."""
     _, pairs = generated
     saw_agreement = saw_disagreement = saw_empty_live = False
-    with closing(storage.init_db(tmp_path / "no-winner.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "no-winner.db", create=True, indexed_projectors=set())) as conn:
         for _ in _prefixes(conn, pairs):
             snapshot = storage.read_snapshot(conn, "3")
             for bid, belief in snapshot.beliefs().items():
@@ -318,7 +318,7 @@ def test_open_readonly_public_reads_preserve_database_bytes(generated, tmp_path,
     """ADR 0011 supported-reopen preservation, ADR 0030 section 1, ADR 0025 section 5: reads never publish/write."""
     _, pairs = generated
     path = tmp_path / "read only # store.db"
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         _populate(conn, pairs)
         if not active_writer:
             conn.close()
@@ -362,7 +362,7 @@ def test_same_seed_produces_byte_identical_snapshots(generated, tmp_path):
         [[asdict(envelope), asdict(payload)] for envelope, payload in second])
     serializations = []
     for run, pairs in enumerate((first, second)):
-        with closing(storage.init_db(tmp_path / f"determinism-{run}.db", create=True)) as conn:
+        with closing(storage.init_db(tmp_path / f"determinism-{run}.db", create=True, indexed_projectors=set())) as conn:
             serializations.append([_bytes(storage.read_snapshot(conn, "3").complete())
                                    for _ in _prefixes(conn, pairs)])
     assert serializations[0] == serializations[1]

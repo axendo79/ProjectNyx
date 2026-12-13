@@ -40,7 +40,7 @@ def layer_a(conn):
 def published(tmp_path):
     path = tmp_path / "legacy.db"
     with closing(storage.init_db(path, create=True, clock=lambda: AT,
-                                 threshold=timedelta(seconds=120))) as conn:
+                                 threshold=timedelta(seconds=120), indexed_projectors=set())) as conn:
         first = raw("32GB")
         first["occurred_at"] = "2026-07-13T11:00:00+00:00"
         pair = storage.append_submission(conn, request(first), "0")

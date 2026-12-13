@@ -61,6 +61,31 @@ def prepare_event(*, event_type, origin_type, source, source_class, occurred_at,
             PayloadRequest(event_id, None, hashing.canonical_json(payload)))
 
 
+def prepare_strict_event(*, projector_version, event_type, origin_type, source, source_class,
+                         occurred_at, payload, entity_refs=None, event_id=None):
+    """Retain original raw JSON or validate the final serialized mapping before ID allocation."""
+    from .contract_versions import STRICT_PROJECTOR, STRICT_ENVELOPE
+    from .strict_payload import check_keys
+
+    if projector_version != STRICT_PROJECTOR:
+        raise ValueError("strict preparation requires projector_version 4")
+    text = payload if isinstance(payload, str) else hashing.canonical_json(payload)
+    check_keys(text)
+    validate_timestamp(occurred_at)
+    source_text = hashing.canonical_json(source)
+    refs = None if entity_refs is None else hashing.canonical_json(entity_refs)
+    identifier = new_event_id() if event_id is None else event_id
+    return (EventRequest(identifier, STRICT_ENVELOPE, event_type, occurred_at,
+                         source_text, source_class, origin_type, refs),
+            PayloadRequest(identifier, None, text))
+
+
+def preflight(request, *, projector_version):
+    if (isinstance(request, tuple) and len(request) == 2
+            and isinstance(request[0], EventRequest) and isinstance(request[1], PayloadRequest)):
+        integrity.check_submission_profile(*request, projector_version=projector_version)
+
+
 def validate_request(request):
     if (not isinstance(request, tuple) or len(request) != 2
             or not isinstance(request[0], EventRequest)
@@ -83,6 +108,23 @@ def validate_request(request):
 
 
 def assign(request, recorded_at, prev_event_hash):
+    pair = _assign(request, recorded_at, prev_event_hash)
+    integrity.decode_payload(*pair)
+    return pair
+
+
+def assign_strict(request, recorded_at, prev_event_hash, *, projector_version):
+    from .contract_versions import STRICT_PROJECTOR, STRICT_ENVELOPE
+
+    if projector_version != STRICT_PROJECTOR or request[0].schema_version != STRICT_ENVELOPE:
+        raise integrity.IntegrityError("strict assignment requires projector 4 and schema_version 1")
+    preflight(request, projector_version=projector_version)
+    pair = _assign(request, recorded_at, prev_event_hash)
+    integrity.decode_recorded(*pair, projector_version=projector_version)
+    return pair
+
+
+def _assign(request, recorded_at, prev_event_hash):
     envelope, payload = request
     data = validate_request(request)
     material = asdict(envelope)
@@ -93,7 +135,6 @@ def assign(request, recorded_at, prev_event_hash):
     result = (Envelope(**material, prev_event_hash=prev_event_hash,
                        event_hash=hashing.event_hash(material, prev_event_hash)),
               Payload(payload_hash=digest, **asdict(payload)))
-    integrity.decode_payload(*result)
     return result
 
 
@@ -160,6 +201,10 @@ class WriterConnection(sqlite3.Connection):
         self._opened = True
         self.clock = clock_now
         self.threshold = MAX_CLOCK_SKEW
+
+    @property
+    def indexed_projectors(self):
+        return self._indexed_projectors
 
     @property
     def report_policy(self):

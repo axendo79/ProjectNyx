@@ -18,7 +18,7 @@ PATH = 'decisions/0031-source-report-claims.md'
 def test_interrupted_import_resume_complete_and_no_append_retry(tmp_path, monkeypatch, projector_version):
     from nyx import report_importer as importer
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         path = importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], 'first', projector_version=projector_version)
         saved = path.read_bytes()
         manifest = json.loads(saved)
@@ -36,7 +36,7 @@ def test_interrupted_import_resume_complete_and_no_append_retry(tmp_path, monkey
         with pytest.raises(RuntimeError): importer.resume_import(conn, 'first', projector_version=projector_version)
         assert tip(conn)[0] == 1
         monkeypatch.setattr(ingestion, 'submit', original_submit)
-    with closing(d.open_writer()) as conn:
+    with closing(d.open_writer(indexed_projectors=set())) as conn:
         result = importer.resume_import(conn, 'first', projector_version=projector_version)
         assert result['publication'] == {'log_position': 2, 'stale': False}
         assert len(result['claim_candidate_ids']) == 3
@@ -59,7 +59,7 @@ def test_interrupted_import_resume_complete_and_no_append_retry(tmp_path, monkey
 def test_retained_associations_later_revisions_and_no_matching(tmp_path):
     from nyx import report_importer as importer
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         one = importer.prepare_import(conn, REPOSITORY, OLDER, [PATH], 'one', projector_version='2')
         importer.resume_import(conn, 'one', projector_version='2')
         first = json.loads(one.read_bytes())
@@ -85,7 +85,7 @@ def test_public_artifact_and_manifest_refusal(tmp_path, bad):
     from nyx import report_importer as importer
     from nyx.report_policy import ReportPolicyError
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         if bad in ('bad-blob', 'bad-bytes'):
             artifacts = importer.read_artifacts(d.policy, REPOSITORY, REVISION, [PATH])
             a = artifacts[0]
@@ -104,7 +104,7 @@ def test_public_artifact_and_manifest_refusal(tmp_path, bad):
 def test_manifest_flush_failure_stops_submission_and_projector_is_required(tmp_path, monkeypatch):
     from nyx import report_importer as importer
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         with pytest.raises(TypeError): importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], 'absent')
         with pytest.raises(ValueError): importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], 'bad', projector_version='0')
         monkeypatch.setattr(importer.os, 'replace', lambda *a: (_ for _ in ()).throw(OSError('replace failed')))
@@ -116,7 +116,7 @@ def test_completion_requires_publication_and_expected_claims(tmp_path):
     from nyx import report_importer as importer
     from nyx import integrity
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         path = importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], 'one', projector_version='2')
         manifest = importer.read_manifest(path, projector_version='2')
         for pair in importer.requests(manifest):
@@ -136,7 +136,7 @@ def test_completion_requires_publication_and_expected_claims(tmp_path):
 def test_lost_retained_manifest_refuses_instead_of_reminting(tmp_path):
     from nyx import report_importer as importer, integrity
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         path = importer.prepare_import(conn, REPOSITORY, OLDER, [PATH], 'one', projector_version='2')
         importer.resume_import(conn, 'one', projector_version='2')
         path.unlink()
@@ -151,7 +151,7 @@ def test_observation_artifact_cannot_relabel_a_different_path_subject(tmp_path):
     from nyx.report_policy import ReportPolicyError
     from dataclasses import replace
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         path = importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], 'one', projector_version='2')
         manifest = importer.read_manifest(path, projector_version='2')
         m, o = importer.requests(manifest)
@@ -168,7 +168,7 @@ def test_observation_artifact_cannot_relabel_a_different_path_subject(tmp_path):
 def test_multiple_revisions_in_one_manifest_retain_planned_associations(tmp_path):
     from nyx import report_importer as importer
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         artifacts = (importer.read_artifacts(d.policy, REPOSITORY, OLDER, [PATH])
                      + importer.read_artifacts(d.policy, REPOSITORY, REVISION, [PATH]))
         file = importer.prepare_artifacts(conn, artifacts, 'together', projector_version='2')
@@ -223,7 +223,7 @@ def test_existing_run_requires_exact_artifact_set_without_false_completion(tmp_p
     from nyx import report_importer as importer
     from nyx.report_policy import ReportPolicyError
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         artifacts = [a for revision in (OLDER, REVISION)
                      for a in importer.read_artifacts(d.policy, REPOSITORY, revision, [PATH])]
         saved = importer.prepare_artifacts(conn, artifacts[:1], 'same-run', projector_version=projector_version)
@@ -259,7 +259,7 @@ def zero_field_inputs(tmp_path):
 def test_zero_field_retained_path_identical_retry_appends_nothing(tmp_path, zero_field_inputs, projector_version):
     from nyx import report_importer as importer
     policy, old, empty, _ = zero_field_inputs
-    with closing(storage.init_db(tmp_path / 'store.db', create=True, report_policy=policy)) as conn:
+    with closing(storage.init_db(tmp_path / 'store.db', create=True, report_policy=policy, indexed_projectors=set())) as conn:
         importer.prepare_artifacts(conn, [old], 'first', projector_version=projector_version)
         first = importer.resume_import(conn, 'first', projector_version=projector_version)
         assert len(first['claim_candidate_ids']) == 3
@@ -284,7 +284,7 @@ def test_existing_run_refuses_new_zero_field_path_scope(tmp_path, zero_field_inp
     from nyx import report_importer as importer
     from nyx.report_policy import ReportPolicyError
     policy, old, _, new_path = zero_field_inputs
-    with closing(storage.init_db(tmp_path / 'store.db', create=True, report_policy=policy)) as conn:
+    with closing(storage.init_db(tmp_path / 'store.db', create=True, report_policy=policy, indexed_projectors=set())) as conn:
         saved = importer.prepare_artifacts(conn, [old], 'same-run', projector_version=projector_version)
         importer.resume_import(conn, 'same-run', projector_version=projector_version)
         manifest = importer.read_manifest(saved, projector_version=projector_version)

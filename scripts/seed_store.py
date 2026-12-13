@@ -73,7 +73,7 @@ def seed_store(db, observations=MIN_OBSERVATIONS, projector="0", *, force=False,
 
     with closing(storage.init_db(path, create=True,
             clock=lambda: (START + timedelta(seconds=counter)).isoformat(),
-            threshold=timedelta(seconds=120))) as conn:
+            threshold=timedelta(seconds=120), indexed_projectors=set())) as conn:
         if projector == "2":
             for name in names:
                 subject, mid = f"{prefix}:s-{name}", f"{prefix}:m-{name}"

@@ -28,15 +28,15 @@ def clock(monkeypatch, timestamp):
 
 def test_backward_clock_adjustment_at_append(tmp_path, monkeypatch):
     path = tmp_path / "nyx.db"
-    storage.init_db(path, create=True).close()
+    storage.init_db(path, create=True, indexed_projectors=set()).close()
     clock(monkeypatch, "2026-07-12T13:00:00Z")
     first = record_observation(path, BASE)
-    with closing(storage.init_db(path)) as conn:
+    with closing(storage.init_db(path, indexed_projectors=set())) as conn:
         before = tuple(conn.iterdump())
     clock(monkeypatch, "2026-07-12T12:00:00Z")
     with pytest.raises(writer.ClockSkewError, match="tip_ahead_of_clock"):
         record_observation(path, {**BASE, "value": "two"})
-    with closing(storage.init_db(path)) as conn:
+    with closing(storage.init_db(path, indexed_projectors=set())) as conn:
         assert tuple(conn.iterdump()) == before
         assert storage.read_belief(conn, BASE["belief_id"]) == first
         assert len(storage.read_all_events(conn)) == 1
@@ -53,7 +53,7 @@ def test_backward_clock_adjustment_at_append(tmp_path, monkeypatch):
 ])
 def test_append_compares_instants_globally_and_does_not_rewrite(tmp_path, monkeypatch, timestamp, refused):
     path = tmp_path / "nyx.db"
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         clock(monkeypatch, "2026-07-12T13:00:00Z")
         envelope, payload = events.build_event(
             event_type=events.OBSERVATION_RECORDED, origin_type=events.ORIGIN_OBSERVED,

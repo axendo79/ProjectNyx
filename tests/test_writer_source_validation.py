@@ -46,7 +46,7 @@ def test_malformed_source_refuses_before_actor_lookup(source, message, boundary)
 @pytest.mark.parametrize("projector_version", ["0", "1", "2"])
 def test_malformed_source_append_preserves_layer_a(tmp_path, source, message, projector_version):
     with closing(storage.init_db(tmp_path / "store.db", create=True, clock=lambda: AT,
-                                 threshold=timedelta(seconds=120))) as conn:
+                                 threshold=timedelta(seconds=120), indexed_projectors=set())) as conn:
         tip = ingestion.submit(conn, request({"actor_id": "sensor", "config": {}}, "good",
                                             projector_version), AT, projector_version)
         before_count = conn.execute("SELECT COUNT(*) FROM events").fetchone()[0]

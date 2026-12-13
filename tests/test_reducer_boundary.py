@@ -48,7 +48,7 @@ def decoded(log):
 @pytest.fixture
 def db(tmp_path):
     path = tmp_path / "nyx.db"
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         yield path, conn
 
 
@@ -561,7 +561,7 @@ def test_writer_lookup_and_skeleton_two_then_one_events(db):
         skeleton.record_correction(path, {}, "1")
     with pytest.raises(NotImplementedError):
         conn.close()
-        with closing(storage.init_db(path)) as owner:
+        with closing(storage.init_db(path, indexed_projectors=set())) as owner:
             storage.materialize_pending(owner, T3, "0")
 
 
@@ -706,7 +706,7 @@ def test_two_connections_cannot_authorize_against_old_append_position(db, log):
     ingest(conn, log[:1])
     stale = event(events.OBSERVATION_RECORDED, {"claims": [claim()]}, 3, log[0])
     with pytest.raises(writer.WriterBusyError):
-        storage.init_db(path)
+        storage.init_db(path, indexed_projectors=set())
     ingest(conn, log[1:2])
     before = dump(conn)
     with pytest.raises(ValueError, match="different append position"):
@@ -741,7 +741,7 @@ def test_version_two_existing_database_refuses_byte_unchanged(db, log):
     bytes_before = path.read_bytes()
     conn.close()
     with pytest.raises(storage.SchemaCompatibilityError, match="unsupported_version"):
-        storage.init_db(path)
+        storage.init_db(path, indexed_projectors=set())
     assert path.read_bytes() == bytes_before
     with closing(sqlite3.connect(path)) as inspect:
         assert dump(inspect) == before

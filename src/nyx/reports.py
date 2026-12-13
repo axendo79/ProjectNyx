@@ -8,7 +8,7 @@ from collections.abc import Sequence
 import json
 import re
 
-from . import hashing, integrity, storage
+from . import hashing, integrity, merkle, storage
 
 PROPERTIES = frozenset(('adr.title.literal', 'adr.status.literal', 'adr.implementation.literal'))
 VOCABULARY_FIELDS = frozenset(('identity', 'version', 'digest_algorithm',
@@ -105,6 +105,16 @@ def _detail(conn, candidate, position, projector_version):
         raise integrity.IntegrityError(f'inconsistent report provenance: {exc}') from exc
 
 
+def _candidate_slot_exists(conn, identifier, version):
+    """Disambiguate a decoded null from absence in the same named-read snapshot."""
+    if version == '1':
+        return conn.execute(
+            "SELECT 1 FROM projected_claim_candidates WHERE projector_version=? AND claim_candidate_id=?",
+            (version, identifier)).fetchone() is not None
+    root = storage._read_snapshot(conn, version).roots['claim_candidates']
+    return merkle.get_leaf(root, identifier) is not None
+
+
 def read_report_details(conn, claim_candidate_ids, *, projector_version):
     """Preserve the requested named sequence; no claim of unrequested completeness."""
     if projector_version not in ('1', '2'): raise ValueError('reports require explicit projector_version "1" or "2"')
@@ -112,20 +122,24 @@ def read_report_details(conn, claim_candidate_ids, *, projector_version):
             or any(not isinstance(v, str) or not v for v in claim_candidate_ids)
             or len(set(claim_candidate_ids)) != len(claim_candidate_ids)):
         raise ValueError('report IDs must be a nonempty ordered sequence of distinct names')
-    if not conn.in_transaction:
-        with conn:
-            conn.execute('BEGIN')
-            return read_report_details(conn, claim_candidate_ids, projector_version=projector_version)
+    with storage._read_transaction(conn):
+        return _read_published(conn, claim_candidate_ids, projector_version)
+
+
+def _read_published(conn, claim_candidate_ids, projector_version):
     progress = storage.read_projection_status(conn, projector_version)['derived_progress']
     result, stale = [], False
     for identifier in claim_candidate_ids:
         try:
             candidate = storage.read_claim_candidate(conn, identifier, projector_version)
+            if candidate is None:
+                _require(not _candidate_slot_exists(conn, identifier, projector_version),
+                         'named candidate slot contains null')
+                raise KeyError(identifier)
         except ValueError as exc:
             if isinstance(exc, integrity.IntegrityError):
                 raise
             raise integrity.IntegrityError(f'inconsistent report provenance: {exc}') from exc
-        if candidate is None: raise KeyError(identifier)
         _require(isinstance(candidate, dict) and candidate.get('claim_candidate_id') == identifier,
                  'named candidate slot identifies a different record')
         _require(progress is not None, 'candidate without published progress')

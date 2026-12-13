@@ -64,7 +64,7 @@ def test_frozen_rename_later_python_no_number_aliasing_or_git_claim(tmp_path, mo
     policy = report_policy.PolicySnapshot(report_policy.freeze(definitions), frozenset(admitted),
         frozenset(a.binding for a in artifacts), report_policy.freeze(originals), report_policy.freeze({}))
     monkeypatch.setattr(report_policy, 'git', lambda *a, **kw: pytest.fail('routine frozen fixture called Git'))
-    with closing(storage.init_db(tmp_path / 'fixture.db', create=True, report_policy=policy)) as conn:
+    with closing(storage.init_db(tmp_path / 'fixture.db', create=True, report_policy=policy, indexed_projectors=set())) as conn:
         previous = []
         for index, artifact in enumerate(artifacts):
             run = f'artifact-{index}'

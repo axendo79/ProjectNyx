@@ -5,14 +5,13 @@ import sqlite3
 import pytest
 
 from nyx import storage
+from schema_fixtures import historical_store, schema_five
 from test_event_integrity import entries
 from test_reducer_boundary import T2
 
 
 def legacy(path):
-    with closing(storage.init_db(path, create=True)) as conn, conn:
-        conn.execute("DROP TABLE candidate_relations")
-        conn.execute("UPDATE schema_meta SET version=4")
+    historical_store(path, 4).close()
 
 
 def test_copy_migration_and_selection(tmp_path):
@@ -66,10 +65,10 @@ def test_migration_rolls_back_ddl_and_metadata(tmp_path, monkeypatch):
 def test_legacy_results_and_bytes(projector_version, tmp_path):
     old, fresh = tmp_path / "old.db", tmp_path / "fresh.db"
     legacy(old)
-    storage.init_db(fresh, create=True).close()
+    storage.init_db(fresh, create=True, indexed_projectors=set()).close()
     results, logs = [], []
     for path in (old, fresh):
-        with closing(storage.init_db(path)) as conn:
+        with closing(storage.init_db(path, indexed_projectors=set())) as conn:
             for pair in entries(projector_version):
                 storage.safe_append_event(conn, *pair, projector_version)
                 storage.materialize_pending(conn, T2, projector_version)

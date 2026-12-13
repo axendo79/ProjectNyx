@@ -92,6 +92,16 @@ check exact causes, identity of existing integrity errors, caller savepoints,
 missing IDs, invalid requests and unchanged event and payload rows.
 The adapter still accepts only projectors "1" and "2".
 
+### Report reader null handling and transaction ownership — resolved
+
+**Resolved in the follow-up to P3.** Under [ADR 0031 §8(g)](decisions/0031-source-report-claims.md#g-named-reader-adapter-inputs-and-exact-return-shape),
+a present candidate slot containing JSON null has inconsistent provenance.
+The adapter raises `IntegrityError` for this case and reserves `KeyError`
+for a missing ID. With `autocommit=True`, a new call sees advancing publication
+after an adapter-owned read. Caller transactions retain their pinned snapshot
+until the caller ends it. [Synthetic regressions](tests/test_report_reader_errors.py)
+exercise both projectors on read-only connections.
+
 ### Typed identity freshness and `is_stale` — resolved for stage two
 **RESOLVED:** `storage.read_identity_status` and its typed wrappers disclose
 record presence, applied progress, and append freshness for versions "1"/"2".
@@ -188,13 +198,19 @@ the writer's enforceable policy boundary, with separate tests documenting it.
 slice-1b Git-report vocabulary/ingestion/capture, listing/indexing and protected
 storage under proposed ADRs 0027/0028. Slice 1 supplies none of those decisions.
 
-### Listing and search surface — O3, unbuilt
-**Open:** typed ID lookups and explicit replay are available, but no public
-subject/mention/property/belief listing or search API ships. The
-[review, O3 and section 4.3](design/2026-09-22-review-and-next-steps.md) describes
-a future derived index. R5 permits mention text for public corpora only as an
-inventoried copy rebuildable from Layer A; it does not implement the index or
-decide its schema, query API or publication mechanics.
+<a id="listing-and-search-surface--o3-unbuilt"></a>
+
+### Listing and search surface — O3, development review
+
+**In review.** [Public discovery](src/nyx/discovery.py) and
+[explicit publication](src/nyx/discovery_index.py) implement literal mention
+queries and typed listings on the development branch. Independent Cloud
+checks covered live and replay ordering, publication, audit and restore.
+[Review regressions](tests/test_discovery_review.py) cover access paths,
+genesis, stale publications and retained history. An index can omit rows
+without an observable error on a filtered page. Use exhaustive verification
+to check completeness. The [acceptance package](design/assignment-001.md)
+records scope and copy inventory. Maintainer acceptance remains pending.
 
 Accepted [ADR 0037](decisions/0037-o3-mention-discovery.md) records a public
 mention-discovery contract, with the shared version boundary in Accepted
@@ -202,9 +218,8 @@ mention-discovery contract, with the shared version boundary in Accepted
 The [O3 worksheet](design/2026-10-14-o3-listing-search-worksheet.md) and
 [O3 design record](design/2026-10-14-adr-draft-o3-discovery.md) retain the
 design and drafting history. Both were ratified jointly on 2026-10-22;
-implementation is None and requires separate maintainer authorization, per the
-[25-slice plan](design/2026-10-14-adr-0036-0037-implementation-plan.md). These
-references close no gap and authorize no implementation.
+Assignment 001 separately authorized work in the
+[25-slice plan](design/2026-10-14-adr-0036-0037-implementation-plan.md).
 
 ### Whole-store growth — O4, measurement available; retention deferred
 **Measured concern / deferred retention:** the
@@ -526,16 +541,20 @@ append boundaries. Only an absent verifiability retains the missing-field
 The all-boundary tests in `tests/test_legacy_admission_domain.py` cover both
 observation and correction submissions and preserve event count and tip hash.
 
-### Duplicate-key payload text is accepted outside canonical writer preparation
-**Open hardening / decision-blocked:** `src/nyx/integrity.py`, `storage.py`;
-original-text authentication and cross-decoder interpretation are not established
-by the current canonical-content commitment. No accepted-contract violation is
-demonstrated by this finding, so it is not classified as a correctness fix.
+<a id="duplicate-key-payload-text-is-accepted-outside-canonical-writer-preparation"></a>
+
+### Duplicate-key payload text in historical profiles
+
+**In review for strict admission.** The development branch checks original
+schema-"1" payload text under projector "4". Frozen schema-"0" history
+preserves last-wins decoding. Exact-text authentication and independent
+cross-language equivalence remain open. The evidence below describes the
+earlier software at the time of the B2 review.
 
 The [B2 findings](design/0027-b2-private-value-codec-ruling-brief.md#2-complete-call-site-inventory-and-external-payload-reachability)
 record successful synthetic duplicate-key payload appends under projectors
 "0", "1" and "2", with the submitted text retained unchanged and last-wins
-decoded content returned on read. All **35 `json.loads` call sites** across
+decoded content returned on read. At that revision all **35 `json.loads` call sites** across
 `src/nyx/` and `scripts/verify_store.py` omit `object_pairs_hook` (and the three
 numeric parsing hooks); duplicate object keys therefore collapse last-wins under
 the shared default decoder. The AST recount includes two calls on
@@ -621,10 +640,16 @@ old-profile interpretation and canonical-content commitments. The
 [strict-payload design record](design/2026-10-14-adr-draft-strict-payload-keys.md)
 retain the design and drafting history. Its shared version boundary also
 depends on Accepted [ADR 0037](decisions/0037-o3-mention-discovery.md).
-Both were ratified jointly on 2026-10-22; implementation is None and requires
-separate maintainer authorization, per the
+Both were ratified jointly on 2026-10-22. Assignment 001 separately
+authorized implementation under the
 [25-slice plan](design/2026-10-14-adr-0036-0037-implementation-plan.md).
-Recorded drafting answers do not authorize implementation or resolve this gap.
+[Strict admission tests](tests/test_strict_boundaries.py) cover refusal before
+publication and validation of retained text. Independent Cloud checks
+confirmed refusal of unowned schema-6 writes, strict payloads stored as
+BLOBs and migration outputs inside managed inputs. See the
+[review regressions](tests/test_strict_review.py) and
+[acceptance package](design/assignment-001.md). Maintainer acceptance
+remains pending.
 
 ### Cross-language canonicalization and verifier independence remain unproven
 **Open / decision-blocked:** the proposed private-codec and conformance contract

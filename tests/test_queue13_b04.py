@@ -17,7 +17,7 @@ def test_b04_real_foreign_target_refuses_whole_event(tmp_path, kind, foreign):
               claim("other-subject", "b-b", "s-b", "m-b", value="equal")]
     log.append(event("observation_recorded", {"claims": claims}, 3, log[-1]))
     forged = event(kind, payload(kind, canonical_ids(["same", foreign])), 4, log[-1])
-    with closing(storage.init_db(tmp_path / "foreign.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "foreign.db", create=True, indexed_projectors=set())) as conn:
         for pair in log:
             append(conn, pair)
         assert set(storage.read_snapshot(conn, "3").beliefs()) == {"b-a", "b-q", "b-b"}
