@@ -119,7 +119,7 @@ def checked(path, owner):
             if not conn.in_transaction or not report.result()['ok']:
                 raise Unavailable('independent verification failed')
             sources = attribution(conn, owner)
-        except (sqlite3.Error, TypeError, KeyError, ValueError, RuntimeError) as exc:
+        except (sqlite3.Error, TypeError, LookupError, AttributeError, ValueError, RuntimeError) as exc:
             raise Unavailable('store, history or published index could not be verified') from exc
         yield conn, report.result(), sources
 
