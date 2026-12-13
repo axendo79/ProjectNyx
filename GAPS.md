@@ -58,6 +58,12 @@ enumeration or process memory. Exhaustive literal retrieval can recover a
 record that never fits the displayed context. An external preference can
 also displace another live candidate. See the [measurements](design/assignment-003/evaluation.md).
 
+The [context comparison](design/assignment-007/README.md) preserves whole
+groups when requested and verifies exact rendering against fresh evidence.
+Whole groups can still bury an entire disagreement. The simple row control
+returned complete results more often in this trial. No default ordering,
+retention policy or evidence-independence rule follows from this result.
+
 Candidate dependencies and withdrawal or weakening signals are supplied by
 the caller for one request. The resulting paths flag possible support loss.
 They do not establish falsity, propagate state changes, authorize retention
