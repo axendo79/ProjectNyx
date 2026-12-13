@@ -107,7 +107,16 @@ class Snapshot:
         trees = self.collection_trees(belief_id)
         result = {k: v for k, v in header.items() if k not in ("collection_roots", "result_root")}
         for kind, tree in trees.items():
-            result[kind] = hashing.canonical_set([value for _, value in merkle.items(tree)])
+            values = []
+            for key, value in merkle.items(tree):
+                # Canonical sets discard keys and collapse aliases. Check the
+                # forward candidate identity before either can be hidden.
+                if (kind == "claim_candidates" and self.projector_version in ("3", "4")
+                        and (not isinstance(value, dict) or value.get("claim_candidate_id") != key
+                             or value.get("belief_id") != belief_id)):
+                    raise ValueError("belief candidate differs from indexed candidate")
+                values.append(value)
+            result[kind] = hashing.canonical_set(values)
         return result
 
     def record(self, kind, identifier):

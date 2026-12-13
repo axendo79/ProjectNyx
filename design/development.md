@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [013 reader hardening](assignment-013/README.md) on
+`codex/assignment-013` checks exact indexed candidate content and key
+identity on projectors 3 and 4.
+
 The [012 audit comparison](assignment-012/README.md) on
 `codex/assignment-012` records less repeated key hashing, unchanged
 full reconstruction and mixed time and allocation results.
@@ -58,7 +62,6 @@ before requesting stronger custody, freshness or recovery guarantees.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P1 | Other malformed indexed shapes can produce low-level errors. Review contract and diagnostic scope for invalid objects. | Test actual damaged synthetic copies. Keep legitimate named misses, relation checks and independent audit results intact. |
 | P1 | Whole-map audit costs remain high. Compare bounded admission, batch sizes and operator resource limits on larger histories. | Include peak allocations, verification coverage, failed runs and CPU losses. Avoid changing historical guarantees. |
 | P1 | Group packing can omit a whole disagreement. Measure visible conflicting pairs separately from partial groups and account for unknown source dependencies. | Compare external priorities and unseen alternatives across independently labelled workloads. Keep policy out of the kernel. |
 | P1 | A client timeout leaves write completion uncertain. Review recovery and explicit retry boundaries under pressure. | Retain exact requests and original receipts. Verify single ownership, restart, backpressure and duplicate handling. |

@@ -25,7 +25,7 @@ from pathlib import Path
 
 from . import hashing, projection, committed, committed_storage, forward, integrity, writer
 from .events import Envelope, Payload
-from . import raw_projection
+from . import merkle, raw_projection
 from .projection import _instant
 from .reducer import EventDelta, RECORD_KINDS, SUPPORTED_EVENTS
 
@@ -909,10 +909,16 @@ def _read_record(conn, kind, identifier, projector_version):
     if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
     if projector_version in ("2", "3", "4"):
+        def read():
+            snapshot = _read_snapshot(conn, projector_version)
+            if kind == "claim_candidates" and projector_version in ("3", "4"):
+                return _indexed_candidate(snapshot, identifier)
+            return snapshot.record(kind, identifier)
+
         if conn.in_transaction:
-            return _read_snapshot(conn, projector_version).record(kind, identifier)
+            return read()
         with _read_transaction(conn):
-            return _read_snapshot(conn, projector_version).record(kind, identifier)
+            return read()
     table, column = _RECORD_TABLES[kind]
     row = conn.execute(f"SELECT content FROM {table} WHERE projector_version=? AND {column}=?",
                        (projector_version, identifier)).fetchone()
@@ -1380,9 +1386,33 @@ def read_claim_candidate_details(conn, candidate_id, projector_version):
     return _candidate_details(conn, snapshot, candidate_id, projector_version)
 
 
-def _candidate_details(conn, snapshot, candidate_id, projector_version):
+def _indexed_candidate(snapshot, candidate_id, *, expected=None):
+    """Match exact committed values, including JSON number types and signed zero."""
+    leaf = merkle.get_leaf(snapshot.roots["claim_candidates"], candidate_id)
+    if leaf is None:
+        return None
+    candidate = json.loads(leaf.value)
+    if (not isinstance(candidate, dict) or candidate.get("claim_candidate_id") != candidate_id
+            or not isinstance(candidate.get("belief_id"), str) or not candidate["belief_id"]
+            or "value" not in candidate or not isinstance(candidate.get("superseding_events"), list)
+            or candidate.get("live_status") not in ("live", "corrected", "replaced", "expired")):
+        raise ValueError("belief candidate differs from indexed candidate")
+    if expected is None:
+        # Named lookup follows one membership path without enumerating the belief.
+        tree = snapshot.collection_trees(candidate["belief_id"])["claim_candidates"]
+        member = merkle.get_leaf(tree, candidate_id)
+        matches = member is not None and member.value == leaf.value
+    else:
+        # The set reader has already reconstructed the entire collection.
+        matches = hashing.canonical_json(expected) == leaf.value
+    if not matches:
+        raise ValueError("belief candidate differs from indexed candidate")
+    return candidate
+
+
+def _candidate_details(conn, snapshot, candidate_id, projector_version, *, expected=None):
     """Validate one indexed candidate and its stored relation on this read transaction."""
-    candidate = snapshot.record("claim_candidates", candidate_id)
+    candidate = _indexed_candidate(snapshot, candidate_id, expected=expected)
     if candidate is None:
         return None
     rows = conn.execute("SELECT target_candidate_id,event_id,relation,log_position "
@@ -1424,8 +1454,9 @@ def read_candidate_sets(conn, belief_id, projector_version):
         return None
     live, retained = [], []
     for candidate in belief["claim_candidates"]:
-        details = _candidate_details(conn, snapshot, candidate["claim_candidate_id"], projector_version)
-        if details is None or details["candidate"] != candidate:
+        details = _candidate_details(conn, snapshot, candidate["claim_candidate_id"], projector_version,
+                                     expected=candidate)
+        if details is None:
             raise ValueError("belief candidate differs from indexed candidate")
         (live if details["ending_relation"] is None else retained).append(
             candidate if details["ending_relation"] is None else details)

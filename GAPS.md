@@ -31,11 +31,12 @@ routing reuse. No cross-audit cache or selective verification is enabled.
 within a single set. [Assignment 008](design/assignment-008/README.md)
 routes a missing or JSON-null indexed candidate referenced by a belief
 to the existing mismatch ValueError. Genuine named misses are unchanged.
-The exhaustive verifier rejects damaged stores independently. Other
-malformed shapes can still cause lower-level errors, including a KeyError
-for an empty candidate object. Further diagnostic work must preserve
-legitimate misses and independent verification. Historical audit work
-and per-row relation costs remain.
+[Assignment 013](design/assignment-013/README.md) checks exact canonical
+content and candidate keys for the two forward projectors. Empty objects,
+rekeyed members and type substitutions in one index now fail. A named
+read cannot detect a missing global key without a surviving reference
+or an unrelated alias elsewhere. Independent full verification remains
+necessary. Historical audit work and per-row relation costs remain.
 
 ## Local service deployment — open, experimental
 
