@@ -672,6 +672,51 @@ def check_freshness(conn, projector_version, entries, report):
                          'missing, extra or differing append index relative to the full committed log')
 
 
+def _audit_discovery(conn, report, records, entries, position):
+    """Enumerate every O8 column directly from this verifier's replay."""
+    selected = report.data['projector']
+    params = (selected,)
+    if conn.execute('SELECT version FROM schema_meta').fetchone()[0] != 6:
+        if getattr(report, 'require_discovery', False):
+            report.check('coverage', 'o3_builds', False, 'discovery requires schema 6')
+        return
+    rows = {table: [tuple(row) for row in conn.execute(
+        f'SELECT * FROM {table} WHERE projector_version=?', params)]
+        for table in ('o3_builds', 'o3_subjects', 'o3_mentions', 'o3_beliefs')}
+    if not any(rows.values()) and not getattr(report, 'require_discovery', False):
+        return
+    event = next((e for p, e, _ in entries if p == position), {})
+    expected = {
+        'o3_builds': [(selected, 'nyx-o3-index/1', position, event.get('event_id'), event.get('event_hash'))],
+        'o3_subjects': [(selected, sid, sid.encode(), subject['lifecycle_status'],
+                         subject['constituting_mention_id'], subject['event_id'])
+                        for sid, subject in records['entities'].items()],
+        'o3_mentions': [(selected, mid, mid.encode(), mention['subject_id'],
+                         mention['text'].encode(), mention['event_id'])
+                        for mid, mention in records['mentions'].items()],
+        'o3_beliefs': [(selected, bid, bid.encode(), belief['subject_id'], belief['property_id'],
+                        belief['property_id'].encode(), belief['lifecycle_status'])
+                       for bid, belief in records['beliefs'].items()],
+    }
+    for table, inventory in expected.items():
+        report.check('coverage', table, len(inventory) == len(rows[table]) and
+                     set(inventory) == set(rows[table]), 'missing, extra or altered discovery row')
+
+
+def verify_discovery(db, *, projector_version):
+    """Require a ready O3 publication, even when every row was removed."""
+    if projector_version not in ('2', '3', '4'):
+        raise ValueError('unsupported discovery projector')
+    report = Report(db, projector_version)
+    report.require_discovery = True
+    try:
+        with closing(open_readonly(db)) as conn:
+            verify_connection(conn, projector_version, report)
+    except (sqlite3.Error, OSError, ValueError, KeyError, TypeError) as error:
+        report.check('coverage', 'o3_inventory', False, type(error).__name__)
+    return report.result()
+
+
 def verify_connection(conn, version, report):
     conn.row_factory = sqlite3.Row
     conn.execute('BEGIN')  # One consistent snapshot for log, roots and progress.
@@ -756,6 +801,8 @@ def verify_connection(conn, version, report):
         except (KeyError, TypeError, ValueError) as error:
             complete = False
             report.check('coverage', envelope['event_id'], False, f'independent reconstruction failed: {error}')
+    if version in ('2', '3', '4') and prefix_valid and (complete or getattr(report, 'require_discovery', False)):
+        _audit_discovery(conn, report, expected, entries, position)
     if complete and prefix_valid:
         for kind in KINDS:
             compare_maps(kind, expected[kind], records[kind], report)
