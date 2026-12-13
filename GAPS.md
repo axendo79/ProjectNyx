@@ -93,7 +93,10 @@ usage, extraction expense and scoring remain unverified.
 
 The [context comparison](design/assignment-007/README.md) preserves whole
 groups when requested and verifies exact rendering against fresh evidence.
-Whole groups can still bury an entire disagreement. The simple row control
+Whole groups can still bury an entire disagreement. The
+[pair visibility study](design/assignment-015/README.md) separates
+visible literal differences from designated observations. No method
+displayed every row under the largest tested number of homonyms. The simple row control
 returned complete results more often in this trial. No default ordering,
 retention policy or evidence-independence rule follows from this result.
 
