@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [029 rehearsal](assignment-029/README.md) on `codex/assignment-029`
+checks two independent agent restores. Both pass at backup time.
+The later receipts expose a missing correction in one copy.
+
 The [028 audit encoding trial](assignment-028/README.md) on
 `codex/assignment-028` measures repeated canonical JSON and hashing.
 The tested encoder substitution changed failure behavior and is excluded
@@ -125,7 +129,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P1 | Canonical encoding dominates node hashing and reuse moved error boundaries. Profile the first read of a wide or dense result separately from its audit. | Keep exact serialization and full reconstruction unchanged. Report allocation and timing regressions. |
-| P1 | Complete receipt coverage is testable. Check composite recovery of two separately backed-up agents at different cutoffs. | Preserve per-agent permissions and prefix disclosures. Never claim a synchronized snapshot or repair a source store. |
+| P1 | A successful restore says nothing about replies lost during ingestion. Rehearse a real interrupted writer and restart from retained requests across sessions. | Identify committed, pending and absent requests without resubmitting, leaking another agent’s data or treating the original as a repair target. |
 | P2 | Assess common source overlap for caller-supplied paths. | Show shared event references separately from claimed independence. No automatic standing or trust changes. |
 | P2 | Display pages need a complete upstream answer. Characterize oversize single rows and queries outside parent item limits. | Refuse incomplete evidence, preserve attribution, report practical bounds and avoid durable paging state. |
 | P2 | Mixed batches share verification and warmed recalls made no further SQL calls. Profile session listings and trace at the output limit before adding more reuse. | Keep complete disclosures, strict byte limits, capability checks and write diagnostics. |

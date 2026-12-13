@@ -85,6 +85,22 @@ The repository's Windows CI runs the Python integration tests. Verify
 filesystem permissions and process cleanup separately on any target OS.
 No physical Steam Deck or Windows workstation was exercised in Cloud.
 
+## Staggered backup rehearsal
+
+From the runtime root run `python -IBS scripts/local_demo.py --recovery`.
+Use the same interpreter path as above. This standard I/O demonstration
+needs no listener, model, keys or existing data from the operator.
+It creates two synthetic agents and recovers their named copies in
+separate new homes. It removes the whole temporary exercise on exit.
+
+Expect exit zero, `status` equal to `ok` and `synchronized` false.
+East must report two of four events restored and `attention` when
+compared with its later receipts. West must report all five and `ok`.
+Both check out against the receipts held at their individual cutoffs.
+An internally sound backup can still miss a later correction.
+[Check the evidence and limits](../../design/assignment-029/README.md)
+before a manual recovery trial.
+
 ## Operator walkthrough
 
 These commands use the Bash variables from the install step. The home must
