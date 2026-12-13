@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [032 allocation study](assignment-032/README.md) on
+`codex/assignment-032` confines temporary discovery nodes to the call.
+Direct lazy snapshots retain their previous lifetime.
+
 The [031 interruption checks](assignment-031/README.md) on
 `codex/assignment-031` exercise lost service replies from inside append
 through completed serialization. Only the disposable copy receives
@@ -140,6 +144,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | --- | --- | --- |
 | P1 | First recall still repeats work across distinct beliefs. Check wide historical queries for redundant traversal of all ending relations. | Compare live and replay at the same prefix. Preserve exact evidence, cutoff and error behavior. Never share derived results across views. |
 | P1 | Separate agent recoveries and interrupted single batches are covered. Check an interrupted recovery of an already pending copy. | Recover again from a verified image. Confirm append-only evidence and atomic publication. Keep original inputs unchanged. |
+| P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | Assess common source overlap for caller-supplied paths. | Show shared event references separately from claimed independence. No automatic standing or trust changes. |
 | P2 | Display pages need a complete upstream answer. Characterize oversize single rows and queries outside parent item limits. | Refuse incomplete evidence, preserve attribution, report practical bounds and avoid durable paging state. |
 | P2 | Mixed batches share verification and warmed recalls made no further SQL calls. Profile session listings and trace at the output limit before adding more reuse. | Keep complete disclosures, strict byte limits, capability checks and write diagnostics. |
