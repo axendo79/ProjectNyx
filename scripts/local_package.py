@@ -15,7 +15,7 @@ LIMIT = 2 * 1024 * 1024
 MODULES = ('__init__ committed committed_storage contract_versions discovery discovery_index events '
            'forward hashing ids integrity joint_schema merkle projection raw_projection reducer '
            'report_policy storage strict_payload timestamps transition_dependencies writer').split()
-COMMANDS = ('agent_demo agent_memory local_check local_demo local_inference local_memory '
+COMMANDS = ('agent_demo agent_memory context_packet local_check local_demo local_inference local_memory '
             'local_recovery local_transport verify_store').split()
 FILES = sorted(['schema.sql', 'src/nyx/discovery.sql', 'examples/memory.json']
                + [f'src/nyx/{name}.py' for name in MODULES]
