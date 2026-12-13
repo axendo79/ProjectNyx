@@ -184,13 +184,16 @@ def reduce(snapshot, envelope, payload, as_of):
 
 
 def reduce_ordinary(snapshot, envelope, payload, as_of, projector_version):
-    from .projection import _instant, _state_for_origin
-
     if not isinstance(snapshot, Snapshot) or snapshot.projector_version != projector_version:
         raise ValueError("snapshot projector version does not match reducer")
     if envelope.event_type not in SUPPORTED_EVENTS:
         raise NotImplementedError(f"stage two refuses {envelope.event_type!r}")
     integrity.validate_event(envelope, payload)
+    return _ordinary_delta(snapshot, envelope, payload, as_of, projector_version)
+
+
+def _ordinary_delta(snapshot, envelope, payload, as_of, projector_version):
+    from .projection import _instant, _state_for_origin
     _instant(as_of, "as_of")
     _instant(envelope.occurred_at)
     _instant(envelope.recorded_at, "recorded_at")
@@ -292,7 +295,7 @@ def reduce_claims(snapshot, envelope, claims, as_of, projector_version, delta):
                                   {"event_id": envelope.event_id, "belief_id": belief_id,
                                    "claim_candidate_id": candidate_id}]],
         }
-        if projector_version == "3":
+        if projector_version in ("3", "4"):
             candidate["live_status"] = "live"
         delta.claim_candidates[candidate_id] = candidate
         if belief_id not in belief_trees:

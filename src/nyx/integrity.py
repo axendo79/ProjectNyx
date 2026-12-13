@@ -169,9 +169,16 @@ def decode_payload(envelope, payload):
 
 def verified_log(entries, previous_hash=None, previous_recorded_at=None):
     """Verify a full log from genesis, or a suffix from its caller-checked anchor."""
+    def checked():
+        for envelope, data in entries:
+            validate_event(envelope, data)
+            yield envelope, data
+    yield from _verified_chain(checked(), previous_hash, previous_recorded_at)
+
+
+def _verified_chain(entries, previous_hash, previous_recorded_at):
     identifiers, retries = set(), set()
     for envelope, data in entries:
-        validate_event(envelope, data)
         if envelope.prev_event_hash != previous_hash:
             raise IntegrityError("event predecessor does not match the preceding log event")
         recorded = datetime.fromisoformat(envelope.recorded_at)
