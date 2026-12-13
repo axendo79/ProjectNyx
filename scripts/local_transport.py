@@ -28,7 +28,13 @@ def encode(obj):
 def response(obj):
     body = encode(obj)
     if len(body) > OUTPUT:
-        obj = dict(**refusal('limit'), retain_requests=True)
+        # A write may have committed before its receipts exceed the reply cap.
+        limited = dict(**refusal('limit'), retain_requests=True)
+        index, receipts = obj.get('uncertain_index'), obj.get('receipts')
+        if (obj.get('retain_requests') is True and type(index) is int
+                and isinstance(receipts, list) and index == len(receipts)):
+            limited['uncertain_index'] = index
+        obj = limited
         body = encode(obj)
     return CODES[obj['status']], body
 

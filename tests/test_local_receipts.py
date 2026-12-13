@@ -165,3 +165,70 @@ def test_invalid_store_layout_has_no_diagnostic_traceback(lab, damage):
         assert not result['ok'] and result['failures']
     assert ordinary['failures'][-1]['check'] == 'store'
     assert inventory['failures'][-1]['location'] == 'o3_inventory'
+
+
+@pytest.mark.parametrize('interrupt', [False, True])
+def test_oversized_receipts_after_commit_and_explicit_recovery(lab, interrupt, monkeypatch):
+    home, config = lab
+    token = local.keyfile(home / 'keys/write-observer.key')
+    short = frame('label', 'reading', 'other')
+    wide = frame('label', event_id='é' * 15500, entity_refs=['s2'],
+                 payload=dict(mention_id='m2', subject_id='s2', text='Public gauge', link_state='constitutive'))
+    mixed = frame('label', 'reading', 'other', 'fix')
+    assert max(map(len, (short, wide, mixed))) <= wire.INPUT
+
+    def fail(*args, **kwargs):
+        raise RuntimeError('synthetic publication interruption')
+
+    with local.exclusive(home), local.Supervisor(home, config).serving() as app:
+        for raw in (short, wide):
+            assert wire.response(app.dispatch(token, raw))[0] == 200
+        # Long tip metadata, repeated across three small retry receipts.
+        limited = dict(status='limit', complete=False, retain_requests=True)
+        for _ in range(2):
+            code, body = wire.response(app.dispatch(token, short))
+            assert code == 413 and json.loads(body) == limited
+            assert check.receipts(home, token, short)['tip'] == 4
+        with monkeypatch.context() as patch:
+            if interrupt:
+                patch.setattr(storage, 'materialize_pending', fail)
+            reply = app.dispatch(token, mixed)
+        assert app.stopping is interrupt
+        assert len(wire.encode(reply)) > wire.OUTPUT
+        if interrupt:
+            assert reply['uncertain_index'] == 3
+            limited['uncertain_index'] = 3
+        code, body = wire.response(reply)
+        assert code == 413 and len(body) <= wire.OUTPUT
+        assert json.loads(body) == limited
+
+    saved = check.receipts(home, token, mixed)
+    assert (saved['tip'], saved['published']) == (5, 4 if interrupt else 5)
+    assert [item['state'] for item in saved['entries']] == ['published'] * 3 + [
+        'pending' if interrupt else 'published']
+    hashes = [item['event_hash'] for item in saved['entries']]
+    with local.exclusive(home), local.Supervisor(home, config).serving() as app:
+        reply = app.dispatch(token, mixed)
+        assert wire.response(reply)[0] == 200
+        assert all(row['retry'] and row['publication']['stale'] is interrupt for row in reply['receipts'])
+        assert [row['committed']['event_hash'] for row in reply['receipts']] == hashes
+        assert check.receipts(home, token, mixed) == saved
+    if interrupt:
+        with local.exclusive(home):
+            local.offline(home, config, 'recover', 'observer')
+    after = check.receipts(home, token, mixed)
+    assert after['tip'] == after['published'] == 5 and after['status'] == 'ok'
+    assert [item['event_hash'] for item in after['entries']] == hashes
+
+
+def test_bounded_fallback_only_copies_a_matching_batch_index():
+    for index in [True, -1, 2, 1.0, '1', 10**60, 0]:
+        reply = dict(status='unavailable', retain_requests=True, uncertain_index=index,
+                     receipts=[dict(content='é' * wire.OUTPUT)])
+        code, body = wire.response(reply)
+        assert code == 413
+        assert json.loads(body) == dict(status='limit', complete=False, retain_requests=True)
+    for count in [0, 1, 11]:
+        reply = dict(status='error', retain_requests=True, uncertain_index=count,
+                     receipts=[{}] * count, content='x' * wire.OUTPUT)
+        assert json.loads(wire.response(reply)[1])['uncertain_index'] == count
