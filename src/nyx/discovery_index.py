@@ -1,4 +1,6 @@
 """ADR 0037 O8. Derived membership and transaction-local publication anchors."""
+from functools import cache
+
 from .contract_versions import INDEX_FORMAT, JOINT_SCHEMA, require_discovery_projector
 from .integrity import IntegrityError
 
@@ -61,6 +63,16 @@ def membership(snapshot, *, projector_version):
     return rows
 
 
+@cache
+def _access_ddl():
+    """SQLite retains these fixed O8 definitions without their final semicolons."""
+    from . import joint_schema, storage
+
+    script = joint_schema._DISCOVERY.read_text(encoding='utf-8')
+    return frozenset(sql.strip().removesuffix(';') for sql in storage._schema_statements(script)
+                     if sql.strip().startswith('CREATE INDEX '))
+
+
 def anchor(conn, *, projector_version):
     """Validate readiness association, without claiming exhaustive row coverage."""
     require_discovery_projector(projector_version=projector_version)
@@ -71,10 +83,9 @@ def anchor(conn, *, projector_version):
     if conn.execute("SELECT count(*) FROM sqlite_schema WHERE type='table' AND name IN "
                     "('o3_subjects','o3_mentions','o3_beliefs','o3_builds')").fetchone() != (4,):
         raise Unavailable('index_missing')
-    if conn.execute("SELECT count(*) FROM sqlite_schema WHERE type='index' AND name IN "
-                    "('idx_o3_mentions_text','idx_o3_mentions_subject','idx_o3_subjects_lifecycle',"
-                    "'idx_o3_beliefs_subject','idx_o3_beliefs_property','idx_o3_beliefs_subject_property',"
-                    "'idx_o3_event_profile')").fetchone() != (7,):
+    definitions = {sql for sql, in conn.execute(
+        "SELECT sql FROM sqlite_schema WHERE type='index' AND name GLOB 'idx_o3_*'")}
+    if not _access_ddl().issubset(definitions):
         raise Unavailable('index_missing')
     # Separate range probes keep the profile check on the metadata index.
     for predicate in ("schema_version < '0'", "schema_version > '1'",
@@ -185,6 +196,36 @@ def reconcile(conn, *, as_of):
     conn.reconciled = True
 
 
+def _check_restored_projection(conn, expected):
+    """Check the paired committed records, lookup cache and ending relations."""
+    from . import hashing, storage
+
+    version = expected.projector_version
+    stored = storage._read_snapshot(conn, version)
+
+    def logical(snapshot):
+        records = snapshot.complete()
+        # Each original publication can have its own caller evaluation time.
+        # Replay here uses the prefix tip. Preserve all lineage and evidence.
+        for belief in records['beliefs'].values():
+            del belief['projected_as_of']
+        records['current_beliefs'] = snapshot.records('current_beliefs')
+        return hashing.canonical_json(records)
+
+    if logical(stored) != logical(expected):
+        raise IntegrityError('discovery restore mismatch in paired projection')
+    cache = dict(conn.execute('SELECT belief_id, content FROM projected_beliefs WHERE projector_version=?',
+                              (version,)))
+    if cache != {bid: hashing.canonical_json(stored.header(bid)) for bid in stored.records('beliefs')}:
+        raise IntegrityError('discovery restore mismatch in cached headers')
+    relations = set(conn.execute('SELECT target_candidate_id, event_id, relation, log_position '
+                                 'FROM candidate_relations WHERE projector_version=?', (version,)))
+    endings = expected.relations() if version in ('3', '4') else {}
+    if relations != {(cid, row['event_id'], row['relation'], row['log_position'])
+                     for cid, row in endings.items()}:
+        raise IntegrityError('discovery restore mismatch in ending relations')
+
+
 def check_report_restore(conn, log):
     """Validate every captured public report index against its exact applied prefix."""
     from . import projection, raw_projection, storage
@@ -209,12 +250,15 @@ def check_report_restore(conn, log):
                 snapshot = raw_projection.project_snapshot(raw[:position], as_of=at, projector_version=selected)
             else:
                 snapshot = projection.project_snapshot(log[:position], at, selected)
+            _check_restored_projection(conn, snapshot)
             for table, expected in membership(snapshot, projector_version=selected).items():
                 actual = conn.execute(f'SELECT * FROM o3_{table} WHERE projector_version=? ORDER BY 3',
                                       (selected,)).fetchall()
                 if actual != expected:
                     raise IntegrityError(f'discovery restore mismatch in {table}')
-    except Unavailable as exc:
+    except IntegrityError:
+        raise
+    except (ValueError, KeyError, TypeError) as exc:
         raise IntegrityError(f'discovery restore unavailable: {exc}') from exc
     finally:
         conn.execute('ROLLBACK')

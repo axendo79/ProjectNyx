@@ -675,6 +675,29 @@ def check_freshness(conn, projector_version, entries, report):
                          'missing, extra or differing append index relative to the full committed log')
 
 
+def _audit_access_paths(conn, report):
+    """Check actual O8 index associations independently of the production DDL."""
+    paths = {
+        'mentions_text': ('o3_mentions', 'text_bytes', 'mention_key'),
+        'mentions_subject': ('o3_mentions', 'subject_id', 'mention_key'),
+        'subjects_lifecycle': ('o3_subjects', 'lifecycle_status', 'subject_key'),
+        'beliefs_subject': ('o3_beliefs', 'subject_id', 'lifecycle_status', 'belief_key'),
+        'beliefs_property': ('o3_beliefs', 'property_key', 'lifecycle_status', 'belief_key'),
+        'beliefs_subject_property': ('o3_beliefs', 'subject_id', 'property_key', 'lifecycle_status', 'belief_key'),
+        'event_profile': ('events', 'schema_version'),
+    }
+    for suffix, (table, *keys) in paths.items():
+        name = 'idx_o3_' + suffix
+        if table != 'events':
+            keys.insert(0, 'projector_version')
+        indexes = {r['name']: r for r in conn.execute(f'PRAGMA index_list({table})')}
+        columns = [(r['name'], r['desc'], r['coll']) for r in conn.execute(f'PRAGMA index_xinfo({name})')
+                   if r['key']]
+        report.check('coverage', name, name in indexes and not indexes[name]['partial']
+                     and not indexes[name]['unique'] and columns == [(key, 0, 'BINARY') for key in keys],
+                     'missing or inconsistent discovery access path')
+
+
 def _audit_discovery(conn, report, records, entries, position):
     """Enumerate every O8 column directly from this verifier's replay."""
     selected = report.data['projector']
@@ -688,6 +711,12 @@ def _audit_discovery(conn, report, records, entries, position):
         for table in ('o3_builds', 'o3_subjects', 'o3_mentions', 'o3_beliefs')}
     if not any(rows.values()) and not getattr(report, 'require_discovery', False):
         return
+    _audit_access_paths(conn, report)
+    if position == 0:
+        for table in ('committed_roots', 'committed_nodes', 'candidate_relations',
+                      *(f'projected_{kind}' for kind in KINDS)):
+            present = conn.execute(f'SELECT 1 FROM {table} WHERE projector_version=? LIMIT 1', params).fetchone()
+            report.check('coverage', table, present is None, 'nonempty discovery genesis')
     event = next((e for p, e, _ in entries if p == position), {})
     expected = {
         'o3_builds': [(selected, 'nyx-o3-index/1', position, event.get('event_id'), event.get('event_hash'))],
@@ -785,6 +814,9 @@ def verify_connection(conn, version, report):
     replay = Replay(version, conn)
     expected = deepcopy(replay.records)
     expected_relations = {}
+    # A frozen reducer may refuse a later pending transition. The already
+    # reconstructed publication must still undergo every equality check.
+    prefix_complete = position == 0
     complete = True
     for p, envelope, payload in entries:
         if not complete:
@@ -795,6 +827,7 @@ def verify_connection(conn, version, report):
             if p == position:
                 expected = deepcopy(replay.records)
                 expected_relations = dict(replay.relations)
+                prefix_complete = True
         except NotImplementedError as error:
             complete = False
             if version in ('3', '4') and envelope['event_type'] in TRANSITIONS:
@@ -804,9 +837,12 @@ def verify_connection(conn, version, report):
         except (KeyError, TypeError, ValueError) as error:
             complete = False
             report.check('coverage', envelope['event_id'], False, f'independent reconstruction failed: {error}')
-    if version in ('2', '3', '4') and prefix_valid and (complete or getattr(report, 'require_discovery', False)):
-        _audit_discovery(conn, report, expected, entries, position)
-    if complete and prefix_valid:
+    if version in ('2', '3', '4') and prefix_valid:
+        if prefix_complete:
+            _audit_discovery(conn, report, expected, entries, position)
+        elif getattr(report, 'require_discovery', False):
+            report.check('coverage', 'o3_builds', False, 'published prefix cannot be reconstructed')
+    if prefix_valid and (complete or (version in ('2', '3', '4') and prefix_complete)):
         for kind in KINDS:
             compare_maps(kind, expected[kind], records[kind], report)
         if version in ('2', '3', '4'):

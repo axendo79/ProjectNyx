@@ -83,6 +83,8 @@ def restore_bundle(bundle, store, *, repositories, projector_version):
     """Restore only to a fresh destination, after bundle and full policy validation."""
     report_importer.selected(projector_version)
     destination = Path(store).resolve()
+    if destination.is_relative_to(Path(bundle).resolve()):
+        raise ValueError('restore destination must be outside the input bundle')
     if destination.exists() or Path(str(destination) + '.imports').exists() or Path(str(destination) + '.policy').exists():
         raise FileExistsError(destination)
     root, metadata = _bundle(bundle, projector_version)
