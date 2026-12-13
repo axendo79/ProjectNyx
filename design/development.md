@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [024 backup exercise](assignment-024/README.md) on
+`codex/assignment-024` verifies a named local copy with an explicit
+byte cap and choice of external digest or internal diagnosis.
+
 The [023 reference study](assignment-023/README.md) on
 `codex/assignment-023` removes empty recursive calls, preserving
 reference sequence and historical corruption checks.
@@ -104,7 +108,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P1 | Full reconstruction dominates concentrated histories. Compare exact canonical serialization and hashing costs in isolation before considering an optimization. | Preserve shared canonical bytes, fresh coverage of every member and all prefix checks. Defer incremental replay policy. |
-| P1 | A stopped backup may have a database and matching checksum but no identity. Test inspection of a named local copy without starting a restore. | Preserve all original and partial files, check the exact published prefix and separate internal consistency from custody. |
+| P1 | A separate home restore can use bytes different from those previously checked. Investigate a single operation bound to the operator's original digest. | Use an isolated verified image, fresh destination and keys. No replacement, automatic reconciliation or change to legacy restore semantics. |
 | P2 | Assess common source overlap for caller-supplied paths. | Show shared event references separately from claimed independence. No automatic standing or trust changes. |
 | P2 | Display pages need a complete upstream answer. Characterize oversize single rows and queries outside parent item limits. | Refuse incomplete evidence, preserve attribution, report practical bounds and avoid durable paging state. |
 | P2 | Large results can still allocate substantial memory before encoding. Measure materialization for session listings, trace and recall. | Keep complete disclosures, strict byte limits, capability checks and write diagnostics. |

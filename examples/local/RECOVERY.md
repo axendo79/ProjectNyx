@@ -32,6 +32,49 @@ snapshot. There is no simultaneous multi-agent consistency guarantee. SQLite
 can create shared-memory or empty WAL side files during read-only access.
 No health check reconciles, migrates, appends or starts the target service.
 
+## Check a named backup
+
+Use this on the trusted host after stopping the service. It checks only
+the named home-relative archive. No destination or live store is needed.
+The existing home descriptor, keys directory, archives directory and
+exclusive server lock are required. The command may create the normal
+lock file. It does not verify the live databases or check credentials.
+Use the [walkthrough](README.md#backup-restore-and-investigate-interruption)
+to save a fresh backup receipt. Store it separately from the copy.
+
+```bash
+"$py" -IBS scripts/local_recovery.py check-backup --home "$root" --agent observer \
+  --name weekly --max-db-bytes 67108864 --expected-sha256 "$expected"
+```
+
+Here `expected` is the `sha256` from the independently saved home backup
+reply, not the portable export pin. Choose a positive database byte cap
+appropriate to the host. The 64 MiB value is an example. Allow space
+for two private copies plus SQLite, restore checks and filesystem overhead.
+The cap cannot bound verification CPU, temporary disk or resident memory.
+
+The command checks the three files, identity and digest and proves
+the applied discovery prefix on an isolated image. A successful response
+gives `db_bytes`, `tip`, `published`, `stale` and `expected_sha256_checked`.
+Review any difference between tip and published before a restore. A
+verified pending suffix is still pending. Even a matching receipt cannot
+establish that this is the latest archive. The check does not lock the
+copy across a later restore. Protect the files against replacement.
+
+If the backup was interrupted before returning a receipt, an operator
+may explicitly replace `--expected-sha256 "$expected"` with
+`--internal-only` for diagnosis on a trusted synthetic home. It still
+checks the on-disk checksum and independent audit. Success then carries
+`expected_sha256_checked: false`. Do not infer custody or accept the copy
+for recovery from that result. Do not run this on an untrusted database.
+
+A missing identity file, unexpected side file, changed checksum, failed
+audit, busy home or oversized input causes a nonzero exit. Preserve the
+copy and original requests. Do not finish it by hand or reuse the name.
+Verify the source separately and take a new backup under a fresh name
+if possible. If the source home is gone, use a separately exported
+archive with a previously retained portable pin.
+
 ## Export and restore exercise
 
 This Bash walkthrough uses a fresh directory and the standard library.

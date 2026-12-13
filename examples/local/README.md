@@ -187,7 +187,18 @@ file to force a restart.
 ### Backup, restore and investigate interruption
 
 ```bash
-"${ctl[@]}" backup --home "$root" --agent observer --name weekly
+"${ctl[@]}" backup --home "$root" --agent observer --name weekly > "$lab/backup-receipt"
+expected=$("$py" -IBS -c 'import json,sys;print(json.load(sys.stdin)["sha256"])' < "$lab/backup-receipt")
+"$py" -IBS scripts/local_recovery.py check-backup --home "$root" --agent observer \
+  --name weekly --max-db-bytes 67108864 --expected-sha256 "$expected" > "$lab/backup-check"
+"$py" -IBS - "$lab/backup-check" <<'PY'
+from pathlib import Path
+import json, sys
+report = json.loads(Path(sys.argv[1]).read_bytes())
+assert report['status'] == 'ok' and report['expected_sha256_checked']
+assert report['tip'] == report['published'] == 2 and not report['stale']
+print('Named copy verified at position 2')
+PY
 restored="$lab/recovered"
 "${ctl[@]}" restore --home "$root" --agent observer --name weekly --destination "$restored"
 "${ctl[@]}" recover --home "$restored" --agent observer
@@ -205,6 +216,11 @@ assert json.loads(result['context'])['support'][0]['event_hash'] == event['event
 print('Recovered the original reading and verified its event hash')
 PY
 ```
+
+Stop on any failure above. The 64 MiB example cap applies to the
+database file. See [checking a named backup](RECOVERY.md#check-a-named-backup)
+for scratch space, independent custody, pending events and interruption.
+Preserve any partial copy. A second backup requires a new name.
 
 A backup is a per-agent SQLite snapshot, identity manifest and checksum
 under `archives/agent-NAME/copy-LABEL`. Both names are prevalidated.

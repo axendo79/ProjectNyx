@@ -63,6 +63,12 @@ Integration with a different application requires explicit mappings for
 identity, source, projector and write ownership. Keep private review
 and any future private source-only work separate from public evidence.
 
+Before the home-relative restore, [check the named copy](RECOVERY.md#check-a-named-backup)
+against the saved backup receipt. Rehearse a missing last file and an
+unpublished suffix on disposable copies. Record whether the selected
+archive is consistent and whether its expected digest was checked.
+Preserve the original, the failed attempt and the independent receipt.
+
 ## 3. Prioritize target-specific experiments
 
 1. **Filesystem and recovery first.** On a 16 GB Steam Deck and a 32 GB

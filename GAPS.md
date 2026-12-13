@@ -66,7 +66,9 @@ source home for one synthetic agent. The expected pin must be held
 independently. It cannot authenticate the supplier or determine the latest
 copy. Host checks can identify unavailable and pending stores separately.
 They cannot establish safe deployment, real device capacity or protected
-backup custody.
+backup custody. The [named backup check](design/assignment-024/README.md)
+can detect partial home-relative archives independently of live health.
+It cannot protect the time between inspection and a separate restore.
 
 [Paired loopback trials](design/assignment-010/README.md) confirmed
 that a busy worker delays every other client. Two independent homes and
