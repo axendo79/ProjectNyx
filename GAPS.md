@@ -38,6 +38,13 @@ Sessions share their agent's permissions. Hardware capacity, hostile local
 tenancy, remote transport, operational key custody and multi-store disaster
 recovery remain unverified. No operational adoption is implied.
 
+The [source package](examples/local/PACKAGE.md) provides an offline
+checkout-free installation for synthetic trials. Separate code, state and
+receipts. A lone archive cannot authenticate itself. Broken markers in
+ancestor directories are refused. The operator still controls the paths,
+bootstrap script, interpreter and pin. No package signing, automatic updates
+or system installation are implemented.
+
 The [portable recovery trial](examples/local/RECOVERY.md) covers a lost
 source home for one synthetic agent. The expected pin must be held
 independently. It cannot authenticate the supplier or determine the latest

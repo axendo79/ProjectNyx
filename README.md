@@ -13,6 +13,11 @@ can disappear when it exceeds the budget. Check omissions before use.
 For deep replacement histories, the [candidate read comparison](design/assignment-006/README.md)
 shows how transaction-local tree reuse affects work and preserves per-row checks.
 
+The [portable installation guide](examples/local/PACKAGE.md) builds a
+fixed inventory from a reviewed commit. Inspect and verify a fresh trial
+offline with an independently held SHA-256 and the trusted checker.
+See the [distribution evidence](design/assignment-009/README.md).
+
 ## Offline recovery and host checks
 
 Run `python -IB scripts/local_check.py --smoke` to check the current host
