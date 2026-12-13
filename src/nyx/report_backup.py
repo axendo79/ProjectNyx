@@ -99,7 +99,8 @@ def restore_bundle(bundle, store, *, repositories, projector_version):
         if metadata['vocabulary_bindings'] != expected_bindings:
             raise integrity.IntegrityError('backup historical vocabulary bindings differ from preserved definitions')
         with closing(storage.open_readonly(image / 'store.sqlite3')) as source:
-            storage.read_all_events(source)
+            from .discovery_index import check_report_restore
+            check_report_restore(source, storage.read_all_events(source))
             if storage.last_event_hash(source) != metadata['tip_hash']:
                 raise integrity.IntegrityError('backup tip mismatch')
             if storage.read_projection_status(source, projector_version)['derived_progress'] != metadata['progress']:

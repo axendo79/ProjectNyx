@@ -161,3 +161,38 @@ def reconcile(conn, *, as_of):
             else:
                 _clear(conn, selected)
     conn.reconciled = True
+
+
+def check_report_restore(conn, log):
+    """Validate every captured public report index against its exact applied prefix."""
+    from . import projection, raw_projection, storage
+
+    if conn.execute('SELECT version FROM schema_meta').fetchone() != (JOINT_SCHEMA,):
+        return
+    conn.execute('BEGIN')
+    try:
+        for selected in ('2', '3', '4'):
+            present = any(conn.execute(f'SELECT 1 FROM o3_{table} WHERE projector_version=? LIMIT 1',
+                                       (selected,)).fetchone() for table in
+                          ('builds', 'subjects', 'mentions', 'beliefs'))
+            if not present:
+                continue
+            position, _, _ = anchor(conn, projector_version=selected)
+            # No index field depends on evaluation time. Use the recorded prefix
+            # tip and slice by position first so a tied pending suffix stays out.
+            at = log[position-1][0].recorded_at if position else conn.execute(
+                'SELECT created_at FROM schema_meta').fetchone()[0]
+            if selected == '4':
+                raw = storage.read_raw_events(conn, projector_version=selected)
+                snapshot = raw_projection.project_snapshot(raw[:position], as_of=at, projector_version=selected)
+            else:
+                snapshot = projection.project_snapshot(log[:position], at, selected)
+            for table, expected in membership(snapshot, projector_version=selected).items():
+                actual = conn.execute(f'SELECT * FROM o3_{table} WHERE projector_version=? ORDER BY 3',
+                                      (selected,)).fetchall()
+                if actual != expected:
+                    raise IntegrityError(f'discovery restore mismatch in {table}')
+    except Unavailable as exc:
+        raise IntegrityError(f'discovery restore unavailable: {exc}') from exc
+    finally:
+        conn.execute('ROLLBACK')
