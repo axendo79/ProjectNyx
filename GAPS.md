@@ -362,7 +362,17 @@ actual-height and database-index costs. Ingestion, publication boundaries,
 retention, roots and bytes are unchanged; no policy or replacement algorithm
 is inferred from these single-workload measurements.
 
-### Deep-history verification and projector-3 append scaling — measured; no fix authorized
+<a id="deep-history-verification-and-projector-3-append-scaling--measured-no-fix-authorized"></a>
+
+### Deep-history verification and projector-3 append scaling — full rebuild improved, scaling open
+
+Assignment 002 authorizes performance work within existing contracts.
+Under [ADR 0025 §2](decisions/0025-incremental-result-commitment.md#2-canonical-authenticated-map),
+the verifier reconstructs each complete map by splitting sorted routes at
+the first differing bit. Insertion and proof verification compute the key
+route once per operation. [Regression cases](tests/test_full_map_audit.py)
+compare complete roots, reports and operation counts. The two questions
+below remain open. No incremental replay cache or reverse index was added.
 
 **Non-authoritative supplied measurements:** the Dot's 2026-10-08 stress audit
 (source report STRESS_AUDIT_2026-10-08.md, Nyx baseline 73a9c00,

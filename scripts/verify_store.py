@@ -3,7 +3,7 @@
 
 Only storage.open_readonly is used from the storage API. No normal decoder,
 integrity validator, snapshot reader, reducer or projector is called. Hashing
-and Merkle construction are shared contract primitives. Reconstruction uses
+and routing use shared contract primitives. Full maps are rebuilt here. Reconstruction uses
 the shipped legacy and stage-two contracts; it is not a world-truth audit.
 
 Full-log accounting includes pending appends: events beyond validated stored
@@ -14,6 +14,7 @@ prefix. Evaluation-only projected_as_of is excluded and reported unchecked.
 """
 
 import argparse
+from bisect import bisect_left
 from collections import defaultdict
 from contextlib import closing
 from copy import deepcopy
@@ -51,6 +52,35 @@ TRANSITIONS = {CORRECTION: ('corrected', 'corrected_by'),
 
 def digest(value):
     return hashing._sha256_hex(hashing.canonical_json(value))
+
+
+def _full_root(members):
+    """Reconstruct a complete ADR 0025 map without intermediate insertion paths.
+
+    Each call reads every logical member anew. Sorted routes make both sides
+    of a branch contiguous. Their first differing bit is the first difference
+    between the two endpoints. No stored node or previous root is an input.
+    """
+    if not members:
+        return merkle.EMPTY
+    leaves = sorted((merkle.route(key), digest(dict(format='nyx-map/1', kind='leaf',
+                                                   key=key, value=value)))
+                    for key, value in members.items())
+
+    def build(start, end):
+        if end - start == 1:
+            return leaves[start][1]
+        first, last = leaves[start][0], leaves[end - 1][0]
+        if first == last:
+            raise ValueError('distinct Merkle keys have a routing hash collision')
+        width = (first ^ last).bit_length()
+        prefix = (first >> width) << width
+        # The boundary is the first route with a one at this branch bit.
+        split = bisect_left(leaves, (prefix | (1 << (width - 1)),), start, end)
+        return digest(dict(format='nyx-map/1', kind='branch', bit=256 - width,
+                           prefix=f'{prefix:064x}', left=build(start, split), right=build(split, end)))
+
+    return build(0, len(leaves))
 
 
 def instant(value):
@@ -271,7 +301,7 @@ class Trees:
         members = self.members(root, set())
         if members is not None:
             try:
-                rebuilt = merkle.digest(merkle.rebuild(members.items()))
+                rebuilt = _full_root(members)
                 self.report.data['merkle_inventory']['distinct_roots_rebuilt'] += 1
                 self.report.check('merkle', where, rebuilt == root, 'root does not recompute from its leaves')
             except (TypeError, ValueError) as error:
@@ -490,7 +520,7 @@ class Replay:
             if self.version == '1':
                 belief.update({k: hashing.canonical_set(list(v.values())) for k, v in self.collections[bid].items()})
             else:
-                roots = {k: merkle.digest(merkle.rebuild(v.items())) for k, v in self.collections[bid].items()}
+                roots = {k: _full_root(v) for k, v in self.collections[bid].items()}
                 belief.update(collection_roots=roots, result_root=digest({'format': 'nyx-result/1', 'collections': roots}))
             record = lineage_record(self.version, envelope, prior, belief)
             belief['view_version_hash'] = digest(record)

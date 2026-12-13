@@ -74,10 +74,10 @@ def _create(body, bit, routing, written, **fields):
     return node
 
 
-def _leaf(key, value, written, links):
+def _leaf(key, value, written, links, bits):
     raw_value = hashing.canonical_json(value)
     return _create({"kind": "leaf", "key": key, "value": json.loads(raw_value)},
-                   -1, route(key), written, key=key, value=raw_value,
+                   -1, bits, written, key=key, value=raw_value,
                    links=MappingProxyType(dict(links or {})))
 
 
@@ -117,24 +117,28 @@ def get(tree: Tree, key: str):
 
 
 def put(tree: Tree, key: str, value, written=None, *, links=None) -> Node:
-    bits = route(key)
+    return _put(tree, key, value, written, links, route(key))
+
+
+def _put(tree, key, value, written, links, bits):
+    # The key and its SHA-256 route are invariant along the whole descent.
     if tree is None:
-        return _leaf(key, value, written, links)
+        return _leaf(key, value, written, links, bits)
     node = tree.resolve()
     if node.bit < 0 and node.key == key:
         if node.value == hashing.canonical_json(value):
             return node
-        return _leaf(key, value, written, links)
+        return _leaf(key, value, written, links, bits)
     different = 256 - (bits ^ node.prefix).bit_length()
     if node.bit < 0 and different == 256:
         raise ValueError("distinct Merkle keys have a routing hash collision")
     if node.bit < 0 or different < node.bit:
-        leaf = _leaf(key, value, written, links)
+        leaf = _leaf(key, value, written, links, bits)
         left, right = (node, leaf) if direction(bits, different) else (leaf, node)
         return _branch(different, bits, left, right, written)
     side = direction(bits, node.bit)
     child = _child(node, side)
-    updated = put(child, key, value, written, links=links)
+    updated = _put(child, key, value, written, links, bits)
     if updated.digest == child.digest:
         return node
     return _branch(node.bit, node.prefix, node.left if side else updated,
@@ -211,7 +215,7 @@ def verify(root: str, key: str, value, proof: list[dict]) -> bool:
                     or any(not valid_hash(step[s]) or step[s] == EMPTY for s in ("left", "right"))):
                 return False
             last_bit = bit
-        current = _leaf(key, value, None, None).digest
+        current = _leaf(key, value, None, None, bits).digest
         for step in reversed(proof):
             side = "right" if direction(bits, step["bit"]) else "left"
             if step[side] != current:

@@ -204,6 +204,17 @@ rebuilt. These optimizations do not establish linear end-to-end verification.
 No storage-growth threshold or
 garbage collection policy is inferred from these measurements.
 
+For a bounded deep-history check, run
+`python scripts/probe_deep_history.py --sizes 32 96 192`. The
+[probe](scripts/probe_deep_history.py) creates new temporary stores for
+concentrated observations, spread observations and replacement chains.
+Compare tip hashes, retained inventories and report hashes before interpreting
+wall times. The report hash omits only the temporary database path.
+The verifier sorts the complete member set by routing hash at each rebuild.
+It constructs only final branches. Across many historical prefixes the sum
+of the input sizes can still be quadratic. Transition dependency checks
+still scan the pre-event snapshot.
+
 The [standalone lineage-scaling probe](scripts/probe_lineage_scaling.py) measures
 the ADR 0023 implementation hazard. Run it from the checkout root, outside pytest:
 
@@ -613,10 +624,10 @@ python scripts/verify_store.py --db scratch/demo-p2.sqlite --projector 2 --json
 
 It uses the read-only opener and shared hash/Merkle primitives, independently
 reconstructing log integrity, projected event coverage and belief contents
-without normal readers, validators or reducers. For projectors "2" and "3" it also
+without normal readers, validators or reducers. For projectors "2", "3" and "4" it also
 rebuilds declared roots from leaves and checks retained historical headers
-against independently reconstructed predecessor lineage. Projector "3" additionally
-reconstructs transitions and checks relation rows against retained candidate
+against independently reconstructed predecessor lineage. Projectors "3" and "4" additionally
+reconstruct transitions and check relation rows against retained candidate
 status, ending event and log position. Counts and all
 failures are reported; failures return exit status 1.
 The independent log audit also checks the shared origin enum, including expiry;
