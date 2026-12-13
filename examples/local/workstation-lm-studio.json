@@ -1,0 +1,6 @@
+{
+  "provider": "lm-studio",
+  "model": "replace-with-installed-model-id",
+  "port": 1234,
+  "profile": "standard"
+}

@@ -1,0 +1,6 @@
+{
+  "provider": "llama.cpp",
+  "model": "replace-with-installed-model-id",
+  "port": 8090,
+  "profile": "compact"
+}
