@@ -1,5 +1,6 @@
 """Recover omitted source rows from an authorized fresh answer without mixing tips."""
 from contextlib import closing
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -109,3 +110,75 @@ def test_unchanged_replay_at_a_newer_tip_starts_over(example):
     with pytest.raises(ValueError):
         display.review_page(newer, previous=frame, **OPTIONS)
     assert display.review_page(newer, **OPTIONS) != frame
+
+
+@pytest.mark.parametrize('items,space,expected', [(0, 4000, 0), (4, 0, 0), (1, 4000, 1), (3, 8, 1)])
+def test_exhausted_limits_stop_line_encoding(monkeypatch, items, space, expected):
+    rows = [{'x': 1}, {'x': '🌊'*7000}, {'x': True}]
+    encoded = []
+    original = memory.encode
+
+    def observe(row):
+        encoded.append(row)
+        return original(row)
+
+    monkeypatch.setattr(memory, 'encode', observe)
+    result = memory.pack(rows, max_items=items, max_bytes=space)
+    assert result['truncated'] and result['omitted'] == 3-expected
+    assert result['context'] == '{"x":1}\n' * expected
+    assert encoded == rows[:expected]
+
+
+def test_only_encode_selected_and_preceding_full_frames(example, monkeypatch):
+    _, _, _, answer = example
+    original = memory.encode
+    emitted = []
+
+    def observe(obj):
+        if isinstance(obj, dict) and obj.get('format') == 'nyx-review-trial/1' and obj['rows']:
+            emitted.append(obj['before'])
+        return original(obj)
+
+    monkeypatch.setattr(memory, 'encode', observe)
+    first = display.review_page(answer, **OPTIONS)
+    assert emitted == [0]
+    emitted.clear()
+    second = display.review_page(answer, previous=first, **OPTIONS)
+    assert emitted == [0, json.loads(second)['before']]
+
+
+def test_exact_partitions_at_decimal_width_changes(example):
+    from hashlib import sha256
+
+    _, _, _, answer = example
+    origin, rows = display.normalize(answer)
+    # Include escaped characters, multibyte code points and decimal count boundaries.
+    for i, row in enumerate(rows):
+        row['value'] = ['🌊', 'é', 'e\u0301', '\n', '"', -0.0, None, False][i % 8]
+    answer = dict(answer, **memory.pack(rows, max_bytes=32768, max_items=32))
+    binding = sha256(memory.encode([origin, answer['query'], rows]).encode()).hexdigest()
+    for items, budget in ((1, 2200), (10, 5600), (32, 32768)):
+        def candidate(lo, hi):
+            return memory.encode(dict(format='nyx-review-trial/1', origin=origin, query=answer['query'],
+                                      input_sha256=binding, max_items=items, max_bytes=budget,
+                                      before=lo, after=len(rows)-hi, complete=hi-lo == len(rows),
+                                      rows=rows[lo:hi]))
+
+        start, prior = 0, None
+        while start < len(rows):
+            stop = max(j for j in range(start+1, min(start+items, len(rows))+1)
+                       if len(candidate(start, j).encode()) <= budget)
+            prior = display.review_page(answer, max_bytes=budget, max_items=items, previous=prior)
+            assert prior == candidate(start, stop)
+            start = stop
+        assert display.review_page(answer, max_bytes=budget, max_items=items, previous=prior) is None
+
+
+def test_offset_is_never_a_substitute_for_the_exact_frame(example):
+    _, _, _, answer = example
+    opts = dict(max_items=2, max_bytes=4200)
+    frame = display.review_page(answer, **opts)
+    for invalid in ('{}', '[]', 'null', '{"before":true}', '{"before":1}', '[' * 2100 + ']' * 2100,
+                    frame[:-1] + ',"before":0}', frame.replace('"before":0', '"before":0.0')):
+        with pytest.raises(ValueError):
+            display.review_page(answer, previous=invalid, **opts)
