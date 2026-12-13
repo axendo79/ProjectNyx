@@ -190,6 +190,17 @@ Diagnostics may include input. Keep them local.
   against a matching fixture after correction and before expiry. Recheck
   both dependents. Losing a possible source leaves falsity undetermined.
   No edge, signal, priority or new verification state is stored.
+* For a [single-snapshot review](../design/assignment-022/README.md) send
+  `{"op":"trace","dependencies":{"revised":["first"],"second":["revised"]},"include_sources":true}`.
+  Read `sources[event_id]` for each candidate's `supporting_events` and
+  its optional `ending_relation.event_id`. Values carry `event_id`,
+  `event_hash`, `recorded_at`, `position`, writer `session` and source
+  reference `source`. An ID shared by multiple candidates occurs once.
+  Inspect `stale`, `complete`, `missing`, `unchecked` and the selected
+  prefix before using any path. A missing node has no evidence to cite.
+  Do not combine a later event response with a different prefix. The
+  option defaults to false and accepts only JSON booleans. Larger replies
+  can exceed the service frame limit. No partial success is returned.
 
 ## Inference stays with the caller
 
