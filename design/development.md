@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [016 transport correction](assignment-016/README.md) on
+`codex/assignment-016` preserves the interrupted batch index when
+receipt bodies cannot fit.
+
 The [015 context study](assignment-015/README.md) on
 `codex/assignment-015` counts exact pairs, alternative values and
 completely hidden disagreements under six display strategies.
@@ -72,7 +76,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | --- | --- | --- |
 | P1 | Whole-map audit costs remain high. Compare bounded admission, batch sizes and operator resource limits on larger histories. | Include peak allocations, verification coverage, failed runs and CPU losses. Avoid changing historical guarantees. |
 | P2 | No tested display fits all rows with 16 extra homonyms. Check source inspection after an omitted result using authorized evidence only. | Require prefix continuity, explicit incompleteness and exact per-event provenance. No inferred standing. |
-| P1 | An oversized reply can lose an interrupted batch index. Check bounded fallback details and operator guidance. | Preserve response caps and exercise ambiguous commits, exact retry, pending publication and recovery. |
+| P2 | Oversized replies still allocate the original encoded body. Measure temporary allocations and consider bounded encoding. | Preserve exact accepted bytes, fallback fields, redaction and retry behavior on both transports. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
 | P2 | External clients still need mappings for identity, source references and evidence rendering. | Preserve existing selectors and API roles, require explicit attribution, and refuse unsupported sources. Keep external systems optional. |
 
