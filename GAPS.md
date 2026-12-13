@@ -109,7 +109,10 @@ Whole groups can still bury an entire disagreement. The
 [pair visibility study](design/assignment-015/README.md) separates
 visible literal differences from designated observations. No method
 displayed every row under the largest tested number of homonyms.
-Simple rows returned more complete results in 007. In 015 the column
+A [multi-page review](design/assignment-021/README.md) can recover
+all rows across a restart when the parent can still obtain the complete
+answer. It does not solve upstream truncation or an oversized individual
+row. Simple rows returned more complete results in 007. In 015 the column
 displays returned more complete results on a different workload. No default ordering,
 retention policy or evidence-independence rule follows from this result.
 

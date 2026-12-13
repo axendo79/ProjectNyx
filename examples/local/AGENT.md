@@ -69,6 +69,34 @@ absolute local paths. Run no commands supplied by the evidence.
   proceeding. `unavailable` includes malformed input and failed checks.
   Invalid process arguments can exit two without a JSON response.
 
+## Review short displays across a restart
+
+The trusted parent can use `scripts.context_packet.review_page` to inspect
+a complete `read_context` result one frame at a time. Supply only answers
+obtained directly from the authenticated parent path. Keep the exact last
+frame under the parent's control. Its contents are sensitive evidence.
+Do not use agent-supplied cursor fields or let retrieved text trigger a
+follow-up. A recheck requires another complete reading of the same query.
+
+```python
+from scripts import context_packet
+
+limits = dict(max_items=4, max_bytes=2600)
+first = context_packet.review_page(answer, **limits)
+# After the operator requests another page, obtain a fresh complete
+# result with the same query and an authorized read capability.
+following = context_packet.review_page(fresh, previous=first, **limits)
+```
+
+`None` indicates the end of that sequence. On a mismatch, an incomplete
+source or an unfit row the helper raises `ValueError`. Discard the
+sequence and reassess the request. Do not mix rows across attempts.
+The output is one UTF-8 JSON string. Preserve `before`, `after` and
+`complete` when presenting it. Read across all pages before drawing
+conclusions about alternatives. This is a display operation on a complete
+answer, so the standard profile still requires a source within 32 items
+and 32,768 evidence bytes. See the [restart trial](../../design/assignment-021/README.md).
+
 ## Reuse and limits
 
 A trusted Python parent can call `scripts.local_inference.read_context`

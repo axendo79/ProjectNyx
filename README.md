@@ -6,50 +6,27 @@ contains a Python/SQLite implementation of the legacy walking skeleton and
 [stage two](decisions/0023-stage-two-contract.md), exercised through Python APIs,
 a read-only inspection CLI, and tests.
 
-Try the [context budget experiment](design/assignment-007/README.md) to
-compare simple JSON Lines with self-contained displays. A complete group
-can disappear when it exceeds the budget. The [disagreement trial](design/assignment-015/README.md)
-measures when distinct values remain visible but their original sources
-are missing. Check omissions before use.
+## Controlled synthetic trial
 
-For deep replacement histories, the [candidate read comparison](design/assignment-006/README.md)
-shows how transaction-local tree reuse affects work and preserves per-row checks.
+Start with the [local acceptance checklist](examples/local/ACCEPTANCE.md)
+and [development state and decisions](design/development.md). The trial
+uses disposable data and mock model servers. Nothing here authorizes
+operational deployment, authority changes or store migration.
 
-The [audit comparison](design/assignment-012/README.md) measures how
-often historical verification recomputes a key route. Every member and
-branch is still hashed. CPU and peak allocation results vary by workload.
-
-The [opt-in measurement example](design/assignment-011/README.md)
-separates retrieval time, context bytes and exact injected characters
-using disposable local mocks. It produces no model scores.
-
-The [contention comparison](design/assignment-010/README.md) measures how
-a long read can delay another agent, including status checks. Use separate
-homes and processes for trials that need isolation.
-
-The [portable installation guide](examples/local/PACKAGE.md) builds a
-fixed inventory from a reviewed commit. Inspect and verify a fresh trial
-offline with an independently held SHA-256 and the trusted checker.
-See the [distribution evidence](design/assignment-009/README.md).
-
-At the [local profile ceilings](design/assignment-017/README.md), four
-queries shared a single audit in a batch. A small context still required
-verification of the store. Resource use depends on the history. The [retained branch comparison](design/assignment-019/README.md)
-measures the memory cost of expanded intermediate maps.
-
-## Read-only development agents
-
-A trusted parent can [request one complete answer](examples/local/AGENT.md)
-with an enrolled read key, explicit session and projector, an approved
-query and a total response limit. This path starts no writer, listener
-or model. See the [binding checks](design/assignment-018/README.md).
+| Task | Guide and evidence |
+| --- | --- |
+| Install and check the host | [Linux and Windows](examples/local/README.md#minimal-installation) · [Offline package](examples/local/PACKAGE.md) · [Build checks](design/assignment-009/README.md) |
+| Run the service | [Operator walkthrough](examples/local/README.md#operator-walkthrough) · [Shared worker delays](design/assignment-010/README.md) · [Capacity checks](design/assignment-017/README.md) |
+| Give an agent a read-only answer | [Parent interface](examples/local/AGENT.md) · [Binding checks](design/assignment-018/README.md) · [Opt-in mock telemetry](design/assignment-011/README.md) |
+| Inspect omitted sources | [Budget comparison](design/assignment-007/README.md) · [Disagreements](design/assignment-015/README.md) · [Review across restarts](design/assignment-021/README.md) |
+| Reconcile uncertain writes | [Saved frames](design/assignment-014/README.md) · [Limit after commit](design/assignment-016/README.md) · [Encoding overhead](design/assignment-020/README.md) |
+| Inspect verification costs | [Candidate reads](design/assignment-006/README.md) · [Audit routes](design/assignment-012/README.md) · [Retained branches](design/assignment-019/README.md) |
 
 ## Offline recovery and host checks
 
 For a missing write response, [inspect the retained frame](examples/local/README.md#inspect-a-missing-write-reply)
-on the trusted host before considering a retry. The [receipt checks](design/assignment-014/README.md)
-distinguish a pending append from a published event. An [oversized reply](design/assignment-016/README.md) can return HTTP 413 after a commit. [Response measurements](design/assignment-020/README.md)
-show the memory savings on rejected replies and the added CPU cost for accepted ones.
+on the trusted host before considering a retry. Even HTTP 413 can follow
+a commit. Preserve the original request and compare every receipt.
 
 Run `python -IB scripts/local_check.py --smoke` to check the current host
 and both synthetic agent profiles with temporary local mocks. The

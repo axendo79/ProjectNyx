@@ -1,5 +1,8 @@
 # Run a local Nyx memory service
 
+Use the [controlled trial checklist](ACCEPTANCE.md) to record an
+installation, integration and recovery rehearsal on a future target.
+
 This is a controlled experiment for a trusted owner and disposable synthetic
 observations. One process serves up to sixteen agent identities, each with a
 separate SQLite database, projector and pair of keys. Sessions are labels
