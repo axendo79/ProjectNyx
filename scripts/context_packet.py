@@ -209,3 +209,47 @@ def sources(rows, families):
     return dict(links=len(supports), events=len(ids), references=len({e['source'] for e in supports}),
                 declared_families=len({memory.label(families[k]) for k in ids if k in families}),
                 unclassified_events=sorted(ids - set(families)))
+
+
+def review_page(answer, *, max_bytes, max_items, previous=None):
+    """Inspect consecutive rows of one trusted, complete read_context answer.
+
+    Keep the last exact frame in the parent. Reconstruct it from fresh evidence
+    before advancing. A reader session can change. Supporting sessions cannot.
+    """
+    require(type(max_items) is int and 1 <= max_items <= 256)
+    require(type(max_bytes) is int and 1 <= max_bytes <= LIMIT)
+    require(previous is None or isinstance(previous, str) and 0 < size(previous) <= max_bytes)
+    origin, rows = normalize(answer)
+    query = answer.get('query')
+    require(rows and isinstance(query, dict) and query.get('op') == 'recall'
+            and query.get('scope') == origin['scope'] and query.get('as_of') == origin['as_of'])
+    binding = hashlib.sha256(memory.encode([origin, query, rows]).encode()).hexdigest()
+    total = len(rows)
+
+    def frame(start, stop):
+        return memory.encode(dict(format='nyx-review-trial/1', origin=origin, query=query,
+                                  input_sha256=binding, max_items=max_items, max_bytes=max_bytes,
+                                  before=start, after=total-stop, complete=stop-start == total,
+                                  rows=rows[start:stop]))
+
+    # Partition the entire answer before releasing a page. A row that cannot
+    # fit anywhere must not become an invisible hole later in the sequence.
+    frames = []
+    start = 0
+    while start < total:
+        chosen = None
+        for stop in range(start + 1, min(total, start + max_items) + 1):
+            attempt = frame(start, stop)
+            if size(attempt) > max_bytes:
+                break
+            chosen, end = attempt, stop
+        if chosen is None:
+            raise ValueError('review budget cannot preserve every whole row')
+        frames.append(chosen)
+        start = end
+    if previous is None:
+        return frames[0]
+    require(previous in frames)
+    index = frames.index(previous) + 1
+    return frames[index] if index < len(frames) else None

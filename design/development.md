@@ -7,6 +7,11 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [021 review exercise](assignment-021/README.md) on
+`codex/assignment-021` recovers short displays across session changes
+and isolated restores. The [controlled local checklist](../examples/local/ACCEPTANCE.md)
+covers installation, recovery, integration tests and future device work.
+
 The [020 response checks](assignment-020/README.md) on
 `codex/assignment-020` limit temporary encoding work for large
 discarded replies. Ordinary replies cost extra CPU.
@@ -91,7 +96,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P1 | Deep histories still require full map visits. Profile repeated digest work on a concentrated belief versus many small ones. | Keep independent replay, all prefix checks and full corruption detection. Defer incremental replay policy. |
-| P2 | No tested display fits all rows with 16 extra homonyms. Check source inspection after an omitted result using authorized evidence only. | Require prefix continuity, explicit incompleteness and exact per-event provenance. No inferred standing. |
+| P2 | Display pages need a complete upstream answer. Characterize oversize single rows and queries outside parent item limits. | Refuse incomplete evidence, preserve attribution, report practical bounds and avoid durable paging state. |
 | P2 | Large results can still allocate substantial memory before encoding. Measure materialization for session listings, trace and recall. | Keep complete disclosures, strict byte limits, capability checks and write diagnostics. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
 | P2 | Parent-bound recall is available. External applications still need actor and source mappings and disclosure review. | Use explicit attribution, refuse unsupported source classes, and keep other systems optional. |
