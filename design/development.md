@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [027 receipt comparison](assignment-027/README.md) on
+`codex/assignment-027` checks original successful service replies from
+multiple sessions against one verified log and its applied position.
+
 The [026 display comparison](assignment-026/README.md) on
 `codex/assignment-026` measures repeated encoding of already verified
 evidence. No result cache or relaxed acceptance was added.
@@ -116,7 +120,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P1 | Full reconstruction dominates concentrated histories. Compare exact canonical serialization and hashing costs in isolation before considering an optimization. | Preserve shared canonical bytes, fresh coverage of every member and all prefix checks. Defer incremental replay policy. |
-| P1 | Named restore verifies a single input database. Rehearse logical receipt comparison at the destination for several sessions and an unpublished tail. | Verify selected hashes and prefix, reject rollback relative to the saved evidence and never touch a source store. No freshness guarantee without external custody. |
+| P1 | Complete receipt coverage is testable. Check composite recovery of two separately backed-up agents at different cutoffs. | Preserve per-agent permissions and prefix disclosures. Never claim a synchronized snapshot or repair a source store. |
 | P2 | Assess common source overlap for caller-supplied paths. | Show shared event references separately from claimed independence. No automatic standing or trust changes. |
 | P2 | Display pages need a complete upstream answer. Characterize oversize single rows and queries outside parent item limits. | Refuse incomplete evidence, preserve attribution, report practical bounds and avoid durable paging state. |
 | P2 | Mixed batches share verification and warmed recalls made no further SQL calls. Profile session listings and trace at the output limit before adding more reuse. | Keep complete disclosures, strict byte limits, capability checks and write diagnostics. |

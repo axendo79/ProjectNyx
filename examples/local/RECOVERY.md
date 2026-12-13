@@ -106,6 +106,54 @@ logical content and event hashes there. Use [portable export](#export-and-restor
 with its separately retained pin if you must recover without the original
 home descriptor and archive layout.
 
+## Compare replies across sessions
+
+Keep successful service replies separately on the trusted host. They
+contain original events and payloads. Treat them as sensitive, untrusted
+data. After a restore compare the selected agent's log in **one verified
+read snapshot** before using the copy. The host needs that restored
+agent's writer key. The check opens no writer and does not advance
+publication. It does not need the old keys or old home.
+
+```bash
+"$py" -IBS scripts/local_check.py --home "$restored" \
+  --compare-key "$restored/keys/write-observer.key" --max-receipt-bytes 1048576 \
+  < "$lab/receipts"
+```
+
+Supply one complete successful `submit` or `submit_many` response object
+per line, including any original batch wrappers. Use the JSON bodies,
+without HTTP headers. Interleaving writer sessions and repeated successful
+replies is allowed. The example accepts at most 1 MiB total including line
+endings. Set a positive cap suited to the retained frames. Each frame is
+limited to 524,288 bytes excluding LF or CRLF. The selected profile limits
+the batch length and number of distinct events.
+
+- `matched` counts distinct IDs with a matching session, complete
+  committed envelope and stored payload. This includes the exact
+  `ciphertext` string, even on strict input with noncanonical whitespace.
+  The SQLite zero flag on a retained retry and JSON false both mean
+  unredacted. The surrounding reply's transport formatting, retry flag
+  and publication observations are outside the comparison.
+- `duplicates` counts extra matching receipts. Conflicting expectations
+  for one event refuse the comparison. `unmatched` counts present IDs
+  whose data differs. `absent_at_tip` counts expected IDs missing from
+  the copy. `unrepresented` counts stored IDs absent from the input.
+  A substitution can leave the sizes equal.
+- `pending` counts matched events ahead of `published`. Read the overall
+  `tip`, `stale` and `unchecked` too. Exit zero requires full agreement
+  with no pending events. An `attention` response needs investigation.
+  Preserve the evidence and repeat after any separately authorized
+  recovery on the working copy. A denied or unavailable result provides
+  no receipt comparison.
+
+An empty file or a failed or partial batch is not a set of successful
+replies. Use the [original request diagnostic](README.md#inspect-a-missing-write-reply)
+for a lost reply or an uncertain commit. Check empty archives with the
+named or portable backup check. This comparison cannot establish that
+the supplied receipts represent the latest history. It provides no
+authentication of their supplier. Keep independent custody.
+
 ## Export and restore exercise
 
 This Bash walkthrough uses a fresh directory and the standard library.
