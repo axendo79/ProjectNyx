@@ -521,6 +521,9 @@ below remain open. No incremental replay cache or reverse index was added.
 The [retained branch change](design/assignment-019/README.md) shares
 validated child references during stored-node checks. It still enumerates
 requested maps and independently rebuilds every distinct declared root.
+The [reference scan](design/assignment-023/README.md) avoids descending
+into ordinary scalars. Full reconstruction still dominates the measured
+128-event concentrated case. No general time bound follows.
 
 **Non-authoritative supplied measurements:** the Dot's 2026-10-08 stress audit
 (source report STRESS_AUDIT_2026-10-08.md, Nyx baseline 73a9c00,

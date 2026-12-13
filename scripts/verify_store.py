@@ -428,11 +428,12 @@ def references(value):
                 yield member
             elif key in ('event_ids', 'supporting_events', 'opposing_events', 'superseding_events') and isinstance(member, list):
                 yield from member
-            else:
+            elif isinstance(member, (dict, list)):
                 yield from references(member)
     elif isinstance(value, list):
         for member in value:
-            yield from references(member)
+            if isinstance(member, (dict, list)):
+                yield from references(member)
 
 
 def lineage_record(version, envelope, prior_hash, belief):
