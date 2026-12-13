@@ -8,7 +8,9 @@ a read-only inspection CLI, and tests.
 
 Try the [context budget experiment](design/assignment-007/README.md) to
 compare simple JSON Lines with self-contained displays. A complete group
-can disappear when it exceeds the budget. Check omissions before use.
+can disappear when it exceeds the budget. The [disagreement trial](design/assignment-015/README.md)
+measures when distinct values remain visible but their original sources
+are missing. Check omissions before use.
 
 For deep replacement histories, the [candidate read comparison](design/assignment-006/README.md)
 shows how transaction-local tree reuse affects work and preserves per-row checks.

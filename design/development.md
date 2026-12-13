@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [015 context study](assignment-015/README.md) on
+`codex/assignment-015` counts exact pairs, alternative values and
+completely hidden disagreements under six display strategies.
+
 The [014 host check](assignment-014/README.md) on
 `codex/assignment-014` inspects original saved submissions under a
 write capability without retrying or advancing publication.
@@ -67,7 +71,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P1 | Whole-map audit costs remain high. Compare bounded admission, batch sizes and operator resource limits on larger histories. | Include peak allocations, verification coverage, failed runs and CPU losses. Avoid changing historical guarantees. |
-| P1 | Group packing can omit a whole disagreement. Measure visible conflicting pairs separately from partial groups and account for unknown source dependencies. | Compare external priorities and unseen alternatives across independently labelled workloads. Keep policy out of the kernel. |
+| P2 | No tested display fits all rows with 16 extra homonyms. Check source inspection after an omitted result using authorized evidence only. | Require prefix continuity, explicit incompleteness and exact per-event provenance. No inferred standing. |
 | P1 | An oversized reply can lose an interrupted batch index. Check bounded fallback details and operator guidance. | Preserve response caps and exercise ambiguous commits, exact retry, pending publication and recovery. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
 | P2 | External clients still need mappings for identity, source references and evidence rendering. | Preserve existing selectors and API roles, require explicit attribution, and refuse unsupported sources. Keep external systems optional. |
