@@ -92,6 +92,15 @@ check exact causes, identity of existing integrity errors, caller savepoints,
 missing IDs, invalid requests and unchanged event and payload rows.
 The adapter still accepts only projectors "1" and "2".
 
+### Separate report reader findings under review
+
+**Open.** Independent Cloud review reproduced two pre-existing issues across
+the reviewed pins. Stored JSON null can be indistinguishable from a missing
+candidate. With SQLite `autocommit=True`, an adapter-owned read transaction
+can survive an advancing publication. The narrow P3 correction above leaves
+these separate findings open. New strict and discovery APIs have separate
+transaction ownership tests.
+
 ### Typed identity freshness and `is_stale` — resolved for stage two
 **RESOLVED:** `storage.read_identity_status` and its typed wrappers disclose
 record presence, applied progress, and append freshness for versions "1"/"2".
@@ -188,13 +197,15 @@ the writer's enforceable policy boundary, with separate tests documenting it.
 slice-1b Git-report vocabulary/ingestion/capture, listing/indexing and protected
 storage under proposed ADRs 0027/0028. Slice 1 supplies none of those decisions.
 
-### Listing and search surface — O3, unbuilt
-**Open:** typed ID lookups and explicit replay are available, but no public
-subject/mention/property/belief listing or search API ships. The
-[review, O3 and section 4.3](design/2026-09-22-review-and-next-steps.md) describes
-a future derived index. R5 permits mention text for public corpora only as an
-inventoried copy rebuildable from Layer A; it does not implement the index or
-decide its schema, query API or publication mechanics.
+<a id="listing-and-search-surface--o3-unbuilt"></a>
+
+### Listing and search surface — O3, development review
+
+**In review.** [Public discovery](src/nyx/discovery.py) and
+[explicit publication](src/nyx/discovery_index.py) implement literal mention
+queries and typed listings on the development branch. Independent review
+and maintainer completion markers remain outstanding. The
+[ledger](design/assignment-001.md) records validation scope and copy inventory.
 
 Accepted [ADR 0037](decisions/0037-o3-mention-discovery.md) records a public
 mention-discovery contract, with the shared version boundary in Accepted
@@ -202,9 +213,8 @@ mention-discovery contract, with the shared version boundary in Accepted
 The [O3 worksheet](design/2026-10-14-o3-listing-search-worksheet.md) and
 [O3 design record](design/2026-10-14-adr-draft-o3-discovery.md) retain the
 design and drafting history. Both were ratified jointly on 2026-10-22;
-implementation is None and requires separate maintainer authorization, per the
-[25-slice plan](design/2026-10-14-adr-0036-0037-implementation-plan.md). These
-references close no gap and authorize no implementation.
+Assignment 001 separately authorized work in the
+[25-slice plan](design/2026-10-14-adr-0036-0037-implementation-plan.md).
 
 ### Whole-store growth — O4, measurement available; retention deferred
 **Measured concern / deferred retention:** the

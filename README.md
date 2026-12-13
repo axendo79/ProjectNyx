@@ -396,7 +396,7 @@ beside the working copy, includes WAL-resident committed data, verifies every
 prefix and independently audits the resulting projector-3 publication. The source
 is checked unchanged. Authority designation remains the maintainer's later step.
 
-## Strict writing on the development branch
+## Strict writing and public discovery on the development branch
 
 Projector "4" accepts new strict schema-"1" envelopes. Use
 `writer.prepare_strict_event` with the original JSON string or a mapping, then
@@ -415,6 +415,24 @@ or `"3"` as applicable. Supply the managed bundle and public repository mapping
 for reports. This proves pre-existing positions and leaves discovery disabled.
 Maintain one continuing writer. Verify the desired index on an isolated trial
 copy before adoption. Only the maintainer can designate a working store.
+
+Keep the desired set outside the database. Pass `indexed_projectors={"4"}`,
+for example, to `storage.init_db` and explicitly call
+`discovery_index.reconcile(conn, as_of=at)` before accepting work on restart.
+This operation can rebuild requested pairs and removes disabled indexes.
+A strict append makes older discovery versions unavailable on the mixed log.
+A committed append can survive failed publication. Retain the request and
+recover publication explicitly. Opening or querying never performs recovery.
+
+Use `storage.open_readonly` and the keyword-only projector selector with
+`discovery.list_subjects`, `list_mentions`, `find_mention`, `list_properties`
+and `list_beliefs`. Check status and staleness before interpreting a page.
+Pass the exact query with its continuation or use `read_details` with a live
+belief handle. Restart on a changed publication. Use `replay_discovery` for
+an explicit raw history and inclusive recording-time cutoff. Use
+`scripts.verify_store.verify_discovery` for exhaustive independent comparison.
+See the [development ledger](design/assignment-001.md) for copy inventory,
+validation evidence and outstanding review.
 
 ## Public ADR source reports
 
@@ -697,6 +715,7 @@ merge, split, approval, or authority handlers.
 | [0034](decisions/0034-forward-state-transitions.md) | Projector "3" in [forward.py](src/nyx/forward.py) `Projector`, `reduce_transition`, `assert_semantically_equivalent`, `verify_lineage`; shared committed representation in [committed.py](src/nyx/committed.py)/[committed_storage.py](src/nyx/committed_storage.py); [storage.py] atomic relation publication, `read_claim_candidate_details`, `read_candidate_sets` and recovery; [cli.py](src/nyx/cli.py) current/cutoff sets; [verify_store.py](scripts/verify_store.py) independent audit; [transition_store.py](scripts/transition_store.py) section-10 steps 1-3. | [test_forward_projector.py](tests/test_forward_projector.py), [test_forward_correction.py](tests/test_forward_correction.py), [test_forward_replacement.py](tests/test_forward_replacement.py), [test_forward_expiry.py](tests/test_forward_expiry.py), [test_forward_retries.py](tests/test_forward_retries.py), [test_forward_reads.py](tests/test_forward_reads.py), [test_forward_verifier.py](tests/test_forward_verifier.py), [test_store_transition.py](tests/test_store_transition.py); [frozen readers](tests/test_frozen_reader_compatibility.py), [event types](tests/test_forward_event_types.py); projector-3 [replay](scripts/replay_campaign.py), [crash](scripts/crash_campaign.py) and [mutation](scripts/mutation_campaign.py) campaigns. |
 | [0035](decisions/0035-adr-0034-implementation-boundaries.md) | [storage.py] `require_projector_schema`, `migrate_working_copy`, `_validate_schema`, `init_db`; [schema.sql](schema.sql) version-5 relation table and amended committed constraints; [transition_dependencies.py](src/nyx/transition_dependencies.py) `check_transition_dependencies`, invoked by [forward.py](src/nyx/forward.py) for every transition. Report targets refuse at append/replay; report corrections remain deferred. | [test_forward_schema.py](tests/test_forward_schema.py), [test_committed_schema_amendment.py](tests/test_committed_schema_amendment.py), [test_database_schema_versioning.py](tests/test_database_schema_versioning.py), [test_read_surface.py](tests/test_read_surface.py), [test_transition_dependencies.py](tests/test_transition_dependencies.py); [test_forward_expiry.py](tests/test_forward_expiry.py) all-operation dependency matrix; correction/replacement/expiry suites cover report refusals. |
 | [0036](decisions/0036-strict-payload-keys.md) | [strict payload](src/nyx/strict_payload.py), [raw projection](src/nyx/raw_projection.py), [schema 6](src/nyx/joint_schema.py), [diagnostic](src/nyx/payload_audit.py), [writer](src/nyx/writer.py) | [strict boundaries](tests/test_strict_boundaries.py), [migration integrity](tests/test_migration_integrity.py), [prefix proof](tests/test_strict_transition.py), [transactions](tests/test_joint_ownership.py) |
+| [0037](decisions/0037-o3-mention-discovery.md) | [discovery](src/nyx/discovery.py), [publication](src/nyx/discovery_index.py), [layout](src/nyx/discovery.sql), [verifier](scripts/verify_store.py) | [pages](tests/test_discovery.py), [adversarial cases](tests/test_discovery_edges.py), [audit](tests/test_discovery_audit.py), [crash](tests/test_discovery_crash.py), [restore](tests/test_discovery_restore.py), [work](tests/test_discovery_work.py) |
 
 [projection.py]: src/nyx/projection.py
 [reducer.py]: src/nyx/reducer.py

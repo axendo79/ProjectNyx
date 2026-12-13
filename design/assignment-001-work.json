@@ -1,0 +1,116 @@
+[
+  {
+    "size": 8,
+    "matching": 2,
+    "sqlite": "3.50.4",
+    "database_bytes": 327680,
+    "queries": [
+      {
+        "run": "first_connection_query",
+        "sql_statements": 35,
+        "vm_steps": 1664,
+        "range_keys_seen": 2,
+        "key_bytes": 10,
+        "response_bytes": 961,
+        "elapsed_ns": 26389254,
+        "plan": [
+          "SEARCH m USING INDEX idx_o3_mentions_text (projector_version=? AND text_bytes>? AND text_bytes<?)",
+          "SEARCH s USING INDEX sqlite_autoindex_o3_subjects_1 (projector_version=? AND subject_id=?) LEFT-JOIN"
+        ]
+      },
+      {
+        "run": "repeated_query",
+        "sql_statements": 35,
+        "vm_steps": 1620,
+        "range_keys_seen": 2,
+        "key_bytes": 10,
+        "response_bytes": 961,
+        "elapsed_ns": 1278614,
+        "plan": [
+          "SEARCH m USING INDEX idx_o3_mentions_text (projector_version=? AND text_bytes>? AND text_bytes<?)",
+          "SEARCH s USING INDEX sqlite_autoindex_o3_subjects_1 (projector_version=? AND subject_id=?) LEFT-JOIN"
+        ]
+      }
+    ],
+    "publication_changes": 159,
+    "publication_ns": 88878117,
+    "rebuild_changes": 277,
+    "rebuild_ns": 18252263
+  },
+  {
+    "size": 32,
+    "matching": 2,
+    "sqlite": "3.50.4",
+    "database_bytes": 593920,
+    "queries": [
+      {
+        "run": "first_connection_query",
+        "sql_statements": 43,
+        "vm_steps": 1784,
+        "range_keys_seen": 2,
+        "key_bytes": 10,
+        "response_bytes": 965,
+        "elapsed_ns": 5953163,
+        "plan": [
+          "SEARCH m USING INDEX idx_o3_mentions_text (projector_version=? AND text_bytes>? AND text_bytes<?)",
+          "SEARCH s USING INDEX sqlite_autoindex_o3_subjects_1 (projector_version=? AND subject_id=?) LEFT-JOIN"
+        ]
+      },
+      {
+        "run": "repeated_query",
+        "sql_statements": 43,
+        "vm_steps": 1740,
+        "range_keys_seen": 2,
+        "key_bytes": 10,
+        "response_bytes": 965,
+        "elapsed_ns": 1473076,
+        "plan": [
+          "SEARCH m USING INDEX idx_o3_mentions_text (projector_version=? AND text_bytes>? AND text_bytes<?)",
+          "SEARCH s USING INDEX sqlite_autoindex_o3_subjects_1 (projector_version=? AND subject_id=?) LEFT-JOIN"
+        ]
+      }
+    ],
+    "publication_changes": 881,
+    "publication_ns": 300883095,
+    "rebuild_changes": 1577,
+    "rebuild_ns": 80129345
+  },
+  {
+    "size": 32,
+    "matching": 16,
+    "sqlite": "3.50.4",
+    "database_bytes": 589824,
+    "queries": [
+      {
+        "run": "first_connection_query",
+        "sql_statements": 43,
+        "vm_steps": 1805,
+        "range_keys_seen": 3,
+        "key_bytes": 15,
+        "response_bytes": 1720,
+        "elapsed_ns": 6215050,
+        "plan": [
+          "SEARCH m USING INDEX idx_o3_mentions_text (projector_version=? AND text_bytes>? AND text_bytes<?)",
+          "SEARCH s USING INDEX sqlite_autoindex_o3_subjects_1 (projector_version=? AND subject_id=?) LEFT-JOIN"
+        ]
+      },
+      {
+        "run": "repeated_query",
+        "sql_statements": 43,
+        "vm_steps": 1761,
+        "range_keys_seen": 3,
+        "key_bytes": 15,
+        "response_bytes": 1720,
+        "elapsed_ns": 1433506,
+        "plan": [
+          "SEARCH m USING INDEX idx_o3_mentions_text (projector_version=? AND text_bytes>? AND text_bytes<?)",
+          "SEARCH s USING INDEX sqlite_autoindex_o3_subjects_1 (projector_version=? AND subject_id=?) LEFT-JOIN"
+        ]
+      }
+    ],
+    "publication_changes": 881,
+    "publication_ns": 313007495,
+    "rebuild_changes": 1577,
+    "rebuild_ns": 85398568
+  }
+]
