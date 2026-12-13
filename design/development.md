@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [007 display trial](assignment-007/README.md) on
+`codex/assignment-007` compares reversible compression and whole groups.
+The simple control returned the most complete answers.
+
 The [006 read comparison](assignment-006/README.md) on
 `codex/assignment-006` measures repeated candidate access. Direct set
 reads now share a root inventory within one read transaction.
@@ -38,7 +42,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | --- | --- | --- |
 | P0 | Both 006 readers raise TypeError when a belief references an absent or null indexed candidate. | Test live and retained corruption under both transaction owners. Reject as an indexed mismatch while preserving genuine missing-ID behavior. |
 | P1 | Historical verification still dominates direct costs. Identify remaining repeated work with independent prefix and corruption parity. | Keep the independent verifier complete and separate. Preserve all damaged history diagnostics. |
-| P1 | The literal client can hide contradictory readings under a byte ceiling. Evaluate client-side selection, compression and provenance diversity. | Compare explicit history, conflicting facts, common versus independent sources, known priority, lost context and stale evidence with simpler controls. Never silently omit a disagreement or change standing. |
+| P1 | Group packing can omit a whole disagreement. Measure visible conflicting pairs separately from partial groups and account for unknown source dependencies. | Compare external priorities and unseen alternatives across independently labelled workloads. Keep policy out of the kernel. |
 | P1 | Serialized clients share one worker. Measure head-of-line delay, capacity limits, memory and durable growth on increasing generated histories. | Bound representative scale, isolate slow work where safe and preserve writer serialization. |
 | P2 | Standalone developer and inference compatibility needs reproducible distribution and capability documentation. | Test offline installation and removal on supported runners. Record hardware and live-provider gaps separately. |
 | P2 | Other applications may consume evidence and timing data. Check public interoperability interfaces if available. | Use optional versioned examples and invented data only. No required third-party service, protected evaluations or cross-project coupling. |
