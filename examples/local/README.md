@@ -202,6 +202,9 @@ PY
 restored="$lab/recovered"
 "$py" -IBS scripts/local_recovery.py restore-backup --home "$root" --agent observer \
   --name weekly --max-db-bytes 67108864 --expected-sha256 "$expected" --destination "$restored"
+"$py" -IBS scripts/local_check.py --home "$restored" \
+  --compare-key "$restored/keys/write-observer.key" --max-receipt-bytes 1048576 \
+  < "$lab/receipts"
 "${ctl[@]}" recover --home "$restored" --agent observer
 "${ctl[@]}" verify --home "$restored" --agent observer > "$lab/audit"
 "${ctl[@]}" stdio --home "$restored" --key-file "$restored/keys/read-observer.key" < "$lab/query" > "$lab/second"
@@ -218,7 +221,9 @@ print('Recovered the original reading and verified its event hash')
 PY
 ```
 
-Stop on any failure above. The 64 MiB example cap applies to the
+Stop on any failure above. [Compare the saved replies](RECOVERY.md#compare-replies-across-sessions)
+using the restored writer key. This example uses a 1 MiB total receipt
+allowance and expects two matches with nothing pending. The 64 MiB cap applies to the
 database file. See [checking a named backup](RECOVERY.md#check-a-named-backup)
 for scratch space, independent custody, pending events and interruption.
 Preserve any partial copy. A second backup requires a new name. The [digest-bound restore](RECOVERY.md#restore-the-checked-image)

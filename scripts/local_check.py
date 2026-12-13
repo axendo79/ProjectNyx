@@ -1,6 +1,8 @@
 """Offline host checks, read-only service health and optional disposable smoke test."""
 import argparse
 from contextlib import closing
+from dataclasses import fields
+import hashlib
 from pathlib import Path
 import sqlite3
 import sys
@@ -8,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'src')]
-from nyx import discovery_index, hashing, integrity, storage, writer
+from nyx import discovery_index, events, hashing, integrity, storage, writer
 from scripts import agent_memory as memory, local_memory as local, local_transport as wire
 
 
@@ -109,6 +111,87 @@ def receipts(home, token, raw):
                     stale=stale, unchecked=len(report['unchecked']))
 
 
+def _receipt_set(stream, owner, limits, max_bytes):
+    """Consume complete, successful service replies before opening a read transaction."""
+    local.require(type(max_bytes) is int and max_bytes > 0)
+    remaining, duplicates, expected = max_bytes, 0, {}
+    while raw := stream.readline(min(remaining + 1, wire.OUTPUT + 3)):
+        remaining -= len(raw)
+        line = raw.removesuffix(b'\n').removesuffix(b'\r')
+        local.require(remaining >= 0 and len(line) <= wire.OUTPUT and b'\r' not in line)
+        frame = memory.parse(line.decode())
+        local.require(frame.get('status') == 'ok')
+        if 'receipts' in frame:
+            local.exact(frame, 'status', 'receipts')
+            replies = frame['receipts']
+            local.require(isinstance(replies, list) and 1 <= len(replies) <= limits['batch'])
+        else:
+            replies = [frame]
+        for reply in replies:
+            local.exact(reply, 'status', 'format', 'agent', 'projector_version', 'session',
+                        'committed', 'payload', 'retry', 'publication')
+            if reply['agent'] != owner['agent']:
+                raise PermissionError()
+            local.require(reply['status'] == 'ok' and reply['format'] == owner['format']
+                          and reply['projector_version'] == owner['projector_version']
+                          and type(reply['retry']) is bool and isinstance(reply['publication'], dict))
+            envelope, payload = reply['committed'], reply['payload']
+            local.exact(envelope, *(field.name for field in fields(events.Envelope)))
+            local.exact(payload, *(field.name for field in fields(events.Payload)))
+            eid = memory.label(envelope['event_id'])
+            flag = payload['redacted']
+            local.require(payload['event_id'] == eid and type(flag) in (bool, int) and not flag
+                          and isinstance(payload['ciphertext'], str))
+            # SQLite returns integer zero for the false flag on retained retries.
+            # Keep the original string fields, including raw JSON whitespace.
+            pair = (local.name(reply['session']), _fingerprint(envelope),
+                    _fingerprint(dict(payload, redacted=0)))
+            if eid in expected:
+                local.require(expected[eid] == pair)
+                duplicates += 1
+            else:
+                local.require(len(expected) < limits['events'])
+                expected[eid] = pair
+    local.require(expected)
+    return expected, duplicates
+
+
+def _fingerprint(record):
+    return hashlib.sha256(memory.encode(record).encode()).digest()
+
+
+def compare_receipts(home, token, stream, *, max_bytes):
+    """Compare external write receipts to one audited log. No publication or resubmission."""
+    config = local.load(home)
+    agent, role = local.Supervisor(home, config).authorize(token)
+    if role != 'write':
+        return dict(status='denied')
+    local.validate_keys(home, config)
+    owner = memory.identity(agent, config['agents'][agent]['projector_version'])
+    try:
+        expected, duplicates = _receipt_set(stream, owner, local.PROFILES[config['profile']], max_bytes)
+    except PermissionError:
+        return dict(status='denied')
+    path = local.directory(local.store(home, agent), owner)
+    with memory.checked(path, owner) as (db, report, sources):
+        applied, _, _ = discovery_index.anchor(db, projector_version=owner['projector_version'])
+        present = sources.keys() & expected.keys()
+        matches = {eid for eid in present if expected[eid][0] == sources[eid]['session']}
+        with closing(db.cursor()) as cursor:
+            cursor.row_factory = sqlite3.Row
+            for field, query in enumerate(('SELECT * FROM events', 'SELECT * FROM payloads'), 1):
+                matches &= {row['event_id'] for row in cursor.execute(query)
+                            if row['event_id'] in matches and
+                            _fingerprint(dict(row)) == expected[row['event_id']][field]}
+        pending = sum(sources[eid]['position'] > applied for eid in matches)
+        ok = len(matches) == len(expected) == len(sources) == applied
+        return dict(status='ok' if ok else 'attention', projector_version=owner['projector_version'],
+                    tip=len(sources), published=applied, stale=len(sources) != applied,
+                    unchecked=len(report['unchecked']), distinct=len(expected), duplicates=duplicates,
+                    matched=len(matches), pending=pending, unmatched=len(present)-len(matches),
+                    absent_at_tip=len(expected)-len(present), unrepresented=len(sources)-len(present))
+
+
 def smoke():
     from scripts import local_demo
 
@@ -129,7 +212,20 @@ def main():
     parser.add_argument('--home', type=Path)
     parser.add_argument('--smoke', action='store_true')
     parser.add_argument('--receipt-key', type=Path, help='agent write key, one original frame on stdin')
+    parser.add_argument('--compare-key', type=Path, help='writer key for comparing retained replies on stdin')
+    parser.add_argument('--max-receipt-bytes', type=int)
     args = parser.parse_args()
+    if args.compare_key is not None or args.max_receipt_bytes is not None:
+        if (args.home is None or args.smoke or args.receipt_key is not None
+                or args.compare_key is None or args.max_receipt_bytes is None):
+            parser.error('comparison requires --home, --compare-key and --max-receipt-bytes alone')
+        try:
+            result = compare_receipts(args.home, local.keyfile(args.compare_key), sys.stdin.buffer,
+                                      max_bytes=args.max_receipt_bytes)
+        except local.POSSIBLE:
+            result = dict(status='unavailable')
+        memory.emit(result)
+        return int(result['status'] != 'ok')
     if args.receipt_key is not None:
         if args.home is None or args.smoke:
             parser.error('receipt inspection requires --home and excludes --smoke')

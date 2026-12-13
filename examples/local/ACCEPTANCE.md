@@ -64,7 +64,9 @@ identity, source, projector and write ownership. Keep private review
 and any future private source-only work separate from public evidence.
 
 Before the home-relative restore, [check the named copy](RECOVERY.md#check-a-named-backup)
-against the saved backup receipt. Rehearse a missing last file and an
+against the saved backup receipt. [Compare all successful replies](RECOVERY.md#compare-replies-across-sessions)
+including retries from several sessions. Require exact strict payload
+text, full event coverage and explicit pending counts. Rehearse a missing last file and an
 unpublished suffix on disposable copies. Switch between two valid synthetic snapshots under one label. Require
 the old digest to reject the replacement before destination creation.
 [Restore the checked image](RECOVERY.md#restore-the-checked-image)

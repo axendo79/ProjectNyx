@@ -71,6 +71,9 @@ can detect partial home-relative archives independently of live health.
 A [restore by digest](design/assignment-025/README.md) rechecks a saved
 SHA-256 and uses the verified private copy even if the label changes.
 The older home restore does not bind the operator's expected bytes.
+The [receipt comparison](design/assignment-027/README.md) checks all
+saved successful replies against one audited snapshot, including strict
+payload spelling. An external record can still be incomplete or outdated.
 
 [Paired loopback trials](design/assignment-010/README.md) confirmed
 that a busy worker delays every other client. Two independent homes and
