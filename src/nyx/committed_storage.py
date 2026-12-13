@@ -12,6 +12,10 @@ def read_snapshot(conn):
 
 
 def read_snapshot_for(conn, projector_version):
+    return _read_snapshot_for(conn, projector_version, scope=None)
+
+
+def _read_snapshot_for(conn, projector_version, *, scope):
     if projector_version not in ("2", "3", "4"):
         raise ValueError("unsupported committed projector")
     snapshot_type = forward.Snapshot if projector_version == "3" else committed.Snapshot
@@ -61,6 +65,17 @@ def read_snapshot_for(conn, projector_version):
                     {k: reference(v) for k, v in value["collection_roots"].items()}))
         cache[digest] = node
         return node
+
+    if scope is not None:
+        # Discovery materializes plain records before returning. Discard
+        # its nodes and break the recursive loader closure on every exit.
+        # Ordinary snapshots keep their loader for the caller's transaction.
+        def release():
+            nonlocal load
+            cache.clear()
+            del load
+
+        scope.callback(release)
 
     return snapshot_type({k: reference(v) for k, v in roots.items()}, *progress)
 

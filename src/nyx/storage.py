@@ -863,12 +863,14 @@ _RECORD_TABLES = {
 }
 
 
-def _read_snapshot(conn: sqlite3.Connection, version: str) -> projection.Snapshot:
+def _read_snapshot(conn: sqlite3.Connection, version: str, *, scope=None) -> projection.Snapshot:
     """Caller owns one transaction across these reads and publication/acceptance."""
     if not conn.in_transaction:
         raise RuntimeError("snapshot reads require a transaction")
     if version in ("2", "3", "4"):
         require_projector_schema(conn, version)
+        if scope is not None:
+            return committed_storage._read_snapshot_for(conn, version, scope=scope)
         return committed_storage.read_snapshot(conn) if version == "2" else committed_storage.read_snapshot_for(conn, version)
     progress = conn.execute(
         "SELECT log_position, event_id FROM derived_progress WHERE projector_version = ?",
