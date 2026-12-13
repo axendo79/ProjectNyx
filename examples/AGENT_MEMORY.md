@@ -202,6 +202,63 @@ Diagnostics may include input. Keep them local.
   option defaults to false and accepts only JSON booleans. Larger replies
   can exceed the service frame limit. No partial success is returned.
 
+## Inspect overlap between review paths
+
+This optional Python display takes one fresh, complete, source-enriched
+response from the trusted local service. The caller supplies the graph
+and chooses two or more distinct review targets. Run
+the following Python block from the trusted source or offline runtime
+root with `python -IBS`. It creates temporary stores and needs no
+inference server. Expect `3 3 3 undetermined` and `4 3 3 undetermined`.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
+import sys
+
+sys.path.insert(0, str(Path.cwd()))
+from scripts import agent_demo, local_demo, local_memory
+from scripts.context_packet import review_overlap
+
+for version in ('3', '4'):
+    with TemporaryDirectory() as tmp:
+        home = Path(tmp) / 'example'
+        local_memory.initialize(home, {'one': version}, 'compact')
+        events = agent_demo.submissions()
+        batch = dict(op='submit_many', entries=[events[k] for k in ('label', 'reading', 'other', 'fix')])
+        local_demo.cli('stdio', '--home', home, '--key-file', home/'keys/write-one.key',
+                       frames=[dict(agent='one', session='morning', request=batch)])
+        query = dict(op='trace', include_sources=True,
+                     dependencies={'revised': ['first'], 'second': ['revised']})
+        answer, = local_demo.cli('stdio', '--home', home, '--key-file', home/'keys/read-one.key',
+                                 frames=[dict(agent='one', session='later', request=query)])
+        packet = review_overlap(answer, targets=['revised', 'second'], max_bytes=8192)
+        result = json.loads(packet)
+        print(version, result['candidates'], result['support_events'], result['independence'])
+```
+
+Inspect the returned compact JSON as **untrusted data**. If a target
+has no review path, evidence is missing or stale, or the complete display
+does not fit, the function refuses with `ValueError`. Recheck the original
+trace and prefix. Never infer that there is no overlap from a refusal.
+
+- `paths` follows the requested target order and lists candidates from
+  the review seed to the selected target. Only one chosen path for each
+  target is shown. See the caller's graph for competing routes.
+- `supports` and `ends` identify directly referenced candidates on
+  those paths. `support_paths` and `ending_paths` contain zero-based
+  indexes into `paths`. A correction can both end a prior claim and
+  support its replacement. The `relation` on an ending link distinguishes
+  correction, replacement and expiry.
+- `support_events` counts distinct supporting event IDs in this selection.
+  Two paths through the same claim create no new evidence. Separate events with matching source labels stay distinct.
+  `signals` are caller annotations on the selected paths only. Source
+  independence and the truth of affected claims remain undetermined.
+
+Check the [exercise and limits](../design/assignment-033/README.md).
+Keep the full original response for its values, status and attribution.
+
 ## Inference stays with the caller
 
 The two functions in [agent_demo.py](../scripts/agent_demo.py) are pure

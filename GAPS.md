@@ -56,6 +56,9 @@ authenticate a copied response or prove its completeness.
 The [dependency review](design/assignment-022/README.md) can return
 direct supporting and ending event attribution at one cutoff. It cannot
 establish external source independence or completeness of caller edges.
+A [client display](design/assignment-033/README.md) separates shared
+events and ending links on selected review paths. Omitted paths and
+unrecorded source relationships remain outside its evidence.
 Sessions share their agent's permissions. Hardware capacity, hostile local
 tenancy, remote transport, operational key custody and multi-store disaster
 recovery remain unverified. No operational adoption is implied.
