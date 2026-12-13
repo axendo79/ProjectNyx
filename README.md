@@ -32,6 +32,10 @@ See the [distribution evidence](design/assignment-009/README.md).
 
 ## Offline recovery and host checks
 
+For a missing write response, [inspect the retained frame](examples/local/README.md#inspect-a-missing-write-reply)
+on the trusted host before considering a retry. The [receipt checks](design/assignment-014/README.md)
+distinguish a pending append from a published event.
+
 Run `python -IB scripts/local_check.py --smoke` to check the current host
 and both synthetic agent profiles with temporary local mocks. The
 [recovery exercise](examples/local/RECOVERY.md) verifies an exported

@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [014 host check](assignment-014/README.md) on
+`codex/assignment-014` inspects original saved submissions under a
+write capability without retrying or advancing publication.
+
 The [013 reader hardening](assignment-013/README.md) on
 `codex/assignment-013` checks exact indexed candidate content and key
 identity on projectors 3 and 4.
@@ -64,7 +68,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | --- | --- | --- |
 | P1 | Whole-map audit costs remain high. Compare bounded admission, batch sizes and operator resource limits on larger histories. | Include peak allocations, verification coverage, failed runs and CPU losses. Avoid changing historical guarantees. |
 | P1 | Group packing can omit a whole disagreement. Measure visible conflicting pairs separately from partial groups and account for unknown source dependencies. | Compare external priorities and unseen alternatives across independently labelled workloads. Keep policy out of the kernel. |
-| P1 | A client timeout leaves write completion uncertain. Review recovery and explicit retry boundaries under pressure. | Retain exact requests and original receipts. Verify single ownership, restart, backpressure and duplicate handling. |
+| P1 | An oversized reply can lose an interrupted batch index. Check bounded fallback details and operator guidance. | Preserve response caps and exercise ambiguous commits, exact retry, pending publication and recovery. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
 | P2 | External clients still need mappings for identity, source references and evidence rendering. | Preserve existing selectors and API roles, require explicit attribution, and refuse unsupported sources. Keep external systems optional. |
 
