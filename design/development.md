@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [023 reference study](assignment-023/README.md) on
+`codex/assignment-023` removes empty recursive calls, preserving
+reference sequence and historical corruption checks.
+
 The [022 trace checks](assignment-022/README.md) on
 `codex/assignment-022` recover direct supporting and ending event
 attribution without crossing publication boundaries.
@@ -99,7 +103,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P1 | Deep histories still require full map visits. Profile repeated digest work on a concentrated belief versus many small ones. | Keep independent replay, all prefix checks and full corruption detection. Defer incremental replay policy. |
+| P1 | Full reconstruction dominates concentrated histories. Compare exact canonical serialization and hashing costs in isolation before considering an optimization. | Preserve shared canonical bytes, fresh coverage of every member and all prefix checks. Defer incremental replay policy. |
 | P1 | A stopped backup may have a database and matching checksum but no identity. Test inspection of a named local copy without starting a restore. | Preserve all original and partial files, check the exact published prefix and separate internal consistency from custody. |
 | P2 | Assess common source overlap for caller-supplied paths. | Show shared event references separately from claimed independence. No automatic standing or trust changes. |
 | P2 | Display pages need a complete upstream answer. Characterize oversize single rows and queries outside parent item limits. | Refuse incomplete evidence, preserve attribution, report practical bounds and avoid durable paging state. |

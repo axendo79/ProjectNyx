@@ -21,7 +21,7 @@ operational deployment, authority changes or store migration.
 | Review support for a correction | [Trace request](examples/AGENT_MEMORY.md) · [Single-cutoff evidence](design/assignment-022/README.md) |
 | Inspect omitted sources | [Budget comparison](design/assignment-007/README.md) · [Disagreements](design/assignment-015/README.md) · [Review across restarts](design/assignment-021/README.md) |
 | Reconcile uncertain writes | [Saved frames](design/assignment-014/README.md) · [Limit after commit](design/assignment-016/README.md) · [Encoding overhead](design/assignment-020/README.md) |
-| Inspect verification costs | [Candidate reads](design/assignment-006/README.md) · [Audit routes](design/assignment-012/README.md) · [Retained branches](design/assignment-019/README.md) |
+| Inspect verification costs | [Candidate reads](design/assignment-006/README.md) · [Audit routes](design/assignment-012/README.md) · [Retained branches](design/assignment-019/README.md) · [Reference traversal](design/assignment-023/README.md) |
 
 ## Offline recovery and host checks
 
