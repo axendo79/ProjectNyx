@@ -1,4 +1,4 @@
-"""Experimental pure display of one complete verified local recall. No writes or model calls."""
+"""Experimental pure displays of complete verified local recall and trace results. No writes or model calls."""
 from collections import defaultdict
 import hashlib
 import json
@@ -276,3 +276,98 @@ def review_page(answer, *, max_bytes, max_items, previous=None):
     require(type(offset) is int and offset in spans and previous == render_span(offset))
     following = spans[offset][0]
     return render_span(following) if following < total else None
+
+
+def review_overlap(answer, *, targets, max_bytes):
+    """Show common events on selected paths in one trusted, source-enriched service trace."""
+    require(type(max_bytes) is int and 1 <= max_bytes <= LIMIT)
+    require(isinstance(targets, list) and 2 <= len(targets) <= 64)
+    selected = memory.identifiers(targets)
+    require(isinstance(answer, dict) and answer.get('format') == memory.FORMAT
+            and answer.get('status') == 'ok' and answer.get('complete') is True
+            and answer.get('stale') is False and answer.get('missing') == []
+            and size(memory.encode(answer)) <= LIMIT)
+    origin = {k: answer.get(k) for k in ('agent', 'projector_version', 'source', 'as_of', 'position',
+                                        'prefix_hash', 'tip', 'published', 'unchecked')}
+    memory.attribution_label(origin['agent'])
+    require(origin['projector_version'] in ('3', '4') and isinstance(origin['unchecked'], list)
+            and all(k in answer and type(answer[k]) is int and 0 <= answer[k]
+                    for k in ('tip', 'published', 'position'))
+            and 0 < origin['position'] <= origin['tip'] and origin['published'] <= origin['tip']
+            and valid_digest(origin['prefix_hash']) and 'as_of' in answer)
+    if origin['source'] == 'published':
+        require(origin['position'] == origin['published'] == origin['tip'] and origin['as_of'] is None)
+    else:
+        require(origin['source'] == 'replay' and memory.label(origin['as_of']))
+
+    paths, evidence, signals, sources = (answer.get(k) for k in (
+        'review_paths', 'evidence', 'supplied_signals', 'sources'))
+    require(all(isinstance(obj, dict) for obj in (paths, evidence, signals, sources)))
+    require(set(signals) <= evidence.keys() and set(paths) <= evidence.keys() and len(evidence) <= 64)
+    require(all(s in ('withdrawn', 'weakened') for s in signals.values()))
+    # Index only the single review route returned for each requested target.
+    # Multiple paths through a candidate must not duplicate its direct links.
+    chosen, membership = [], defaultdict(set)
+    for index, target in enumerate(selected):
+        path = memory.identifiers(paths.get(target))
+        require(path and path[-1] == target)
+        for i, node in enumerate(path):
+            require(paths.get(node) == path[:i+1])
+            membership[node].add(index)
+        chosen.append(path)
+
+    events, positions = {}, set()
+    room = max_bytes
+    for cid in sorted(membership):
+        item = evidence[cid]
+        require(isinstance(item, dict) and 'ending_relation' in item)
+        candidate, ending = item.get('candidate'), item['ending_relation']
+        require(isinstance(candidate, dict) and candidate.get('claim_candidate_id') == cid)
+        support = memory.identifiers(candidate.get('supporting_events'))
+        require(support)
+        if ending is not None:
+            require(isinstance(ending, dict) and ending.get('target_candidate_id') == cid
+                    and type(ending.get('log_position')) is int
+                    and memory.label(ending.get('event_id'))
+                    and (candidate.get('live_status'), ending.get('relation')) in {
+                        ('expired', 'expired_at'), ('replaced', 'replaced_by'), ('corrected', 'corrected_by')})
+        else:
+            require(candidate.get('live_status') == 'live')
+        require(candidate.get('superseding_events') == ([ending['event_id']] if ending else []))
+        require((paths[cid] == [cid]) == (ending is not None or cid in signals))
+        # Every direct role includes this candidate ID. Refuse amplified
+        # labels before building the corresponding lists and encoding them.
+        room -= size(memory.encode(cid)) * (len(support) + (ending is not None))
+        if room < 0:
+            raise ValueError('review budget cannot preserve the selected paths')
+        for eid in support + ([ending['event_id']] if ending else []):
+            event = sources.get(eid)
+            if eid not in events:
+                require(isinstance(event, dict) and set(event) == set(SOURCE) and event['event_id'] == eid
+                        and type(event['position']) is int and 0 < event['position'] <= origin['position']
+                        and event['position'] not in positions and valid_digest(event['event_hash']))
+                if event['position'] == origin['position']:
+                    require(event['event_hash'] == origin['prefix_hash'])
+                for field in ('session', 'source', 'recorded_at'):
+                    memory.attribution_label(event[field])
+                positions.add(event['position'])
+                events[eid] = dict(event=event, supports=[], ends=[])
+            if ending and eid == ending['event_id']:
+                require(eid not in support and event['position'] == ending['log_position'])
+                require(events[eid].setdefault('relation', ending['relation']) == ending['relation'])
+                events[eid]['ends'].append(cid)
+            else:
+                require(not ending or event['position'] < ending['log_position'])
+                events[eid]['supports'].append(cid)
+
+    ordered = sorted(events.values(), key=lambda item: item['event']['position'])
+    for item in ordered:
+        for role, field in (('supports', 'support_paths'), ('ends', 'ending_paths')):
+            item[field] = sorted({i for node in item[role] for i in membership[node]})
+    packet = memory.encode(dict(format='nyx-overlap-trial/1', origin=origin, paths=chosen,
+                                signals={k: signals[k] for k in membership if k in signals},
+                                candidates=len(membership), events=ordered, independence='undetermined',
+                                support_events=sum(bool(event['supports']) for event in ordered)))
+    if size(packet) > max_bytes:
+        raise ValueError('review budget cannot preserve the selected paths')
+    return packet
