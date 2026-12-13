@@ -511,6 +511,9 @@ the first differing bit. Insertion and proof verification compute the key
 route once per operation. [Regression cases](tests/test_full_map_audit.py)
 compare complete roots, reports and operation counts. The two questions
 below remain open. No incremental replay cache or reverse index was added.
+The [retained branch change](design/assignment-019/README.md) shares
+validated child references during stored-node checks. It still enumerates
+requested maps and independently rebuilds every distinct declared root.
 
 **Non-authoritative supplied measurements:** the Dot's 2026-10-08 stress audit
 (source report STRESS_AUDIT_2026-10-08.md, Nyx baseline 73a9c00,
