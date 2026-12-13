@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [011 opt-in metrics trial](assignment-011/README.md) on
+`codex/assignment-011` exercises a public telemetry convention with
+invented records and mock replies. No evaluation input is involved.
+
 The [010 contention study](assignment-010/README.md) on
 `codex/assignment-010` compares one worker to independent homes
 and records queue delay and process peaks.
@@ -55,7 +59,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | P1 | Group packing can omit a whole disagreement. Measure visible conflicting pairs separately from partial groups and account for unknown source dependencies. | Compare external priorities and unseen alternatives across independently labelled workloads. Keep policy out of the kernel. |
 | P1 | A client timeout leaves write completion uncertain. Review recovery and explicit retry boundaries under pressure. | Retain exact requests and original receipts. Verify single ownership, restart, backpressure and duplicate handling. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
-| P2 | Other applications may consume evidence and timing data. Check public interoperability interfaces if available. | Use optional versioned examples and invented data only. No required third-party service, protected evaluations or cross-project coupling. |
+| P2 | External clients still need mappings for identity, source references and evidence rendering. | Preserve existing selectors and API roles, require explicit attribution, and refuse unsupported sources. Keep external systems optional. |
 
 ## Consolidated decision register
 
