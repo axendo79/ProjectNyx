@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [006 read comparison](assignment-006/README.md) on
+`codex/assignment-006` measures repeated candidate access. Direct set
+reads now share a root inventory within one read transaction.
+
 The new [Assignment 005 record](assignment-005/README.md) covers portable
 per-agent recovery, independently pinned copies and host diagnostics on
 `codex/assignment-005`. Its parent is the [Assignment 004 review](https://github.com/axendo79/ProjectNyx/pull/38).
@@ -32,7 +36,8 @@ before requesting stronger custody, freshness or recovery guarantees.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P1 | Historical verification dominates direct costs. Test removal of repeated work within a single verified prefix. | Show exact response and corruption parity including damaged historical nodes, publication changes and stale reads. Keep a slower trial isolated. |
+| P0 | Both 006 readers raise TypeError when a belief references an absent or null indexed candidate. | Test live and retained corruption under both transaction owners. Reject as an indexed mismatch while preserving genuine missing-ID behavior. |
+| P1 | Historical verification still dominates direct costs. Identify remaining repeated work with independent prefix and corruption parity. | Keep the independent verifier complete and separate. Preserve all damaged history diagnostics. |
 | P1 | The literal client can hide contradictory readings under a byte ceiling. Evaluate client-side selection, compression and provenance diversity. | Compare explicit history, conflicting facts, common versus independent sources, known priority, lost context and stale evidence with simpler controls. Never silently omit a disagreement or change standing. |
 | P1 | Serialized clients share one worker. Measure head-of-line delay, capacity limits, memory and durable growth on increasing generated histories. | Bound representative scale, isolate slow work where safe and preserve writer serialization. |
 | P2 | Standalone developer and inference compatibility needs reproducible distribution and capability documentation. | Test offline installation and removal on supported runners. Record hardware and live-provider gaps separately. |
