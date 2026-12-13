@@ -26,6 +26,13 @@ Sessions share their agent's permissions. Hardware capacity, hostile local
 tenancy, remote transport, operational key custody and multi-store disaster
 recovery remain unverified. No operational adoption is implied.
 
+The [portable recovery trial](examples/local/RECOVERY.md) covers a lost
+source home for one synthetic agent. The expected pin must be held
+independently. It cannot authenticate the supplier or determine the latest
+copy. Host checks can identify unavailable and pending stores separately.
+They cannot establish safe deployment, real device capacity or protected
+backup custody.
+
 Bounded messages and result packing leave historical audit work dependent
 on store contents. A mixed read batch shares a verified snapshot. An
 ordered write batch can stop after individual commits, including an append

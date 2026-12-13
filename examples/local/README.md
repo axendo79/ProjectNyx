@@ -11,6 +11,10 @@ process to exit and reads from a new process and session. It checks a peer
 has no events, restarts the server, compares provenance and exercises four
 local chat integrations using a disposable mock server.
 
+For offline diagnostics and a portable per-agent copy that can be verified
+without the original home, use the [separate recovery tool](RECOVERY.md).
+Keep its receipt independently.
+
 ## Minimal installation
 
 From a trusted checkout of this branch, use CPython 3.14.2 with SQLite
@@ -170,8 +174,9 @@ destination. The archive excludes other agents, credentials and application
 receipts. It is local to the same failure domain. Protect an independent
 offline copy of the deployment descriptor and archive, with authenticated
 custody, before depending on any backup. A checksum cannot prove freshness
-or authenticity. This exercise does not provide disaster recovery across
-lost homes or a synchronized multi-agent snapshot.
+or authenticity. This home-relative procedure requires the original layout. The portable
+exercise covers loss of the source home for one synthetic agent. Neither
+procedure makes a synchronized multi-agent snapshot.
 
 After a crash, stop new submissions. Preserve the affected directory and
 the caller's retained requests. On restart, read the published position

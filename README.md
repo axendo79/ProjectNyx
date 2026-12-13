@@ -6,6 +6,16 @@ contains a Python/SQLite implementation of the legacy walking skeleton and
 [stage two](decisions/0023-stage-two-contract.md), exercised through Python APIs,
 a read-only inspection CLI, and tests.
 
+## Offline recovery and host checks
+
+Run `python -IB scripts/local_check.py --smoke` to check the current host
+and both synthetic agent profiles with temporary local mocks. The
+[recovery exercise](examples/local/RECOVERY.md) verifies an exported
+agent against a separately retained receipt and restores it with fresh
+credentials when the original service home is unavailable. Review the
+[Assignment 005 ledger](design/assignment-005/README.md) for the evidence
+and limits.
+
 ## Assignment 004 local service preview
 
 [Development state, backlog and decision register](design/development.md)
