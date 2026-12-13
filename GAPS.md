@@ -231,7 +231,8 @@ checks covered live and replay ordering, publication, audit and restore.
 genesis, stale publications and retained history. An index can omit rows
 without an observable error on a filtered page. Use exhaustive verification
 to check completeness. The [acceptance package](design/assignment-001.md)
-records scope and copy inventory. Maintainer acceptance remains pending.
+records scope and copy inventory. The maintainer accepted candidate
+`c89a193`. The separate completion marker remains pending.
 
 Accepted [ADR 0037](decisions/0037-o3-mention-discovery.md) records a public
 mention-discovery contract, with the shared version boundary in Accepted
@@ -241,6 +242,17 @@ The [O3 worksheet](design/2026-10-14-o3-listing-search-worksheet.md) and
 design and drafting history. Both were ratified jointly on 2026-10-22;
 Assignment 001 separately authorized work in the
 [25-slice plan](design/2026-10-14-adr-0036-0037-implementation-plan.md).
+
+### Recall and context assembly — experimental client only
+
+The [memory lab](examples/README.md) demonstrates session continuity for
+invented fixtures. In [bounded tests](design/assignment-002/evaluation.md),
+literal lookup preserved distinct identities. Unrelated labels, tokenization
+and output limits affected work or which evidence reached the display.
+A truncated display cannot prove absence, agreement or expiry.
+The [criteria](design/assignment-002/criteria.md) separate recall,
+importance-based retention and burial resistance. No ranking, recording of
+usage, importance signal, garbage collection or Bridge integration is selected.
 
 ### Whole-store growth — O4, measurement available; retention deferred
 **Measured concern / deferred retention:** the
@@ -679,8 +691,8 @@ publication and validation of retained text. Independent Cloud checks
 confirmed refusal of unowned schema-6 writes, strict payloads stored as
 BLOBs and migration outputs inside managed inputs. See the
 [review regressions](tests/test_strict_review.py) and
-[acceptance package](design/assignment-001.md). Maintainer acceptance
-remains pending.
+[acceptance package](design/assignment-001.md). The maintainer accepted candidate
+`c89a193`. The separate completion marker remains pending.
 
 ### Cross-language canonicalization and verifier independence remain unproven
 **Open / decision-blocked:** the proposed private-codec and conformance contract

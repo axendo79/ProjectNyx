@@ -6,6 +6,21 @@ contains a Python/SQLite implementation of the legacy walking skeleton and
 [stage two](decisions/0023-stage-two-contract.md), exercised through Python APIs,
 a read-only inspection CLI, and tests.
 
+## Assignment 002 development preview
+
+Try the [offline memory lab](examples/README.md) with a fresh synthetic
+directory. Its [five retained requests](examples/memory.json) exercise
+two disagreeing readings, a correction, an expiry, historical replay and
+continuity across processes. The guide includes backup, restore and recovery.
+The client uses schema 6 with projector 3 explicitly selected.
+
+The [development ledger](design/assignment-002/README.md) links the validation
+evidence and open decisions. See the [measurements](design/assignment-002/evaluation.md)
+for deep-history verification, literal and full-text controls, retrieval
+errors and context budgets. [Bridge and recall criteria](design/assignment-002/criteria.md)
+are for discussion. The maintainer accepted Assignment 001 candidate
+`c89a193`. Its authority markers and integration remain separate.
+
 ## Model and current implementation
 
 **Layer A** is the durable event log. SQLite triggers prevent updates and deletes
@@ -449,7 +464,7 @@ an explicit raw history and inclusive recording-time cutoff. Use
 A live query checks readiness and visible associations. Only exhaustive
 verification can detect arbitrary omissions. The [maintainer acceptance
 package](design/assignment-001.md) records the development commits, independent
-Cloud checks, copy inventory and pending maintainer decisions.
+Cloud checks and copy inventory at the Assignment 001 handoff.
 
 ## Public ADR source reports
 
