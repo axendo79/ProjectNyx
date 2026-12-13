@@ -1377,6 +1377,11 @@ def read_claim_candidate_details(conn, candidate_id, projector_version):
         with _read_transaction(conn):
             return read_claim_candidate_details(conn, candidate_id, projector_version)
     snapshot = _read_snapshot(conn, projector_version)
+    return _candidate_details(conn, snapshot, candidate_id, projector_version)
+
+
+def _candidate_details(conn, snapshot, candidate_id, projector_version):
+    """Validate one indexed candidate and its stored relation on this read transaction."""
     candidate = snapshot.record("claim_candidates", candidate_id)
     if candidate is None:
         return None
@@ -1411,12 +1416,15 @@ def read_candidate_sets(conn, belief_id, projector_version):
     if not conn.in_transaction:
         with _read_transaction(conn):
             return read_candidate_sets(conn, belief_id, projector_version)
-    belief = _read_snapshot(conn, projector_version).belief(belief_id)
+    # Keep the validated root inventory and lazy node cache local to this
+    # transaction. Check the independent candidate index and relation for every row.
+    snapshot = _read_snapshot(conn, projector_version)
+    belief = snapshot.belief(belief_id)
     if belief is None:
         return None
     live, retained = [], []
     for candidate in belief["claim_candidates"]:
-        details = read_claim_candidate_details(conn, candidate["claim_candidate_id"], projector_version)
+        details = _candidate_details(conn, snapshot, candidate["claim_candidate_id"], projector_version)
         if details["candidate"] != candidate:
             raise ValueError("belief candidate differs from indexed candidate")
         (live if details["ending_relation"] is None else retained).append(

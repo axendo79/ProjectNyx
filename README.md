@@ -6,6 +6,9 @@ contains a Python/SQLite implementation of the legacy walking skeleton and
 [stage two](decisions/0023-stage-two-contract.md), exercised through Python APIs,
 a read-only inspection CLI, and tests.
 
+For deep replacement histories, the [candidate read comparison](design/assignment-006/README.md)
+shows how transaction-local tree reuse affects work and preserves per-row checks.
+
 ## Offline recovery and host checks
 
 Run `python -IB scripts/local_check.py --smoke` to check the current host

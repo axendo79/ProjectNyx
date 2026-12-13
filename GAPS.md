@@ -16,6 +16,15 @@ relitigated, it has an ADR in `decisions/` and this file points at it.
 
 ---
 
+## Direct candidate reads — repeated work reduced, diagnostic open
+
+[Assignment 006](design/assignment-006/README.md) reuses one root inventory
+inside a candidate set and checks all candidate relations. Historical audit
+work and per-row relation costs remain. Independent review of both readers
+found that an absent or JSON-null global record referenced by a belief
+raises an incidental TypeError. A named miss and a broken internal reference
+need distinct handling. Exhaustive verification rejects the damaged copies.
+
 ## Local service deployment — open, experimental
 
 The [operator guide](examples/local/README.md) documents a local supervisor
