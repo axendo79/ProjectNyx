@@ -7,6 +7,11 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [031 interruption checks](assignment-031/README.md) on
+`codex/assignment-031` exercise lost service replies from inside append
+through completed serialization. Only the disposable copy receives
+retries or an explicit publication recovery.
+
 The [030 first recall study](assignment-030/README.md) on
 `codex/assignment-030` separates the cost of opening an audited snapshot
 from the first and repeated searches. Discovery details for projectors
@@ -134,7 +139,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P1 | First recall still repeats work across distinct beliefs. Check wide historical queries for redundant traversal of all ending relations. | Compare live and replay at the same prefix. Preserve exact evidence, cutoff and error behavior. Never share derived results across views. |
-| P1 | A successful restore says nothing about replies lost during ingestion. Rehearse a real interrupted writer and restart from retained requests across sessions. | Identify committed, pending and absent requests without resubmitting, leaking another agent’s data or treating the original as a repair target. |
+| P1 | Separate agent recoveries and interrupted single batches are covered. Check an interrupted recovery of an already pending copy. | Recover again from a verified image. Confirm append-only evidence and atomic publication. Keep original inputs unchanged. |
 | P2 | Assess common source overlap for caller-supplied paths. | Show shared event references separately from claimed independence. No automatic standing or trust changes. |
 | P2 | Display pages need a complete upstream answer. Characterize oversize single rows and queries outside parent item limits. | Refuse incomplete evidence, preserve attribution, report practical bounds and avoid durable paging state. |
 | P2 | Mixed batches share verification and warmed recalls made no further SQL calls. Profile session listings and trace at the output limit before adding more reuse. | Keep complete disclosures, strict byte limits, capability checks and write diagnostics. |

@@ -42,6 +42,13 @@ event `reading`, `restart_equal` true and four mock replies per demo.
 The mocks need only disposable loopback sockets. If loopback is unavailable
 record that limitation. Do not open an external listener as a workaround.
 
+For a source checkout with test dependencies, run
+`python -B -m pytest -q tests/test_local_crash_recovery.py`.
+This [interrupted batch test](../../design/assignment-031/README.md)
+terminates disposable child processes at five points for each projector.
+It never needs an existing store. Keep the original recovery image
+untouched and check the restored copy before and after recovery.
+
 ## 2. Verify a local integration
 
 Use [the operator walkthrough](README.md#operator-walkthrough) and keep a
