@@ -663,7 +663,7 @@ def verify_connection(conn, version, report):
             report.skip(kind, version, 'unsupported projector contract')
         return
     if version == '3' and not report.check('coverage', 'schema',
-            conn.execute('SELECT version FROM schema_meta').fetchone()[0] == 5,
+            conn.execute('SELECT version FROM schema_meta').fetchone()[0] in (5, 6),
             'projector 3 requires schema 5'):
         return
     check_freshness(conn, version, entries, report)

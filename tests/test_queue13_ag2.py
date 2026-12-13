@@ -22,7 +22,7 @@ def test_ag2_replay_rebuild_and_independent_audit_never_fetch_or_extract(tmp_pat
                                 ("candidate_expired", "correction", "unused")]:
         log.append(event(kind, payload(kind, [target], fresh), len(log) + 1, log[-1]))
     path = tmp_path / "offline.db"
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in log:
             append(conn, pair)
         expected = storage.read_snapshot(conn, "3").complete()

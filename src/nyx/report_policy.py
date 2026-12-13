@@ -222,10 +222,10 @@ class ReportDeployment:
                 if key not in self.policy.definitions:
                     refuse(f'historical event {event_id}', 'missing retained definition/binding')
 
-    def open_writer(self, *, create=False, clock=None, threshold=None):
+    def open_writer(self, *, create=False, clock=None, threshold=None, indexed_projectors=None):
         from . import storage
         conn = storage.init_db(self.store, create=create, clock=clock, threshold=threshold,
-                               report_policy=self.policy)
+                               report_policy=self.policy, indexed_projectors=indexed_projectors)
         try:
             # Ownership excludes intervening ordinary appends until close.
             # Inspect this connection before exposing it to any producer.

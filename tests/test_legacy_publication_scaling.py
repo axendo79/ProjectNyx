@@ -34,7 +34,7 @@ def test_legacy_publication_belief_loads_scale_linearly(tmp_path, monkeypatch):
     counts = []
     for size in (16, 32):
         calls = 0
-        with closing(storage.init_db(tmp_path / f'{size}.db', create=True, clock=lambda: AT)) as conn:
+        with closing(storage.init_db(tmp_path / f'{size}.db', create=True, clock=lambda: AT, indexed_projectors=set())) as conn:
             for index in range(size):
                 ingestion.submit(conn, request(index), AT, '0')
         counts.append(calls)
@@ -80,7 +80,7 @@ def test_legacy_publication_matches_full_snapshot_bytes_and_order(tmp_path, monk
             publish(conn, version, position, delta)
 
         monkeypatch.setattr(storage, '_publish_delta', captured)
-        with closing(storage.init_db(tmp_path / f'{reference}.db', create=True, clock=lambda: AT)) as conn:
+        with closing(storage.init_db(tmp_path / f'{reference}.db', create=True, clock=lambda: AT, indexed_projectors=set())) as conn:
             for index in range(8):
                 pair = writer.assign(request(index, f'b-{index % 3}', index == 6), AT, storage.last_event_hash(conn))
                 storage.safe_append_event(conn, *pair, '0')
@@ -103,7 +103,7 @@ def test_legacy_publication_matches_full_snapshot_bytes_and_order(tmp_path, monk
 
 @pytest.mark.parametrize('table', ['resolved_beliefs', 'derived_progress'])
 def test_legacy_publication_failure_rolls_back_and_retry_matches_replay(tmp_path, table):
-    with closing(storage.init_db(tmp_path / 'retry.db', create=True, clock=lambda: AT)) as conn:
+    with closing(storage.init_db(tmp_path / 'retry.db', create=True, clock=lambda: AT, indexed_projectors=set())) as conn:
         ingestion.submit(conn, request(0), AT, '0')
         storage.append_submission(conn, request(1, 'b-0'), '0')
         with conn:
@@ -123,7 +123,7 @@ def test_legacy_publication_failure_rolls_back_and_retry_matches_replay(tmp_path
 
 @pytest.mark.parametrize('damage', ['missing', 'wrong_event'])
 def test_legacy_publication_preserves_unproven_progress_refusal(tmp_path, damage):
-    with closing(storage.init_db(tmp_path / 'progress.db', create=True, clock=lambda: AT)) as conn:
+    with closing(storage.init_db(tmp_path / 'progress.db', create=True, clock=lambda: AT, indexed_projectors=set())) as conn:
         ingestion.submit(conn, request(0), AT, '0')
         with conn:
             if damage == 'missing':

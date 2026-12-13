@@ -129,7 +129,7 @@ def transition_store(source_path, working_path, projector_version, report_bundle
                 raise ValueError('copied import manifests differ from the source')
     if version == 4:
         storage.migrate_working_copy(backup_path, working_path)
-    with closing(storage.init_db(working_path)) as working:
+    with closing(storage.init_db(working_path, indexed_projectors=set())) as working:
         storage.require_projector_schema(working, projector_version)
         copied_log = storage.read_all_events(working)
         if copied_log != log:

@@ -20,7 +20,7 @@ def simple_log():
 def test_replacement_retention_cutoff_stale_and_earlier_time(tmp_path, monkeypatch):
     from nyx import transition_dependencies
     log = simple_log()
-    with closing(storage.init_db(tmp_path / "store.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "store.db", create=True, indexed_projectors=set())) as conn:
         for pair in log: append(conn, pair)
         calls = []
         original = transition_dependencies.check_transition_dependencies
@@ -55,7 +55,7 @@ def test_report_replacement_refuses(tmp_path, monkeypatch):
     pair = event(events.CANDIDATE_REPLACED, replacement(["c-A"]), 3, log[-1])
     with pytest.raises(NotImplementedError, match="report"):
         projection.project_snapshot(decoded(log + [pair]), T2, "3")
-    with closing(storage.init_db(tmp_path / "store.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "store.db", create=True, indexed_projectors=set())) as conn:
         ordinary = initial_log()
         for item in ordinary: append(conn, item)
         pair = event(events.CANDIDATE_REPLACED, replacement(["c-A"]), 3, ordinary[-1])

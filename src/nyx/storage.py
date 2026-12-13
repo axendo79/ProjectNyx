@@ -42,7 +42,7 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-DATABASE_SCHEMA_VERSION = 5  # ADR 0035: legacy version 4 remains supported.
+DATABASE_SCHEMA_VERSION = 6  # ADR 0036 V6. Existing versions 4 and 5 remain supported.
 _RELATION_DDL = "CREATE TABLE candidate_relations (\n    projector_version TEXT NOT NULL,\n    target_candidate_id TEXT NOT NULL,\n    event_id TEXT NOT NULL,\n    relation TEXT NOT NULL CHECK (relation IN ('corrected_by','replaced_by','expired_at')),\n    log_position INTEGER NOT NULL CHECK (log_position > 0),\n    PRIMARY KEY (projector_version, target_candidate_id, event_id)\n);"
 # Initialization diagnostics, not an identity or compatibility signal.
 CREATED_BY = "nyx/0.0.0"
@@ -96,7 +96,7 @@ class BackdatedRecordingError(ValueError):
 
 def _validate_schema(conn: sqlite3.Connection) -> None:
     """Inspect metadata without modifying it (ADR 0011)."""
-    _validate_metadata(conn, (4, 5))
+    _validate_metadata(conn, (4, 5, 6))
 
 
 def _validate_metadata(conn, supported):
@@ -152,7 +152,7 @@ def _schema_statements(script: str):
 
 
 def init_db(db_path: str | Path, create: bool = False, *,
-            clock=None, threshold=None, report_policy=None) -> sqlite3.Connection:
+            clock=None, threshold=None, report_policy=None, indexed_projectors=None) -> sqlite3.Connection:
     """Validate each new connection; initialize only with explicit authorization.
 
     ADR 0011: no migration, repair, auto-stamping, or identity monitoring.
@@ -161,8 +161,14 @@ def init_db(db_path: str | Path, create: bool = False, *,
     seams only; production uses writer.MAX_CLOCK_SKEW, never runtime settings.
     """
     from .report_policy import ReportDeployment, PolicySnapshot, ReportPolicyError
+    if indexed_projectors is not None:
+        if not isinstance(indexed_projectors, (set, frozenset)) or not indexed_projectors <= {'2', '3', '4'}:
+            raise ValueError('indexed_projectors must be an explicit set of discovery projectors')
+        indexed_projectors = frozenset(indexed_projectors)
+    if create and indexed_projectors is None:
+        raise ValueError('schema 6 requires explicit indexed_projectors')
     if isinstance(db_path, ReportDeployment):
-        return db_path.open_writer(create=create, clock=clock, threshold=threshold)
+        return db_path.open_writer(create=create, clock=clock, threshold=threshold, indexed_projectors=indexed_projectors)
     if report_policy is not None and not isinstance(report_policy, PolicySnapshot):
         raise ReportPolicyError('deployment: expected validated immutable policy snapshot')
     uri = Path(db_path).resolve().as_uri() + ("?mode=rwc" if create else "?mode=rw")
@@ -194,12 +200,8 @@ def init_db(db_path: str | Path, create: bool = False, *,
             # Recheck under the write lock before creating anything.
             if conn.execute(emptiness_sql).fetchone()[0]:
                 raise SchemaCompatibilityError("nonempty_database", "fresh initialization requires an empty database")
-            for statement in _schema_statements(_SCHEMA_PATH.read_text(encoding="utf-8")):
-                conn.execute(statement)
-            conn.execute(
-                "INSERT INTO schema_meta (id, version, created_at, created_by) VALUES (1, ?, ?, ?)",
-                (DATABASE_SCHEMA_VERSION, _now_iso(), CREATED_BY),
-            )
+            from . import joint_schema
+            joint_schema.create_layout(conn)
             _validate_schema(conn)
             conn.commit()
         else:
@@ -207,6 +209,13 @@ def init_db(db_path: str | Path, create: bool = False, *,
             conn.execute("BEGIN")
             _validate_schema(conn)
             conn.commit()
+        version = conn.execute('SELECT version FROM schema_meta').fetchone()[0]
+        if version == 6 and indexed_projectors is None:
+            raise ValueError('schema 6 requires explicit indexed_projectors')
+        if version != 6 and indexed_projectors:
+            raise SchemaCompatibilityError('schema_requires_migration', 'discovery requires schema 6')
+        conn._indexed_projectors = indexed_projectors if version == 6 else None
+        conn.reconciled = False
         return conn
     except BaseException:
         conn.rollback()
@@ -315,6 +324,18 @@ def last_event_hash(conn: sqlite3.Connection) -> str | None:
     return row[0] if row else None
 
 
+def _require_reconciled(conn):
+    """An existing publication cannot be silently disabled by an empty selection."""
+    desired = getattr(conn, 'indexed_projectors', None)
+    if desired is None:
+        return
+    if desired and not conn.reconciled:
+        raise RuntimeError('explicit discovery reconciliation required')
+    ready = {v for v, in conn.execute('SELECT projector_version FROM o3_builds')}
+    if ready != desired:
+        raise RuntimeError('discovery configuration differs from ready publications')
+
+
 def safe_append_event(conn: sqlite3.Connection, envelope: Envelope, payload: Payload,
                       projector_version: str = "0") -> bool:
     """Append a validated retained pair and freshness in one transaction.
@@ -341,6 +362,7 @@ def safe_append_event(conn: sqlite3.Connection, envelope: Envelope, payload: Pay
 def _append_legacy_locked(conn, envelope, payload, before_insert=None):
     if _is_recorded_retry(conn, envelope, payload):
         return False
+    _require_reconciled(conn)
     data = integrity.decode_payload(envelope, payload)
     from .report_policy import guard
     guard(conn, envelope, data, projector_version='0')
@@ -417,6 +439,7 @@ def append_submission(conn, request, projector_version):
                 if len(rows) != 1 or writer.semantic_contents(*stored) != writer.semantic_contents(*request):
                     raise integrity.IntegrityError("retry differs from retained semantic contents")
                 return stored
+            _require_reconciled(conn)
             from .report_policy import guard
             guard(conn, envelope, data, projector_version=projector_version)
             tip = conn.execute(
@@ -544,6 +567,7 @@ def _append_stage_two_locked(conn, envelope, payload, projector_version, before_
         return False
     if payload.redacted or payload.ciphertext is None or payload.canonical_entity_id is not None:
         raise NotImplementedError("stage two does not implement redaction or canonical key binding")
+    _require_reconciled(conn)
     data = integrity.decode_payload(envelope, payload)
     from .report_policy import guard
     guard(conn, envelope, data, projector_version=projector_version)
@@ -1015,6 +1039,7 @@ def materialize_pending(conn: sqlite3.Connection, as_of: str,
     while True:
         with conn:
             conn.execute("BEGIN IMMEDIATE")
+            _require_reconciled(conn)
             if projector_version == "3":
                 _initialize_forward_freshness(conn)
             if projector_version == "0":
@@ -1056,6 +1081,7 @@ def rebuild_projection(conn: sqlite3.Connection, as_of: str,
         raise RuntimeError("recovery requires its own transaction")
     with conn:
         conn.execute("BEGIN IMMEDIATE")
+        _require_reconciled(conn)
         if projector_version == "3":
             _initialize_forward_freshness(conn)
         log = _pending_events(conn, 0)
@@ -1163,7 +1189,7 @@ def require_projector_schema(conn, projector_version):
     """ADR 0035: selecting 3 never migrates a legacy store."""
     _validate_schema(conn)
     if projector_version == "3":
-        if conn.execute("SELECT version FROM schema_meta").fetchone() != (5,):
+        if conn.execute("SELECT version FROM schema_meta").fetchone() not in ((5,), (6,)):
             raise SchemaCompatibilityError("unsupported_projector_schema", "projector 3 requires schema 5")
         if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='candidate_relations'").fetchone() is None:
             raise SchemaCompatibilityError("missing_relations", "schema 5 requires candidate_relations")

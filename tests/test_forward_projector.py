@@ -29,7 +29,7 @@ def test_cross_version_equivalence():
 
 
 def test_registered_storage_and_refusals(tmp_path):
-    with closing(storage.init_db(tmp_path / "store.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "store.db", create=True, indexed_projectors=set())) as conn:
         for pair in entries("2"):
             storage.safe_append_event(conn, *pair, "3")
             storage.materialize_pending(conn, T2, "3")

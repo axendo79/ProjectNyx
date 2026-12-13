@@ -28,7 +28,7 @@ def candidate_labels(value):
 def test_ag10_all_candidate_read_shapes_and_cli_labels(tmp_path, capsys):
     path = tmp_path / "names.db"
     log = transition_log()
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for position, pair in enumerate(log, 1):
             append(conn, pair)
             snapshot = storage.read_snapshot(conn, "3")

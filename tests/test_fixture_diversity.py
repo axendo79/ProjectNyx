@@ -20,7 +20,7 @@ VERIFY = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/verif
 
 
 def populate(path, version, value, mode="wal"):
-    with closing(storage.init_db(path, create=True, clock=lambda: AT)) as conn:
+    with closing(storage.init_db(path, create=True, clock=lambda: AT, indexed_projectors=set())) as conn:
         assert conn.execute(f"PRAGMA journal_mode={mode}").fetchone() == (mode,)
         if version != "0":
             mention = ingestion.prepare_mention(
@@ -79,7 +79,7 @@ def test_journal_modes_preserve_publication_and_readonly_audit(tmp_path, version
     report = VERIFY(path, version)
     assert report["ok"], report["failures"]
     # Supported existing-store writer reopen must neither repair nor switch mode.
-    with closing(storage.init_db(path)) as conn:
+    with closing(storage.init_db(path, indexed_projectors=set())) as conn:
         assert conn.execute("PRAGMA journal_mode").fetchone() == (mode,)
         assert tuple(conn.iterdump()) == before
         assert storage.read_belief(conn, "b", version) == expected

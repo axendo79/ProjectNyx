@@ -12,7 +12,7 @@ from test_mutation_campaign import harness as mutation_harness
 
 def test_independent_clean_audit_and_each_prefix(tmp_path, monkeypatch):
     path = tmp_path / 'store.db'
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in transition_log():
             append(conn, pair)
             report = verifier['verify_store'](path, '3')
@@ -70,7 +70,7 @@ def test_independent_audit_accepts_transition_target_without_config(tmp_path):
     path = tmp_path / 'store.db'
     log = initial_log({'actor_id': 'user'})
     pair = event(events.CANDIDATE_REPLACED, replacement(['c-A']), 3, log[-1])
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for item in log + [pair]:
             append(conn, item)
     report = verifier['verify_store'](path, '3')
@@ -80,7 +80,7 @@ def test_independent_audit_accepts_transition_target_without_config(tmp_path):
 def test_independent_audit_requires_canonical_target_order(tmp_path):
     from test_forward_expiry import canonical_order_log
     path = tmp_path / 'store.db'
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for item in canonical_order_log(canonical=True):
             append(conn, item)
     report = verifier['verify_store'](path, '3')

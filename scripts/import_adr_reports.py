@@ -27,7 +27,7 @@ def main(argv=None):
         parser.error('--revision and --path are required unless --resume is selected')
     try:
         deployment = ReportDeployment(args.store, args.config, repositories={args.repository: args.checkout})
-        with closing(deployment.open_writer(create=args.create)) as conn:
+        with closing(deployment.open_writer(create=args.create, indexed_projectors=set())) as conn:
             if not args.resume:
                 report_importer.prepare_import(conn, args.repository, args.revision, args.paths,
                                                args.run_id, projector_version=args.projector_version)

@@ -29,7 +29,7 @@ def main(argv=None):
         repositories = {args.repository: args.checkout}
         if args.operation == 'backup':
             deployment = ReportDeployment(args.store, args.config, repositories=repositories)
-            with closing(deployment.open_writer()) as conn:
+            with closing(deployment.open_writer(indexed_projectors=set())) as conn:
                 result = report_backup.backup_bundle(conn, args.bundle, projector_version=args.projector_version,
                     software_revision=args.software_revision, policy_revision=args.policy_revision)
             print(json.dumps({'bundle': str(result)}))

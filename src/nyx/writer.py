@@ -203,6 +203,10 @@ class WriterConnection(sqlite3.Connection):
         self.threshold = MAX_CLOCK_SKEW
 
     @property
+    def indexed_projectors(self):
+        return self._indexed_projectors
+
+    @property
     def report_policy(self):
         """Bound before exposure by deployment construction; no request setter."""
         return self._report_policy

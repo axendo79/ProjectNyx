@@ -49,7 +49,7 @@ def sample(requested_events, projector_version):
         path = Path(directory) / 'store.sqlite'
         at = START.isoformat()
         with closing(storage.init_db(path, create=True, clock=lambda: at,
-                                     threshold=timedelta(seconds=120))) as conn:
+                                     threshold=timedelta(seconds=120), indexed_projectors=set())) as conn:
             started = perf_counter()
             for subject in range(subjects):
                 sid, mid, bid = (f'{prefix}-{subject:06d}' for prefix in ('s', 'm', 'b'))

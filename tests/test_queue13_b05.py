@@ -19,7 +19,7 @@ def test_b05_mixed_report_set_refuses_even_empty_marker(tmp_path, kind, report_i
     targets = canonical_ids(["m-ordinary", report_id])
     assert targets.index(report_id) == (0 if report_id == "a-report" else 1)
     forged = event(kind, payload(kind, targets), 4, log[-1])
-    with closing(storage.init_db(tmp_path / "report.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "report.db", create=True, indexed_projectors=set())) as conn:
         for pair in log:
             append(conn, pair)
         before = contents(conn)

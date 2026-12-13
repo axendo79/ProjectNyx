@@ -53,7 +53,7 @@ SECOND_SOURCE = {
 @pytest.fixture()
 def db_path(tmp_path):
     path = str(tmp_path / "nyx.db")
-    storage.init_db(path, create=True).close()
+    storage.init_db(path, create=True, indexed_projectors=set()).close()
     return path
 
 
@@ -62,7 +62,7 @@ def test_two_sources_reporting_the_same_value_both_persist(db_path):
     record_observation(db_path, FIRST_SOURCE)
     record_observation(db_path, SECOND_SOURCE)
 
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     try:
         events = conn.execute("SELECT COUNT(*) FROM events").fetchone()[0]
         payloads = conn.execute("SELECT COUNT(*) FROM payloads").fetchone()[0]
@@ -93,7 +93,7 @@ def test_identical_payloads_do_not_share_one_payload_row(db_path):
     record_observation(db_path, FIRST_SOURCE)
     record_observation(db_path, SECOND_SOURCE)
 
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     try:
         rows = conn.execute("SELECT event_id, payload_hash FROM payloads ORDER BY rowid").fetchall()
         event_ids = {r[0] for r in rows}

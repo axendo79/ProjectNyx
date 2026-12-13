@@ -22,7 +22,7 @@ def test_a_g1_consistently_rehashed_expiry_origin(tmp_path, monkeypatch, origin,
                                    "event_hash": rewritten[0].event_hash}
     assert rewritten[0].event_hash != original[0].event_hash
     path = tmp_path / "origin.db"
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in log:
             append(conn, pair)
         if not expected_ok:

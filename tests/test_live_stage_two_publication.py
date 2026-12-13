@@ -43,7 +43,7 @@ def test_live_result_equals_replay_at_publication_time(
         tmp_path, monkeypatch, advancing_clock, projector_version, tip_ahead, operation):
     path = tmp_path / "live.db"
     future = (datetime.now(timezone.utc) + timedelta(seconds=60)).isoformat()
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         if tip_ahead or operation == "observation":
             if tip_ahead:
                 conn.clock = lambda: future
@@ -87,7 +87,7 @@ def test_live_result_equals_replay_at_publication_time(
 
 @pytest.mark.parametrize("projector_version", ["1", "2"])
 def test_submit_preserves_explicit_historical_cutoff(tmp_path, advancing_clock, projector_version):
-    with closing(storage.init_db(tmp_path / "historical.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "historical.db", create=True, indexed_projectors=set())) as conn:
         committed = ingestion.submit(conn, mention(conn, "historical"), OCCURRED, projector_version)
         assert datetime.fromisoformat(committed[0].recorded_at) > datetime.fromisoformat(OCCURRED)
         assert storage.read_projection_status(conn, projector_version)["derived_progress"] is None

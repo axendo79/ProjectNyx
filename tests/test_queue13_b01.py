@@ -10,7 +10,7 @@ from test_reducer_boundary import T2
 def test_b01_interleaved_chain_retries_preserve_original_pairs_and_all_prefixes(tmp_path):
     path = tmp_path / "chain.db"
     log = initial_log()
-    with closing(storage.init_db(path, create=True, clock=lambda: T2)) as conn:
+    with closing(storage.init_db(path, create=True, clock=lambda: T2, indexed_projectors=set())) as conn:
         for index, pair in enumerate(log):
             append(conn, pair)
             assert_prefix(conn, path, log[:index + 1])

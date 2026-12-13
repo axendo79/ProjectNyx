@@ -51,7 +51,7 @@ def test_event_preparation_refuses_before_hashing_or_allocation(monkeypatch, fie
 @pytest.mark.parametrize("version", ["1", "2"])
 @pytest.mark.parametrize("field", ["occurred_at", "recorded_at"])
 def test_stage_two_preparers_refuse_naive_input(tmp_path, monkeypatch, version, field):
-    with closing(storage.init_db(tmp_path / "preparation.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "preparation.db", create=True, indexed_projectors=set())) as conn:
         before = tuple(conn.iterdump())
         def forbidden(*args, **kwargs):
             pytest.fail("ambiguous preparation reached a writer lookup")
@@ -95,7 +95,7 @@ def test_stage_two_wrappers_refuse_before_storage(monkeypatch, version, field, e
 @pytest.mark.parametrize("version", ["1", "2"])
 @pytest.mark.parametrize("field", ["occurred_at", "recorded_at"])
 def test_retained_pair_refuses_before_pending_publication(tmp_path, version, field):
-    with closing(storage.init_db(tmp_path / "retained.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "retained.db", create=True, indexed_projectors=set())) as conn:
         first = event(events.ENTITY_MENTION_RECORDED, mention())
         storage.safe_append_event(conn, *first, version)  # Deliberately unpublished.
         envelope, payload = event(events.OBSERVATION_RECORDED, {"claims": [claim()]}, 2, first)
@@ -115,14 +115,14 @@ def test_retained_pair_refuses_before_pending_publication(tmp_path, version, fie
     "2026-07-12T19:00:00-05:00", "2026-07-13T05:30:00+05:30", "2026-07-13T00:00:00.123400Z"])
 def test_accepted_timestamp_spellings_survive_ingestion_and_retry(tmp_path, timestamp):
     path = tmp_path / "spellings.db"
-    storage.init_db(path, create=True).close()
+    storage.init_db(path, create=True, indexed_projectors=set()).close()
     raw = {**RAW, "occurred_at": timestamp}
     assert immune.stage1_schema_validate(raw).accepted
     skeleton.record_observation(path, raw)
-    with closing(storage.init_db(path)) as conn:
+    with closing(storage.init_db(path, indexed_projectors=set())) as conn:
         first = storage.read_all_events(conn)
     skeleton.record_observation(path, raw)
-    with closing(storage.init_db(path)) as conn:
+    with closing(storage.init_db(path, indexed_projectors=set())) as conn:
         assert storage.read_all_events(conn) == first
     assert first[0][0].occurred_at == timestamp
     assert raw["occurred_at"] == timestamp

@@ -39,7 +39,7 @@ def rehash(envelope, data=None, **changes):
 @pytest.fixture(params=["0", "1", "2"])
 def database(tmp_path, request):
     version = request.param
-    with closing(storage.init_db(tmp_path / "nyx.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "nyx.db", create=True, indexed_projectors=set())) as conn:
         log = entries(version)
         for pair in log:
             storage.safe_append_event(conn, *pair, version)
@@ -132,7 +132,7 @@ def test_direct_replay_checks_hashes_and_chain(database, damage):
     ("occurred_at", "2026-09-08T12:00:00"), ("recorded_at", "2026-09-08T12:00:00")])
 @pytest.mark.parametrize("version", ["0", "1", "2"])
 def test_envelope_schema_refuses_at_append_and_replay(tmp_path, version, field, value):
-    with closing(storage.init_db(tmp_path / "schema.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "schema.db", create=True, indexed_projectors=set())) as conn:
         env, payload = entries(version)[0]
         env = rehash(env, **{field: value})
         before = tuple(conn.iterdump())
@@ -176,7 +176,7 @@ def test_retained_retry_and_conflicting_ids(database):
 
 def test_legacy_wrapper_reuses_recorded_pair_without_allocating_ids(tmp_path, monkeypatch):
     path = tmp_path / "legacy.db"
-    storage.init_db(path,create=True).close()
+    storage.init_db(path,create=True, indexed_projectors=set()).close()
     raw = dict(belief_id="b-a",value="64GB",verifiability="externally_checkable",
                source={"actor_id":"sensor","config":{}},source_class="direct_observation",occurred_at=T1)
     skeleton.record_observation(path, raw)
@@ -186,7 +186,7 @@ def test_legacy_wrapper_reuses_recorded_pair_without_allocating_ids(tmp_path, mo
     skeleton.record_observation(path, dict(raw))
     with pytest.raises(ValueError,match="retry differs"):
         skeleton.record_observation(path,{**raw,"source_class":"different"})
-    with closing(storage.init_db(path)) as conn:
+    with closing(storage.init_db(path, indexed_projectors=set())) as conn:
         assert len(storage.read_all_events(conn)) == 1
 
 
@@ -223,7 +223,7 @@ def test_pending_checks_applied_anchor_even_when_caught_up(database):
 
 @pytest.mark.parametrize("version", ["1", "2"])
 def test_identity_status_rejects_false_progress_identity(tmp_path, version):
-    with closing(storage.init_db(tmp_path / "progress.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "progress.db", create=True, indexed_projectors=set())) as conn:
         pair = entries(version)[0]
         storage.safe_append_event(conn, *pair, version)
         storage.materialize_pending(conn, T2, version)
@@ -251,7 +251,7 @@ def test_direct_legacy_fold_refuses_payload_tampering():
     (storage.read_entity_link,storage.read_entity_link_status,"m-a"),
 ])
 def test_identity_freshness_discloses_unpublished_absence(tmp_path,version,read,status,key):
-    with closing(storage.init_db(tmp_path / "identity.db",create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "identity.db",create=True, indexed_projectors=set())) as conn:
         log = entries(version)
         assert status(conn,key,version)["stale"] is False
         storage.safe_append_event(conn,*log[0],version)

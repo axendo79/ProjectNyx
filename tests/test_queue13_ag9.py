@@ -18,7 +18,7 @@ def test_ag9_projector2_fixed_log_bytes_roots_and_recovery(tmp_path):
     assert hashing.canonical_json(snapshot.complete()).encode("utf-8") == expected
     assert {kind: merkle.digest(root) for kind, root in snapshot.roots.items()} == golden["expected_roots"]
     assert {bid: hashing.canonical_json(snapshot.header(bid)) for bid in snapshot.beliefs()} == golden["expected_headers"]
-    with closing(storage.init_db(tmp_path / "frozen2.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "frozen2.db", create=True, indexed_projectors=set())) as conn:
         for pair in log:
             storage.safe_append_event(conn, *pair, "2")
             storage.materialize_pending(conn, at, "2")

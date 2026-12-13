@@ -105,7 +105,7 @@ def test_exact_old_retrieval_and_conflicts_without_publication(tmp_path):
     from contextlib import closing
     from nyx import ingestion
 
-    with closing(storage.init_db(tmp_path / 'synthetic.db', create=True)) as db:
+    with closing(storage.init_db(tmp_path / 'synthetic.db', create=True, indexed_projectors=set())) as db:
         old = ingestion.prepare_mention(db, mention_id='m', subject_id='s', text='text',
             source={'actor_id': 'test'}, source_class='synthetic', occurred_at='2026-07-13T11:00:00Z',
             origin_type='observed', event_id='event')

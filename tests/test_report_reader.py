@@ -16,7 +16,7 @@ from test_report_policy import REPOSITORY, policy_files
 def test_report_scope_shape_contradictions_and_input_order(tmp_path, projector_version, reverse):
     from nyx import report_importer as importer, reports
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         revisions = [OLDER, REVISION]
         if reverse: revisions.reverse()
         artifacts = [a for r in revisions for a in importer.read_artifacts(d.policy, REPOSITORY, r, [PATH])]
@@ -54,7 +54,7 @@ def test_agreement_staleness_projection_times_and_retirement(tmp_path):
     from nyx import report_importer as importer, reports
     config = policy_files(tmp_path)
     d = deployment(tmp_path, config)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         importer.prepare_import(conn, REPOSITORY, OLDER, [PATH], 'old', projector_version='2')
         old = importer.resume_import(conn, 'old', projector_version='2')
         another = 'decisions/0032-explicit-stage-two-projector-selection.md'
@@ -85,7 +85,7 @@ def test_agreement_staleness_projection_times_and_retirement(tmp_path):
 def test_inconsistent_provenance_refuses(tmp_path, monkeypatch, bad, projector_version):
     from nyx import report_importer as importer, reports
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], 'one', projector_version=projector_version)
         complete = importer.resume_import(conn, 'one', projector_version=projector_version)
         original = storage._read_record
@@ -107,7 +107,7 @@ def test_inconsistent_provenance_refuses(tmp_path, monkeypatch, bad, projector_v
 def test_reader_requires_distinct_ordered_names_and_explicit_selection(tmp_path):
     from nyx import reports
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         with pytest.raises(TypeError): reports.read_report_details(conn, ['x'])
         with pytest.raises(ValueError): reports.read_report_details(conn, ['x'], projector_version='0')
         for names in ([], 'x', ['x', 'x']):
@@ -119,7 +119,7 @@ def test_ordered_sequence_input_and_named_slot_integrity(tmp_path, monkeypatch):
     from collections import UserList
     from nyx import report_importer as importer, reports
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         artifacts = [a for r in (OLDER, REVISION) for a in importer.read_artifacts(d.policy, REPOSITORY, r, [PATH])]
         importer.prepare_artifacts(conn, artifacts, 'two', projector_version='2')
         complete = importer.resume_import(conn, 'two', projector_version='2')
@@ -139,7 +139,7 @@ def test_ordered_sequence_input_and_named_slot_integrity(tmp_path, monkeypatch):
 def test_stored_record_identity_must_match_lookup_key(tmp_path, projector_version, kind, key_field):
     from nyx import hashing, merkle, report_importer as importer, reports
     d = deployment(tmp_path)
-    with closing(d.open_writer(create=True)) as conn:
+    with closing(d.open_writer(create=True, indexed_projectors=set())) as conn:
         importer.prepare_import(conn, REPOSITORY, REVISION, [PATH], 'one', projector_version=projector_version)
         completed = importer.resume_import(conn, 'one', projector_version=projector_version)
         candidate_id = completed['claim_candidate_ids'][0]

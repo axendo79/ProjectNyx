@@ -38,7 +38,7 @@ def pause(conn, point):
 def child(path, projector_version, point, manifest):
     saved = json.loads(Path(manifest).read_text(encoding='utf-8'))
     request = writer.EventRequest(**saved['envelope']), writer.PayloadRequest(**saved['payload'])
-    with closing(storage.init_db(path, clock=lambda: saved['clock'], threshold=timedelta(seconds=120))) as conn:
+    with closing(storage.init_db(path, clock=lambda: saved['clock'], threshold=timedelta(seconds=120), indexed_projectors=set())) as conn:
         if point == 'before_append_commit':
             def trace(sql):
                 if sql.upper().startswith('INSERT INTO PAYLOADS'):
@@ -78,7 +78,7 @@ def exercise(directory, projector_version, seed, point):
     path = directory / 'nyx.db'
     requests = build(path, projector_version, seed, 6)
     step = generate(projector_version, seed, 7)[6]
-    with closing(storage.init_db(path, clock=lambda: step['recorded_at'], threshold=timedelta(seconds=120))) as conn:
+    with closing(storage.init_db(path, clock=lambda: step['recorded_at'], threshold=timedelta(seconds=120), indexed_projectors=set())) as conn:
         request = prepare(conn, step, projector_version)
         before = storage.read_all_events(conn)
         old_publication = publication(conn, projector_version)
@@ -124,7 +124,7 @@ def exercise(directory, projector_version, seed, point):
         stdout, stderr = proc.communicate(timeout=15)
         thread.join(timeout=1)
     assert not stderr, stderr
-    with closing(storage.init_db(path, clock=lambda: step['recorded_at'], threshold=timedelta(seconds=120))) as conn:
+    with closing(storage.init_db(path, clock=lambda: step['recorded_at'], threshold=timedelta(seconds=120), indexed_projectors=set())) as conn:
         committed_before_recovery = storage.read_all_events(conn)
         assert len(committed_before_recovery) == expected_count
         # Exercise supported recovery paths on every restart; neither may append.

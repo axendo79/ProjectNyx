@@ -73,7 +73,7 @@ def _record(db_path: str | Path, event_type: str, submission: Mapping[str, Any],
         # path is a later slice (§8). The skeleton's happy path never rejects.
         raise ValueError(f"immune stage 1 rejected input: {result.reason}")
 
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     try:
         payload = {
             "belief_id": submission["belief_id"],
@@ -118,7 +118,7 @@ def _record_stage_two(db_path, event_type, recorded_event, projector_version):
     if recorded_event[0].event_type != event_type:
         raise ValueError("recorded event type does not match writer operation")
     validate_timestamp(recorded_event[0].occurred_at)
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     try:
         with conn.append_lock:
             storage.materialize_pending(conn, _live_as_of(conn), projector_version)

@@ -160,7 +160,7 @@ def assert_equivalent(conn, projector_version, as_of=AS_OF):
 def build(path, projector_version, seed, count, *, check_prefixes=False):
     steps = generate(projector_version, seed, count)
     requests = []
-    with closing(storage.init_db(path, create=True, clock=lambda: BASE.isoformat(), threshold=timedelta(seconds=120))) as conn:
+    with closing(storage.init_db(path, create=True, clock=lambda: BASE.isoformat(), threshold=timedelta(seconds=120), indexed_projectors=set())) as conn:
         for i, step in enumerate(steps):
             conn.clock = lambda s=step: s['recorded_at']
             request = prepare(conn, step, projector_version)
@@ -177,7 +177,7 @@ def exercise(path, projector_version, seed, count, *, check_prefixes=False):
     report = verify_store(path, projector_version)
     assert report['ok'] and report['freshness']['state'] == 'current' and not report['pending'], report
     with closing(storage.init_db(path, clock=lambda: (BASE + timedelta(days=7)).isoformat(),
-                                 threshold=timedelta(seconds=120))) as conn:
+                                 threshold=timedelta(seconds=120), indexed_projectors=set())) as conn:
         before = storage.read_all_events(conn)
         order = list(requests)
         random.Random(seed + 1).shuffle(order)

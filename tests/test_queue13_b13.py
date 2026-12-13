@@ -15,7 +15,7 @@ def test_b13_retained_other_belief_dependency_refuses(tmp_path, monkeypatch, kin
     log.append(event("observation_recorded", {"claims": [claim("target"), claim("remote", "b-q", prop="Q")]},
                      2, log[-1]))
     log.append(event("candidate_expired", payload("candidate_expired", ["remote"], bid="b-q"), 3, log[-1]))
-    with closing(storage.init_db(tmp_path / "remote.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "remote.db", create=True, indexed_projectors=set())) as conn:
         for pair in log:
             append(conn, pair)
         snapshot = storage.read_snapshot(conn, "3")

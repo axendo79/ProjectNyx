@@ -54,7 +54,7 @@ def _populate_report(conn, projector_version):
 def test_candidate_storage_corruption_uses_report_integrity_error(
         tmp_path, projector_version, caller_transaction):
     # ADR 0031 section 8(g): corrupt provenance differs from an absent named ID.
-    with closing(storage.init_db(tmp_path / 'synthetic.db', create=True)) as conn:
+    with closing(storage.init_db(tmp_path / 'synthetic.db', create=True, indexed_projectors=set())) as conn:
         _populate_report(conn, projector_version)
         read = lambda names: reports.read_report_details(
             conn, names, projector_version=projector_version)
@@ -108,7 +108,7 @@ def test_typed_integrity_error_keeps_identity_and_cause(
         assert (identifier, version) == ('candidate', projector_version)
         raise error from cause
 
-    with closing(storage.init_db(tmp_path / 'typed.db', create=True)) as conn:
+    with closing(storage.init_db(tmp_path / 'typed.db', create=True, indexed_projectors=set())) as conn:
         _populate_report(conn, projector_version)
         log = _layer_a(conn)
         monkeypatch.setattr(storage, 'read_claim_candidate', corrupt_candidate)

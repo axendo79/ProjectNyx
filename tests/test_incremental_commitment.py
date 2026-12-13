@@ -35,7 +35,7 @@ def log():
 @pytest.fixture
 def db(tmp_path):
     path = tmp_path / "nyx.db"
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         yield path, conn
 
 
@@ -386,7 +386,7 @@ def test_stale_writer_two_connections_and_exact_retained_retry(db, log):
     for entry in log[:3]:
         submit_fixture(conn, entry, T2, "2")
     with pytest.raises(writer.WriterBusyError):
-        storage.init_db(path)
+        storage.init_db(path, indexed_projectors=set())
     stale = event(events.OBSERVATION_RECORDED, {"claims": [claim("stale")]}, 5, log[2])
     submit_fixture(conn, log[3], T2, "2")
     before = tuple(conn.iterdump())

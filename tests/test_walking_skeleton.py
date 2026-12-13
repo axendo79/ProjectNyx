@@ -42,14 +42,14 @@ OBSERVATION = {
 @pytest.fixture()
 def db_path(tmp_path):
     path = str(tmp_path / "nyx.db")
-    storage.init_db(path, create=True).close()
+    storage.init_db(path, create=True, indexed_projectors=set()).close()
     return path
 
 
 def test_single_row_with_valid_event_hash(db_path):
     """THEN events contains exactly 1 row with a valid event_hash."""
     record_observation(db_path, OBSERVATION)
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     rows = conn.execute("SELECT event_id, event_type, event_hash FROM events").fetchall()
     assert len(rows) == 1
     event_id, event_type, event_hash = rows[0]
@@ -67,7 +67,7 @@ def test_resolved_belief_fields(db_path):
     assert belief["verifiability"] == "externally_checkable"
 
     # ...and it is what actually got materialized in the table, not just returned.
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     row = conn.execute(
         "SELECT current_value, verification_state, verifiability, view_version_hash "
         "FROM resolved_beliefs WHERE belief_id = ?",
@@ -85,7 +85,7 @@ def test_full_replay_hash_matches(db_path):
     """AND replaying the full events log from empty produces an identical
     view_version_hash (fold == replay-from-genesis, the executable invariant)."""
     record_observation(db_path, OBSERVATION)
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
 
     materialized = conn.execute(
         "SELECT view_version_hash FROM resolved_beliefs WHERE belief_id = ?",
@@ -107,7 +107,7 @@ def test_idempotent_resubmit_no_second_row(db_path):
     create a second row."""
     record_observation(db_path, OBSERVATION)
     record_observation(db_path, dict(OBSERVATION))  # byte-identical resubmit
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     count = conn.execute("SELECT COUNT(*) FROM events").fetchone()[0]
     conn.close()
     assert count == 1
@@ -117,7 +117,7 @@ def test_update_on_events_is_blocked(db_path):
     """AND attempting UPDATE on events raises an error (trigger enforcement,
     Invariant 1 — append-only is a mechanism, not a convention)."""
     record_observation(db_path, OBSERVATION)
-    conn = storage.init_db(db_path)
+    conn = storage.init_db(db_path, indexed_projectors=set())
     # RAISE(ABORT, ...) in the append-only trigger surfaces as IntegrityError.
     with pytest.raises(sqlite3.IntegrityError, match="append-only"):
         conn.execute("UPDATE events SET event_type = 'tampered'")

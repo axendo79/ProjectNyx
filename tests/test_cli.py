@@ -26,7 +26,7 @@ def cli_env():
 def store(tmp_path, request):
     version = request.param
     path = tmp_path / "nyx.db"
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         log = entries(version)
         for pair in log[:2]:
             storage.safe_append_event(conn, *pair, version)
@@ -61,7 +61,7 @@ def test_commands_read_fixture_without_mutation(store, capsys, command):
     elif command == "verify":
         assert output["result"] == "PASS" and output["event_count"] == 2
     elif command == "status":
-        assert output["schema_version"] == 5 and output["event_count"] == 2
+        assert output["schema_version"] == 6 and output["event_count"] == 2
         assert output["freshness"][version]["stale"] is False
     else:
         assert output["returned_count"] == 2
@@ -222,7 +222,7 @@ def test_operator_errors_have_one_line_stderr_and_distinct_exit(store, json_outp
     path, conn, _, _ = store
     operator_path = path.with_name(f"{failure}.db")
     if failure == "schema":
-        with closing(storage.init_db(operator_path, create=True)) as incompatible:
+        with closing(storage.init_db(operator_path, create=True, indexed_projectors=set())) as incompatible:
             with incompatible:
                 incompatible.execute("UPDATE schema_meta SET version=999")
     command = [sys.executable, "-B", "-m", "nyx.cli", "status", "--db", str(operator_path)]

@@ -15,7 +15,7 @@ def version_rows(conn, version):
 
 def test_b15_rebuild_preserves_other_version_rows_and_progress(tmp_path):
     log = transition_log()
-    with closing(storage.init_db(tmp_path / "versions.db", create=True)) as conn:
+    with closing(storage.init_db(tmp_path / "versions.db", create=True, indexed_projectors=set())) as conn:
         for pair in log:
             append(conn, pair)
         complete_three = version_rows(conn, "3")

@@ -13,7 +13,7 @@ def test_b12_swapped_endings_with_consistent_commitments_fail_audit(tmp_path):
     log.append(event("observation_recorded", {"claims": [claim("A"), claim("B")]}, 2, log[-1]))
     log.append(event("candidate_replaced", payload("candidate_replaced", ["A"], "A2"), 3, log[-1]))
     log.append(event("candidate_replaced", payload("candidate_replaced", ["B"], "B2"), 4, log[-1]))
-    with closing(storage.init_db(path, create=True)) as conn:
+    with closing(storage.init_db(path, create=True, indexed_projectors=set())) as conn:
         for pair in log[:3]:
             append(conn, pair)
         prior = storage.read_snapshot(conn, "3").header("b-a")["view_version_hash"]

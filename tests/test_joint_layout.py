@@ -5,6 +5,7 @@ import sqlite3
 import pytest
 
 from nyx import storage
+from schema_fixtures import schema_five
 
 
 def definitions(db):
@@ -113,7 +114,7 @@ def test_copy_rolls_back_each_group(tmp_path, monkeypatch, target):
     from nyx import joint_schema
 
     source, copy = tmp_path / 'original', tmp_path / 'working'
-    with closing(storage.init_db(source, create=True)) as db, closing(sqlite3.connect(copy)) as dest:
+    with closing(schema_five(source)) as db, closing(sqlite3.connect(copy)) as dest:
         db.backup(dest)
     before = source.read_bytes(), copy.read_bytes()
     original = storage.init_db
@@ -141,7 +142,7 @@ def test_changed_copy_refuses_before_schema_write(tmp_path):
     from nyx import joint_schema
 
     source, copy = tmp_path / 'original', tmp_path / 'working'
-    with closing(storage.init_db(source, create=True)) as db, closing(sqlite3.connect(copy)) as dest:
+    with closing(schema_five(source)) as db, closing(sqlite3.connect(copy)) as dest:
         db.backup(dest)
         with dest:
             dest.execute("UPDATE schema_meta SET created_by='changed'")

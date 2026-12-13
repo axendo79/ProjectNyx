@@ -37,7 +37,7 @@ def append(conn, submission, boundary):
 @pytest.mark.parametrize("origin", ["user_stated", "verified_external", "derived", "personal"])
 def test_unmapped_origin_refuses_without_poisoning_replay(
         tmp_path, boundary, prior_belief, event_type, origin):
-    with closing(storage.init_db(tmp_path / "origin.db", create=True, clock=lambda: AT)) as conn:
+    with closing(storage.init_db(tmp_path / "origin.db", create=True, clock=lambda: AT, indexed_projectors=set())) as conn:
         if prior_belief:
             storage.append_submission(conn, request("observed", "observation_recorded", "e-prior"), "0")
             storage.materialize_pending(conn, AT, "0")
