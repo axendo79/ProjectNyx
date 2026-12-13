@@ -16,14 +16,17 @@ relitigated, it has an ADR in `decisions/` and this file points at it.
 
 ---
 
-## Direct candidate reads — repeated work reduced, diagnostic open
+## Direct candidate reads — missing-reference diagnostic resolved
 
-[Assignment 006](design/assignment-006/README.md) reuses one root inventory
-inside a candidate set and checks all candidate relations. Historical audit
-work and per-row relation costs remain. Independent review of both readers
-found that an absent or JSON-null global record referenced by a belief
-raises an incidental TypeError. A named miss and a broken internal reference
-need distinct handling. Exhaustive verification rejects the damaged copies.
+[Assignment 006](design/assignment-006/README.md) reduced repeated reads
+within a single set. [Assignment 008](design/assignment-008/README.md)
+routes a missing or JSON-null indexed candidate referenced by a belief
+to the existing mismatch ValueError. Genuine named misses are unchanged.
+The exhaustive verifier rejects damaged stores independently. Other
+malformed shapes can still cause lower-level errors, including a KeyError
+for an empty candidate object. Further diagnostic work must preserve
+legitimate misses and independent verification. Historical audit work
+and per-row relation costs remain.
 
 ## Local service deployment — open, experimental
 

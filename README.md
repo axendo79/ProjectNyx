@@ -145,6 +145,8 @@ Projector `"3"` reuses `"2"` ordinary-event behavior with its own lineage and
 `live_status` on every candidate. `storage.read_candidate_sets(conn, belief_id, "3")`
 returns complete `live` candidates and `retained` entries containing the candidate
 and its `ending_relation` (relation, event ID and log position).
+An internal reference to an absent or null indexed candidate raises
+the [index mismatch error](design/assignment-008/README.md) on projectors 3 and 4.
 `storage.read_claim_candidate_details(conn, candidate_id, "3")` returns the same
 named detail shape, including retained candidates. CLI belief reads include these
 sets for current and historical cutoffs. Relation rows publish atomically with

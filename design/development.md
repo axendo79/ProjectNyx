@@ -7,6 +7,8 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [008 diagnostic correction](assignment-008/README.md) on
+`codex/assignment-008` handles absent and null indexed candidates.
 The [007 display trial](assignment-007/README.md) on
 `codex/assignment-007` compares reversible compression and whole groups.
 The simple control returned the most complete answers.
@@ -40,7 +42,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P0 | Both 006 readers raise TypeError when a belief references an absent or null indexed candidate. | Test live and retained corruption under both transaction owners. Reject as an indexed mismatch while preserving genuine missing-ID behavior. |
+| P1 | Other malformed indexed shapes can produce low-level errors. Review contract and diagnostic scope for invalid objects. | Test actual damaged synthetic copies. Keep legitimate named misses, relation checks and independent audit results intact. |
 | P1 | Historical verification still dominates direct costs. Identify remaining repeated work with independent prefix and corruption parity. | Keep the independent verifier complete and separate. Preserve all damaged history diagnostics. |
 | P1 | Group packing can omit a whole disagreement. Measure visible conflicting pairs separately from partial groups and account for unknown source dependencies. | Compare external priorities and unseen alternatives across independently labelled workloads. Keep policy out of the kernel. |
 | P1 | Serialized clients share one worker. Measure head-of-line delay, capacity limits, memory and durable growth on increasing generated histories. | Bound representative scale, isolate slow work where safe and preserve writer serialization. |
