@@ -204,9 +204,13 @@ storage under proposed ADRs 0027/0028. Slice 1 supplies none of those decisions.
 
 **In review.** [Public discovery](src/nyx/discovery.py) and
 [explicit publication](src/nyx/discovery_index.py) implement literal mention
-queries and typed listings on the development branch. Independent review
-and maintainer completion markers remain outstanding. The
-[ledger](design/assignment-001.md) records validation scope and copy inventory.
+queries and typed listings on the development branch. Independent Cloud
+checks covered live and replay ordering, publication, audit and restore.
+[Review regressions](tests/test_discovery_review.py) cover access paths,
+genesis, stale publications and retained history. An index can omit rows
+without an observable error on a filtered page. Use exhaustive verification
+to check completeness. The [acceptance package](design/assignment-001.md)
+records scope and copy inventory. Maintainer acceptance remains pending.
 
 Accepted [ADR 0037](decisions/0037-o3-mention-discovery.md) records a public
 mention-discovery contract, with the shared version boundary in Accepted
@@ -640,8 +644,12 @@ Both were ratified jointly on 2026-10-22. Assignment 001 separately
 authorized implementation under the
 [25-slice plan](design/2026-10-14-adr-0036-0037-implementation-plan.md).
 [Strict admission tests](tests/test_strict_boundaries.py) cover refusal before
-publication and validation of retained text. Independent review and the
-maintainer marker remain outstanding.
+publication and validation of retained text. Independent Cloud checks
+confirmed refusal of unowned schema-6 writes, strict payloads stored as
+BLOBs and migration outputs inside managed inputs. See the
+[review regressions](tests/test_strict_review.py) and
+[acceptance package](design/assignment-001.md). Maintainer acceptance
+remains pending.
 
 ### Cross-language canonicalization and verifier independence remain unproven
 **Open / decision-blocked:** the proposed private-codec and conformance contract

@@ -412,11 +412,15 @@ For a pre-existing schema-4/5 source use
 `scripts.transition_store.transition_strict_copy` on a consistent snapshot
 with a new working path, explicit `projector_version="4"` and `reference="2"`
 or `"3"` as applicable. Supply the managed bundle and public repository mapping
-for reports. This proves pre-existing positions and leaves discovery disabled.
+for reports. Keep every output outside the source request, policy and
+bundle directories. The transition proves pre-existing positions and leaves
+discovery disabled.
 Maintain one continuing writer. Verify the desired index on an isolated trial
 copy before adoption. Only the maintainer can designate a working store.
 
-Keep the desired set outside the database. Pass `indexed_projectors={"4"}`,
+Schema 6 requires a configured writer for append, publication and rebuild.
+A plain SQLite connection cannot supply the enrollment set. Keep the desired
+set outside the database. Pass `indexed_projectors={"4"}`,
 for example, to `storage.init_db` and explicitly call
 `discovery_index.reconcile(conn, as_of=at)` before accepting work on restart.
 This operation can rebuild requested pairs and removes disabled indexes.
@@ -431,8 +435,10 @@ Pass the exact query with its continuation or use `read_details` with a live
 belief handle. Restart on a changed publication. Use `replay_discovery` for
 an explicit raw history and inclusive recording-time cutoff. Use
 `scripts.verify_store.verify_discovery` for exhaustive independent comparison.
-See the [development ledger](design/assignment-001.md) for copy inventory,
-validation evidence and outstanding review.
+A live query checks readiness and visible associations. Only exhaustive
+verification can detect arbitrary omissions. The [maintainer acceptance
+package](design/assignment-001.md) records the development commits, independent
+Cloud checks, copy inventory and pending maintainer decisions.
 
 ## Public ADR source reports
 
@@ -475,10 +481,12 @@ and `restore` commands with required `--projector-version`. Backup uses the
 owning connection's SQLite backup API and includes saved requests, frozen policy,
 retained definitions, caller-supplied software/policy revision labels and exact
 file digests. Restore validates the bundle and historical vocabulary bindings
-before creating a fresh destination; the restored policy is beside the store
-at `<store>.policy`. Restore inspects an isolated temporary copy so SQLite's
-WAL side files cannot change the captured bundle inventory. Keep the bundle with
-the corresponding software release.
+before creating a fresh destination outside the input bundle. The restored
+policy is beside the store at `<store>.policy`. Restore inspects an isolated
+temporary copy so SQLite's WAL side files cannot change the captured inventory.
+For each captured schema-6 discovery publication it checks the applied prefix,
+retained lineage, materialized records and index membership against replay.
+Keep the bundle with the corresponding software release.
 
 [tests/test_report_acceptance.py](tests/test_report_acceptance.py) exercises the
 finish line for both projectors. The frozen R092 fixture proves renamed paths
@@ -712,13 +720,13 @@ merge, split, approval, or authority handlers.
 | [0026](decisions/0026-usage-is-not-evidence.md) | Binding usage/evidence boundary; usage recording remains unimplemented. [committed.py](src/nyx/committed.py) rejects unsupported world-event types. | [test_incremental_commitment.py](tests/test_incremental_commitment.py), `test_deferred_and_usage_events_refuse_both_boundaries`; no usage subsystem acceptance suite |
 | [0029](decisions/0029-dream-emission-semantics.md) | Proposed / not implemented. Distinct DreamEmission type, inseparable recall origin, Layer A event-domain reducer inputs and no emission-to-evidence path; recording and operational contracts remain decision-blocked. | No executable Dream acceptance coverage; proposed conformance cases are in ADR 0029. |
 | [0030](decisions/0030-sole-writer-and-positional-fields.md) | [writer.py](src/nyx/writer.py) semantic requests, field-complement comparison, OS lock and typed refusal; [storage.py] `init_db`, `append_submission`; [ingestion.py] preparation and `submit`; [skeleton.py] wrappers. | [test_sole_writer.py](tests/test_sole_writer.py): injected clocks/thresholds, inclusive skew boundaries, clamping, semantic retries, field classification, crash/publication recovery, read-only independence, subprocess kill/reacquisition and refusal reporting. |
-| [0031](decisions/0031-source-report-claims.md) | [report_policy.py](src/nyx/report_policy.py) frozen deployment/admission; [storage.py] guarded producer routes; [adr_literals.py](src/nyx/adr_literals.py) exact extraction; [report_importer.py](src/nyx/report_importer.py) durable requests/completion; [reports.py](src/nyx/reports.py) named report details; [report_backup.py](src/nyx/report_backup.py) SQLite bundle/restore. Slice 1b remains deferred. | [test_report_policy.py](tests/test_report_policy.py), [test_report_admission.py](tests/test_report_admission.py), [test_adr_literals.py](tests/test_adr_literals.py), [test_report_importer.py](tests/test_report_importer.py), [test_report_reader.py](tests/test_report_reader.py), [test_report_rename.py](tests/test_report_rename.py), [test_report_backup.py](tests/test_report_backup.py), [test_report_acceptance.py](tests/test_report_acceptance.py): complete first-slice matrix and both-projector finish line. |
+| [0031](decisions/0031-source-report-claims.md) | [report_policy.py](src/nyx/report_policy.py) frozen deployment/admission; [storage.py] guarded producer routes; [adr_literals.py](src/nyx/adr_literals.py) exact extraction; [report_importer.py](src/nyx/report_importer.py) durable requests/completion; [reports.py](src/nyx/reports.py) named report details; [report_backup.py](src/nyx/report_backup.py) SQLite bundle/restore. Slice 1b remains deferred. | [test_report_policy.py](tests/test_report_policy.py), [test_report_admission.py](tests/test_report_admission.py), [test_adr_literals.py](tests/test_adr_literals.py), [test_report_importer.py](tests/test_report_importer.py), [test_report_reader.py](tests/test_report_reader.py), [reader errors](tests/test_report_reader_errors.py), [test_report_rename.py](tests/test_report_rename.py), [test_report_backup.py](tests/test_report_backup.py), [test_report_acceptance.py](tests/test_report_acceptance.py): complete first-slice matrix and both-projector finish line. |
 | [0032](decisions/0032-explicit-stage-two-projector-selection.md) | Explicit stage-two selection in [ingestion.py], [projection.py], [reducer.py], [skeleton.py], [storage.py] and the [lineage probe](scripts/probe_lineage_scaling.py); allowlisted legacy defaults remain "0". | [test_explicit_projector_selection.py](tests/test_explicit_projector_selection.py) scans src/scripts AST parameters and class fields, checks enumerated aliases and exact parser options, and checks omission before work; existing stage-two/frozen-byte suites preserve selected versions. |
 | [0033](decisions/0033-projector-0-value-and-verifiability-domain.md) | [integrity.py](src/nyx/integrity.py) `validate_legacy_submission`, called by [immune.py](src/nyx/immune.py) `stage1_schema_validate` and [storage.py] `append_submission`, `_append_legacy_locked`. | [test_legacy_admission_domain.py](tests/test_legacy_admission_domain.py): independent refusal at all three boundaries, unchanged Layer A count/tip, empty strings and all labels, directly inserted numeric history; existing frozen-byte and stage-two suites remain unchanged. |
 | [0034](decisions/0034-forward-state-transitions.md) | Projector "3" in [forward.py](src/nyx/forward.py) `Projector`, `reduce_transition`, `assert_semantically_equivalent`, `verify_lineage`; shared committed representation in [committed.py](src/nyx/committed.py)/[committed_storage.py](src/nyx/committed_storage.py); [storage.py] atomic relation publication, `read_claim_candidate_details`, `read_candidate_sets` and recovery; [cli.py](src/nyx/cli.py) current/cutoff sets; [verify_store.py](scripts/verify_store.py) independent audit; [transition_store.py](scripts/transition_store.py) section-10 steps 1-3. | [test_forward_projector.py](tests/test_forward_projector.py), [test_forward_correction.py](tests/test_forward_correction.py), [test_forward_replacement.py](tests/test_forward_replacement.py), [test_forward_expiry.py](tests/test_forward_expiry.py), [test_forward_retries.py](tests/test_forward_retries.py), [test_forward_reads.py](tests/test_forward_reads.py), [test_forward_verifier.py](tests/test_forward_verifier.py), [test_store_transition.py](tests/test_store_transition.py); [frozen readers](tests/test_frozen_reader_compatibility.py), [event types](tests/test_forward_event_types.py); projector-3 [replay](scripts/replay_campaign.py), [crash](scripts/crash_campaign.py) and [mutation](scripts/mutation_campaign.py) campaigns. |
 | [0035](decisions/0035-adr-0034-implementation-boundaries.md) | [storage.py] `require_projector_schema`, `migrate_working_copy`, `_validate_schema`, `init_db`; [schema.sql](schema.sql) version-5 relation table and amended committed constraints; [transition_dependencies.py](src/nyx/transition_dependencies.py) `check_transition_dependencies`, invoked by [forward.py](src/nyx/forward.py) for every transition. Report targets refuse at append/replay; report corrections remain deferred. | [test_forward_schema.py](tests/test_forward_schema.py), [test_committed_schema_amendment.py](tests/test_committed_schema_amendment.py), [test_database_schema_versioning.py](tests/test_database_schema_versioning.py), [test_read_surface.py](tests/test_read_surface.py), [test_transition_dependencies.py](tests/test_transition_dependencies.py); [test_forward_expiry.py](tests/test_forward_expiry.py) all-operation dependency matrix; correction/replacement/expiry suites cover report refusals. |
-| [0036](decisions/0036-strict-payload-keys.md) | [strict payload](src/nyx/strict_payload.py), [raw projection](src/nyx/raw_projection.py), [schema 6](src/nyx/joint_schema.py), [diagnostic](src/nyx/payload_audit.py), [writer](src/nyx/writer.py) | [strict boundaries](tests/test_strict_boundaries.py), [migration integrity](tests/test_migration_integrity.py), [prefix proof](tests/test_strict_transition.py), [transactions](tests/test_joint_ownership.py) |
-| [0037](decisions/0037-o3-mention-discovery.md) | [discovery](src/nyx/discovery.py), [publication](src/nyx/discovery_index.py), [layout](src/nyx/discovery.sql), [verifier](scripts/verify_store.py) | [pages](tests/test_discovery.py), [adversarial cases](tests/test_discovery_edges.py), [audit](tests/test_discovery_audit.py), [crash](tests/test_discovery_crash.py), [restore](tests/test_discovery_restore.py), [work](tests/test_discovery_work.py) |
+| [0036](decisions/0036-strict-payload-keys.md) | [strict payload](src/nyx/strict_payload.py), [raw projection](src/nyx/raw_projection.py), [schema 6](src/nyx/joint_schema.py), [diagnostic](src/nyx/payload_audit.py), [writer](src/nyx/writer.py) | [strict boundaries](tests/test_strict_boundaries.py), [migration integrity](tests/test_migration_integrity.py), [prefix proof](tests/test_strict_transition.py), [transactions](tests/test_joint_ownership.py), [review regressions](tests/test_strict_review.py) |
+| [0037](decisions/0037-o3-mention-discovery.md) | [discovery](src/nyx/discovery.py), [publication](src/nyx/discovery_index.py), [layout](src/nyx/discovery.sql), [verifier](scripts/verify_store.py) | [pages](tests/test_discovery.py), [adversarial cases](tests/test_discovery_edges.py), [audit](tests/test_discovery_audit.py), [crash](tests/test_discovery_crash.py), [restore](tests/test_discovery_restore.py), [work](tests/test_discovery_work.py), [review regressions](tests/test_discovery_review.py) |
 
 [projection.py]: src/nyx/projection.py
 [reducer.py]: src/nyx/reducer.py

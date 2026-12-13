@@ -1,4 +1,23 @@
-# Assignment 001 development ledger
+# Assignment 001 maintainer acceptance package and development ledger
+
+## Review decision
+
+Review [draft 34](https://github.com/axendo79/ProjectNyx/pull/34) against
+the main pin first. [Draft 35](https://github.com/axendo79/ProjectNyx/pull/35)
+targets that exact reader branch. It contains slices 01–25, the two separately
+authorized reader fixes and the changes from independent Cloud review.
+
+| Question | Evidence and current status |
+|---|---|
+| What was ratified? | ADRs 0036 and 0037 were accepted jointly. Each authority file still says `Implementation: None`. |
+| What was implemented? | The two draft branches contain the named reader corrections, strict projector and schema transition, discovery, replay, independent verifier and copy checks. See the commit receipts below. |
+| What was checked independently? | Four separate Cloud reviews exercised reader behavior, strict admission and migration, discovery and offline verification using public history and synthetic stores. The cases and limits are listed below. |
+| What needs a maintainer? | Reconcile the two branch tips and local history, evaluate the evidence and decide the two completion markers separately. No working store has been designated. |
+
+This package supplies review evidence only. No authority files changed and
+neither draft has been merged. There is no pending semantic decision for
+the two reader corrections. No deployment, release or private data access
+forms part of this work.
 
 ## Delivery receipts
 
@@ -42,7 +61,8 @@ reader suites passed 84 cases with the legacy rebuild skip.
 
 Reader commit `d4c0af9f6d0b6c9d0843c3d3e8832c1a4e28a23f` on
 `codex/assignment-001-reader` is published in [draft 34](https://github.com/axendo79/ProjectNyx/pull/34).
-The coordinator reported green CI. Two adjacent findings remain open below.
+The coordinator reported green CI for that reader change. The two adjacent
+findings have separate regression coverage and a follow-up commit in draft 35.
 
 ## Contract branch
 
@@ -67,8 +87,8 @@ staleness. A report verifies what the artifact stated. No client can infer
 an exhaustive search or a winner from the named response. A separate future
 private Bridge task requires source-only review and separate authorization.
 Before local acceptance reconcile the pins, branch ancestry, local divergence,
-hooks and patch hashes in isolation. Repeat offline validation and independent
-review before requesting final markers. No working store is designated here.
+hooks and patch hashes in isolation. Repeat offline validation on the reconciled tree
+before local acceptance. No working store is designated here.
 
 ## Development review and reproducibility
 
@@ -87,8 +107,7 @@ offline tests use synthetic stores and public tracked history. The temporary
 worktrees under `/workspace/scratch` share the Git common directory. The
 primary worktree is the sole development branch writer. The migration fix
 and subsequent cumulative validation images were compared by file content
-before committing. The Git
-trace records the executable launcher and tracked documentation gate.
+before committing. The Git trace records the executable launcher and tracked documentation gate.
 
 ### Findings and regression witnesses
 
@@ -138,6 +157,54 @@ trace records the executable launcher and tracked documentation gate.
   a digest-consistent bundle and a valid isolated restore with equivalent
   pages after rebuild.
 
+### Independent Cloud review and retests
+
+The final review started on a clean `codex/assignment-001-contract` at
+`897b610e4901c0fc9963e1bc42a286e9162f922c` with 2,549 passing tests
+and nine skips on record. The original reader branch was left in place.
+The implementation writer checked the cumulative source trees against the
+tested snapshots. Independent reviewers ran their own probes and used
+disposable stores. Their case counts overlap the suite and are reported separately.
+
+| Boundary | Before the correction | After the correction |
+|---|---|---|
+| [Report reader](../tests/test_report_reader_errors.py) | Eight failures across versions 1 and 2 with and without caller savepoints | 43 focused passes. All 36 combinations of physical schema 4/5/6, projector 1/2, SQLite autocommit true/false/legacy and savepoint present/absent passed independent checks. |
+| [Strict writing and transition](../tests/test_strict_review.py) | 13 failures across unowned writes, decodable non-text payloads and nested outputs | 105 focused passes. All nine unowned append, publication and rebuild attempts on versions 2–4 were refused. Both audits rejected eight published or pending strict payload corruptions. Nested outputs left the input usable. |
+| [Discovery and verification](../tests/test_discovery_review.py) | 11 failures across genesis residue, invalid access paths, pending transitions and paired restore. One healthy control passed. | 41 focused passes. The verifier checks access paths independently, including table and key order. A later unsupported transition cannot suppress equality checks for an already published prefix. |
+| [Historical restore](../tests/test_discovery_review.py) | Two missing superseded headers passed restore despite failed independent audits. A healthy control passed. | 42 focused passes across restore and related review cases. Nine independently damaged bundles on versions 2–4 were refused before any destination appeared. All input inventories and bytes survived. Three controls passed, including stale progress and a rebuild at an alternate time. |
+
+A publication advanced from position 2 to 3 during a named read. The first
+call stayed at 2. A caller-owned transaction kept that view until release.
+The next independent snapshot saw 3. Independent checks also used a valid
+multi-leaf commitment containing a null, compared typed exception identity
+and cause, and verified unchanged Layer A rows.
+
+Independent migration controls preserved both closed copies in ten malformed
+row and dependent DDL cases. Two legacy histories with duplicate members
+survived adoption, replay, retry without writing and strict audit. Independent
+verifier probes also exercised 14 scenarios covering genesis, strict content,
+stale publications and managed restore, including expected report-policy
+refusal. A digest-consistent bundle may still be logically corrupt. Restore
+checks retained branch links, superseded lineage, current records, lookup
+headers, ending relations and membership for captured discovery publications.
+The original evaluation time can differ between publications. It is excluded
+from logical lineage equality.
+
+The discovery reviewer built a tied-time log of 15 mentions and eight
+observations. Independently sorted UTF-8 keys and distinct scoped properties
+matched 249 live and 249 replay pages across versions 2–4. Cases included
+literal `%_`, embedded NUL, supplementary characters, composed and decomposed
+text, equal-text ties and pagination. The reviewer also checked savepoints,
+read-only behavior, stale append, publication advance, same-count replacement,
+rollback, recovery, version isolation and explicit disable.
+
+**Verification limit.** O7 checks metadata and returned associations. On
+a synthetic copy missing a subject, filtering for current subjects hid the
+damaged join and yielded an empty page. The unfiltered query refused and
+the O10 exhaustive audit detected the missing row. Use the audit to check
+completeness before acceptance. The Cloud checks cover these fixtures only.
+They supply no production-store evidence or assessment of private material.
+
 ### Public copy inventory and client boundary
 
 Public mention text persists in O3 BLOBs and can remain in database pages,
@@ -178,9 +245,9 @@ full rebuild, separately. Timing includes concurrent Cloud test load.
 
 | Mentions | Matches | Range keys | VM steps first / repeated | Response bytes | Publication / rebuild changes |
 |---:|---:|---:|---:|---:|---:|
-| 8 | 2 | 2 | 1664 / 1620 | 961 | 159 / 277 |
-| 32 | 2 | 2 | 1784 / 1740 | 965 | 881 / 1577 |
-| 32 | 16 | 3 | 1805 / 1761 | 1720 | 881 / 1577 |
+| 8 | 2 | 2 | 1493 / 1449 | 961 | 159 / 277 |
+| 32 | 2 | 2 | 1613 / 1569 | 965 | 881 / 1577 |
+| 32 | 16 | 3 | 1634 / 1590 | 1720 | 881 / 1577 |
 
 Filters can examine additional associations and global property distinctness
 can scale with matching rows. These small samples establish neither a latency
@@ -192,8 +259,8 @@ before drawing operational conclusions.
 Each line identifies a development commit on the stacked branches. The count
 is from its full suite. Each run had the same nine skips detailed above.
 Documentation gates reported zero failures, with 80 baseline and 102 design
-items unchecked. These are implementation receipts. Final independent
-acceptance, local reconciliation and both authority markers are outstanding.
+items unchecked. These are implementation receipts. Independent Cloud checks are recorded above. Local reconciliation,
+maintainer acceptance and both authority markers remain outstanding.
 
 | Commit | Scope | Passed |
 |---|---|---:|
@@ -217,11 +284,64 @@ acceptance, local reconciliation and both authority markers are outstanding.
 | [`16c574f0a`](https://github.com/axendo79/ProjectNyx/commit/16c574f0acfc240dbb919da6aedfa2ee880f0047) | ADR 0036 S5/V3/V7 — preserve transaction ownership, pending retries and working-copy proofs | 2513 |
 | [`f45fa838c`](https://github.com/axendo79/ProjectNyx/commit/f45fa838c9d6a34e5b7a6b80529d7714d74ee1c4) | ADR 0037 O6–O10 — validate visible joins, cursor structure and mixed restart boundaries | 2541 |
 | [`0b2fd2812`](https://github.com/axendo79/ProjectNyx/commit/0b2fd2812fed056a4906c317c84787abce57dbf9) | ADR 0036 S1–S6 — guard strict preparation, wrapper preflight and legacy store refusal | 2549 |
+| [`8ee63aaa1`](https://github.com/axendo79/ProjectNyx/commit/8ee63aaa1397f1814abc47d3b7650123c37b1d24) | ADR 0036 adoption and initial validation documentation | 2549 |
+| [`897b610e4`](https://github.com/axendo79/ProjectNyx/commit/897b610e4901c0fc9963e1bc42a286e9162f922c) | Original review snapshot with documentation and bounded query observations | 2549 |
+| [`fe57d2881`](https://github.com/axendo79/ProjectNyx/commit/fe57d2881083465f6acb1010950ece9f7b721455) | ADR 0031 follow-up — distinguish JSON null and end owned reader transactions | 2558 |
+| [`58ca26158`](https://github.com/axendo79/ProjectNyx/commit/58ca2615834cbf5f9d72cff1dc3fad53d48a2863) | ADR 0036 — enforce schema-6 ownership, strict payload text and safe output paths | 2571 |
+| [`337dafeb9`](https://github.com/axendo79/ProjectNyx/commit/337dafeb9b0009cdafb2a51c69dd4b442c1c5c2b) | ADR 0037 — check access paths, prefix coverage and paired restore | 2583 |
+| [`113b9e7b6`](https://github.com/axendo79/ProjectNyx/commit/113b9e7b6da3429f058190e5bec55341860b8f94) | ADR 0037 — validate retained links and historical lineage during restore | 2586 |
 
-For the code and test snapshot before the final documentation receipts,
-`git diff --binary cc7a0e3 0b2fd28` yielded SHA-256
-`f0f1df5781079bb92ccfdd879b8a7e822bb6701a5294ef703c4d00e273eff6c0`
-with the Git version above. Draft 35 includes the reader in its ancestry.
-Review draft 34 first. Preserve commit identities when reconciling the two
-branches. Repeat full offline validation against the reviewed tree before
-designating a working copy. Neither draft authorizes a merge or deployment.
+## Reconciliation and maintainer checkpoint
+
+The last implementation commit in draft 35 is `113b9e7b6da3429f058190e5bec55341860b8f94`.
+Its tree is `8f7ea2636286afffe26612969f8d2c8a4b3c28ad`. The final package commit updates
+only README, GAPS, this ledger and the work observations. The reviewed source
+and tests passed both `python -m pytest -q -rs` and a separate
+`PYTHONPATH="$PWD:$PWD/src" pytest -q -rs` run with 2,586 passes
+and the same nine skips each. Documentation checks and the tracked hook
+reported zero failures. The 182 unchecked items remain outside those checks.
+Collection retained every one of the original 2,558 test IDs. The 37 additions
+comprise 36 new regression cases and one automatic ADR 0032 omission check
+for the named reader helper. The final count is 2,595 including skips.
+A separate run against the committed implementation passed 145 focused
+cases covering readers, migration, ownership, retry, crash, audit and restore.
+
+For a reproducible implementation patch with Git 2.56.1 use
+
+```sh
+git diff --binary cc7a0e336fe033bf8c054fd77725126765c92236 113b9e7b6da3429f058190e5bec55341860b8f94 > assignment-001.patch
+sha256sum assignment-001.patch
+```
+
+Expected SHA-256 is
+`538b94de8955bcc5954e7ebcd1015d4dc4da6c9547642b57029e0ac7010ef5ce`.
+Applying this patch to a disposable index populated from the main pin
+reproduced the implementation tree. Check ancestry and compare the exact
+reviewed PR head against the reconciled branch before local acceptance.
+Retain separate source backups, rerun the full suite and documentation gate
+and audit any proposed working copy independently. Do not apply a patch over
+a store or combine this patch with an already applied reader commit.
+
+### Proposed one-line authority changes for maintainer review only
+
+Neither change is staged. If accepted, each belongs in its own maintainer
+authority commit. Each hash identifies that ADR's last implementation
+commit in the table. Preserve the dependency order of the full stack.
+
+[ADR 0036](../decisions/0036-strict-payload-keys.md)
+
+```diff
+-Implementation: None
++Implementation: Complete through (B) commit `58ca2615834cbf5f9d72cff1dc3fad53d48a2863`.
+```
+
+[ADR 0037](../decisions/0037-o3-mention-discovery.md)
+
+```diff
+-Implementation: None
++Implementation: Complete through (B) commit `113b9e7b6da3429f058190e5bec55341860b8f94`.
+```
+
+ADR 0031 slice 1 already has a completion record. The reader corrections
+leave slice 1b deferred. No new authority or working-store decision is
+requested for the reader.
