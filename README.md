@@ -13,6 +13,10 @@ can disappear when it exceeds the budget. Check omissions before use.
 For deep replacement histories, the [candidate read comparison](design/assignment-006/README.md)
 shows how transaction-local tree reuse affects work and preserves per-row checks.
 
+The [opt-in measurement example](design/assignment-011/README.md)
+separates retrieval time, context bytes and exact injected characters
+using disposable local mocks. It produces no model scores.
+
 The [contention comparison](design/assignment-010/README.md) measures how
 a long read can delay another agent, including status checks. Use separate
 homes and processes for trials that need isolation.
