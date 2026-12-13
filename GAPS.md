@@ -16,6 +16,15 @@ relitigated, it has an ADR in `decisions/` and this file points at it.
 
 ---
 
+## Historical audit cost — open
+
+[Assignment 012](design/assignment-012/README.md) bounds reuse of short
+key routes within a replay, separate from stored-tree checks. This
+reduces duplicate route hashing. Full maps are still reconstructed at
+each relevant prefix. Long concentrated histories retain high CPU and
+allocation costs. Some measured cases used more CPU or memory with
+routing reuse. No cross-audit cache or selective verification is enabled.
+
 ## Direct candidate reads — missing-reference diagnostic resolved
 
 [Assignment 006](design/assignment-006/README.md) reduced repeated reads
