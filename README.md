@@ -13,6 +13,10 @@ can disappear when it exceeds the budget. Check omissions before use.
 For deep replacement histories, the [candidate read comparison](design/assignment-006/README.md)
 shows how transaction-local tree reuse affects work and preserves per-row checks.
 
+The [contention comparison](design/assignment-010/README.md) measures how
+a long read can delay another agent, including status checks. Use separate
+homes and processes for trials that need isolation.
+
 The [portable installation guide](examples/local/PACKAGE.md) builds a
 fixed inventory from a reviewed commit. Inspect and verify a fresh trial
 offline with an independently held SHA-256 and the trusted checker.
