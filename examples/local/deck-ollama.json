@@ -1,0 +1,6 @@
+{
+  "provider": "ollama",
+  "model": "replace-with-installed-model-id",
+  "port": 11434,
+  "profile": "compact"
+}

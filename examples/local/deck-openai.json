@@ -1,0 +1,6 @@
+{
+  "provider": "openai",
+  "model": "replace-with-installed-model-id",
+  "port": 1235,
+  "profile": "compact"
+}
