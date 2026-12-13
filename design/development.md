@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [033 overlap display](assignment-033/README.md) on
+`codex/assignment-033` identifies events shared across selected review
+paths. It makes no inference about independent corroboration.
+
 The [032 allocation study](assignment-032/README.md) on
 `codex/assignment-032` confines temporary discovery nodes to the call.
 Direct lazy snapshots retain their previous lifetime.
@@ -138,6 +142,38 @@ Both P0 experiments from the 004 backlog now have executable checks.
 An independent receipt is still a prerequisite. Check the 005 ledger
 before requesting stronger custody, freshness or recovery guarantees.
 
+## Maintainer pause on 2026-12-13
+
+Development is paused after [033](assignment-033/README.md). Resume
+only with explicit maintainer authorization. No merge, deployment,
+store migration or authority action is part of this checkpoint.
+The [local checklist](../examples/local/ACCEPTANCE.md) and
+[offline package procedure](../examples/local/PACKAGE.md) remain
+available for later controlled trials.
+
+The following Cloud work is outside this branch. Preserve its source
+fingerprints and validation logs separately from the published results.
+A successful trial still needs a matching branch, staged review, normal
+hooks and a draft review before integration can be considered.
+
+| Order after authorization | Retained work | First check |
+| --- | --- | --- |
+| 034 | Reuse ending relations within one historical view | Check the completed full-suite log and compare source and test hashes against the 033 tip before committing. |
+| 035 | Interrupted recovery on verified copies | Confirm old readers stay pinned and fresh readers see only complete publications. |
+| 036 | Parent evidence and prompt limits | Keep refusals, item limits and frame bytes distinct. |
+| 037 | Shared mention ordering within historical batches | Check single misses, failure cleanup and mixed CPU results. |
+| 038 | Independent pending corrections in two stores | Full suite deferred. A synchronized forward writer refused another new append while behind. |
+| 039 | Read-only comparison of original requests across sessions | Full suite deferred. Check one snapshot, ordered conflicts and original request coverage. |
+| 040 | Reuse exact prepared pairs within one request comparison | Full suite deferred. Preserve every occurrence, raw differences and independent result rows. |
+
+On resumption verify the 033 branch head, main pin, clean worktrees,
+history and hook. Preserve the separate staged Assignment 001 marker.
+Use each verified predecessor as the next branch base. Inspect the
+actual test logs, rerun any incomplete or mismatched validation, and
+keep accepted decisions, implementation candidates and independent
+verification separate. Resolve the outstanding integration order and
+completion markers with the maintainer.
+
 ## Prioritized backlog
 
 | Order | Evidence and next action | Exit check |
@@ -145,7 +181,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | P1 | First recall still repeats work across distinct beliefs. Check wide historical queries for redundant traversal of all ending relations. | Compare live and replay at the same prefix. Preserve exact evidence, cutoff and error behavior. Never share derived results across views. |
 | P1 | Separate agent recoveries and interrupted single batches are covered. Check an interrupted recovery of an already pending copy. | Recover again from a verified image. Confirm append-only evidence and atomic publication. Keep original inputs unchanged. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
-| P2 | Assess common source overlap for caller-supplied paths. | Show shared event references separately from claimed independence. No automatic standing or trust changes. |
+| P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |
 | P2 | Display pages need a complete upstream answer. Characterize oversize single rows and queries outside parent item limits. | Refuse incomplete evidence, preserve attribution, report practical bounds and avoid durable paging state. |
 | P2 | Mixed batches share verification and warmed recalls made no further SQL calls. Profile session listings and trace at the output limit before adding more reuse. | Keep complete disclosures, strict byte limits, capability checks and write diagnostics. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
