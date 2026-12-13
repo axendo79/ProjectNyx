@@ -19,6 +19,7 @@ from collections import defaultdict
 from contextlib import closing
 from copy import deepcopy
 from datetime import datetime
+from functools import lru_cache
 import json
 from pathlib import Path
 import sqlite3
@@ -54,7 +55,7 @@ def digest(value):
     return hashing._sha256_hex(hashing.canonical_json(value))
 
 
-def _full_root(members):
+def _full_root(members, *, route=None):
     """Reconstruct a complete ADR 0025 map without intermediate insertion paths.
 
     Each call reads every logical member anew. Sorted routes make both sides
@@ -63,8 +64,13 @@ def _full_root(members):
     """
     if not members:
         return merkle.EMPTY
-    leaves = sorted((merkle.route(key), digest(dict(format='nyx-map/1', kind='leaf',
-                                                   key=key, value=value)))
+    def bits(key):
+        # Only the immutable key determines routing. Never memoize a leaf or its value.
+        if route is not None and type(key) is str and len(key) <= 512:
+            return route(key)
+        return merkle.route(key)
+
+    leaves = sorted((bits(key), digest(dict(format='nyx-map/1', kind='leaf', key=key, value=value)))
                     for key, value in members.items())
 
     def build(start, end):
@@ -301,7 +307,7 @@ class Trees:
         members = self.members(root, set())
         if members is not None:
             try:
-                rebuilt = _full_root(members)
+                rebuilt = _full_root(members, route=self._route)
                 self.report.data['merkle_inventory']['distinct_roots_rebuilt'] += 1
                 self.report.check('merkle', where, rebuilt == root, 'root does not recompute from its leaves')
             except (TypeError, ValueError) as error:
@@ -420,6 +426,8 @@ class Replay:
     """
     def __init__(self, version, conn):
         self.version, self.conn = version, conn
+        # One replay only. This never consults the stored-tree traversal or its routes.
+        self.route = lru_cache(maxsize=512)(merkle.route)
         self.records = {kind: {} for kind in KINDS}
         self.collections = {}
         self.history = {}
@@ -520,7 +528,7 @@ class Replay:
             if self.version == '1':
                 belief.update({k: hashing.canonical_set(list(v.values())) for k, v in self.collections[bid].items()})
             else:
-                roots = {k: _full_root(v) for k, v in self.collections[bid].items()}
+                roots = {k: _full_root(v, route=self.route) for k, v in self.collections[bid].items()}
                 belief.update(collection_roots=roots, result_root=digest({'format': 'nyx-result/1', 'collections': roots}))
             record = lineage_record(self.version, envelope, prior, belief)
             belief['view_version_hash'] = digest(record)
