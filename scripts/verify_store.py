@@ -782,7 +782,7 @@ def verify_discovery(db, *, projector_version):
     try:
         with closing(open_readonly(db)) as conn:
             verify_connection(conn, projector_version, report)
-    except (sqlite3.Error, OSError, ValueError, KeyError, TypeError) as error:
+    except (sqlite3.Error, OSError, ValueError, LookupError, TypeError, AttributeError) as error:
         report.check('coverage', 'o3_inventory', False, type(error).__name__)
     return report.result()
 
@@ -930,7 +930,7 @@ def verify_store(db, projector='0'):
     try:
         with closing(open_readonly(db)) as conn:
             verify_connection(conn, projector, report)
-    except (sqlite3.Error, OSError, ValueError, KeyError, TypeError) as error:
+    except (sqlite3.Error, OSError, ValueError, LookupError, TypeError, AttributeError) as error:
         report.data['failures'].append(dict(check='store', location=str(db), message=f'{type(error).__name__}: {error}'))
     return report.result()
 

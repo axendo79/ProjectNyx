@@ -109,6 +109,33 @@ JSON
 commands use different client lifetimes. Inspect each receipt. Preserve
 the exact original request **before sending**, even for a local pipe.
 
+### Inspect a missing write reply
+
+Use the same saved one-line frame and the enrolled agent's write key
+on the trusted host. Close stdin after the frame. This optional read-only
+check works for `submit` and `submit_many`. It audits the whole store and
+does not cancel a running request. To check the preceding example, run
+
+```bash
+"$py" -IB scripts/local_check.py --home "$root" \
+  --receipt-key "$root/keys/write-observer.key" < "$lab/request"
+```
+
+Compare the two published event hashes and positions with the original
+receipts. Exit zero requires a fresh snapshot and all entries published.
+Exit one with `attention` requires checking `tip`, `published`, `stale` and
+each entry in input order. Keep the original requests for every outcome.
+
+| Entry | Action |
+| --- | --- |
+| `published` | Compare the retained hash and position. Check for a pending tail. |
+| `pending` | Preserve the append and follow the recovery procedure below. |
+| `absent_at_tip` | Quiesce outstanding writes and check again. A later commit is possible. |
+| `unmatched` | Stop resubmission and reconcile identity and contents with the caller. |
+
+For `denied` or `unavailable`, verify access and store health separately.
+No result authorizes an automatic retry. See the [limits](../../design/assignment-014/README.md).
+
 ### Start, status and stop
 
 Run the following after both standalone processes exit. The foreground

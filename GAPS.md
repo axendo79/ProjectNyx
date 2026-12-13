@@ -66,6 +66,9 @@ backup custody.
 that a busy worker delays every other client. Two independent homes and
 processes can reduce this waiting at the cost of another resident worker.
 There is no guaranteed response time, scheduled fairness or cancellation.
+The [receipt diagnostic](design/assignment-014/README.md) checks an exact
+saved submission against one audited snapshot. No match at that tip can
+exclude a later commit. Check the whole frame even after an output limit.
 
 Bounded messages and result packing leave historical audit work dependent
 on store contents. A mixed read batch shares a verified snapshot. An

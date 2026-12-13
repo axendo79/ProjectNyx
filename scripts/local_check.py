@@ -8,8 +8,8 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'src')]
-from nyx import discovery_index
-from scripts import agent_memory as memory, local_memory as local
+from nyx import discovery_index, hashing, integrity, storage, writer
+from scripts import agent_memory as memory, local_memory as local, local_transport as wire
 
 
 def runtime():
@@ -51,6 +51,64 @@ def deployment(home):
     return dict(status=worst, profile=config['profile'], agents=stats)
 
 
+def retained(db, pair, owner, sources, applied):
+    """Compare only the retained semantics. Never assign positions or reconcile."""
+    requested = pair[0]
+    if owner['projector_version'] == '4':
+        try:
+            found = storage.retrieve_submission(db, pair, projector_version='4')
+        except integrity.IntegrityError:
+            return dict(state='unmatched')
+    else:
+        key = hashing.idempotency_key(owner['agent'], requested.occurred_at, writer.validate_request(pair))
+        found = storage.find_recorded_event(db, key)
+    if found is None:
+        return dict(state='unmatched' if requested.event_id in sources else 'absent_at_tip')
+    if writer.semantic_contents(*found) != writer.semantic_contents(*pair):
+        return dict(state='unmatched')
+    position = sources[found[0].event_id]['position']
+    return dict(state='published' if position <= applied else 'pending',
+                position=position, event_hash=found[0].event_hash)
+
+
+def receipts(home, token, raw):
+    """Inspect one saved wire frame on a single verified snapshot using the writer's capability."""
+    config = local.load(home)
+    agent, role = local.Supervisor(home, config).authorize(token)
+    if role != 'write':
+        return dict(status='denied')
+    local.validate_keys(home, config)
+    local.require(isinstance(raw, bytes) and len(raw) <= wire.INPUT)
+    envelope = memory.parse(raw.decode('utf-8'))
+    local.exact(envelope, 'agent', 'session', 'request')
+    if envelope['agent'] != agent:
+        return dict(status='denied')
+    session, request = local.name(envelope['session']), envelope['request']
+    local.require(isinstance(request, dict))
+    if request.get('op') == 'submit_many':
+        local.exact(request, 'op', 'entries')
+        entries = request['entries']
+    else:
+        entries = [request]
+    limits = local.PROFILES[config['profile']]
+    local.require(isinstance(entries, list) and 1 <= len(entries) <= limits['batch'])
+    owner = memory.identity(agent, config['agents'][agent]['projector_version'])
+    pairs = []
+    for entry in entries:
+        local.require(isinstance(entry, dict) and entry.get('op') == 'submit')
+        pairs.append(memory.prepare(owner, session, **{k: v for k, v in entry.items() if k != 'op'}))
+
+    db = local.directory(local.store(home, agent), owner)
+    with memory.checked(db, owner) as (conn, report, sources):
+        applied, _, _ = discovery_index.anchor(conn, projector_version=owner['projector_version'])
+        entries = [retained(conn, pair, owner, sources, applied) for pair in pairs]
+        stale = applied != len(sources)
+        ok = not stale and all(row['state'] == 'published' for row in entries)
+        return dict(status='ok' if ok else 'attention', entries=entries,
+                    projector_version=owner['projector_version'], tip=len(sources), published=applied,
+                    stale=stale, unchecked=len(report['unchecked']))
+
+
 def smoke():
     from scripts import local_demo
 
@@ -70,7 +128,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--home', type=Path)
     parser.add_argument('--smoke', action='store_true')
+    parser.add_argument('--receipt-key', type=Path, help='agent write key, one original frame on stdin')
     args = parser.parse_args()
+    if args.receipt_key is not None:
+        if args.home is None or args.smoke:
+            parser.error('receipt inspection requires --home and excludes --smoke')
+        try:
+            frame = sys.stdin.buffer.read(wire.INPUT + 3)
+            frame = frame.removesuffix(b'\n').removesuffix(b'\r')
+            local.require(b'\n' not in frame and b'\r' not in frame)
+            result = receipts(args.home, local.keyfile(args.receipt_key), frame)
+        except local.POSSIBLE:
+            result = dict(status='unavailable')
+        memory.emit(result)
+        return int(result['status'] != 'ok')
     info = runtime()
     ok = info['python_supported']
     result = dict(runtime=info)
