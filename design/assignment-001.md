@@ -98,8 +98,12 @@ trace records the executable launcher and tracked documentation gate.
   typed errors, missing names, invalid requests, savepoints and Layer A.
   Independent review separately reported stored JSON null versus an absent
   candidate and the named adapter retaining a transaction with
-  `autocommit=True`. Both predate draft 33 and remain open. The strict and
-  discovery tests cover their own API boundaries.
+  `autocommit=True`. Both predate draft 33. On `897b610`, four null cases
+  raised `KeyError` and four transaction cases saw position 2 instead of 3
+  or leaked a subsequent adapter snapshot. All 43 focused reader tests
+  passed after the separate ADR 0031 follow-up on draft 35. Draft 34 stays
+  pinned to its original scope. The fix probes slot presence only on a
+  decoded null and uses explicit SQL cleanup for an owned read transaction.
 - Independent review of `0934fdd` identified two migration defects. Ten new
   tests failed, including two late failures in intermediate DDL. The corrected
   migration keys schema objects by type and name, refuses dependent custom

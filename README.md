@@ -465,7 +465,10 @@ for a trial store and retain its beside-store manifests for recovery.
 preserves input order and returns `publication = {log_position, stale}` plus
 reports with each belief's `projected_as_of`, recorded provenance and literal
 source location. It reads published state without importing, replaying or
-choosing a current winner.
+choosing a current winner. An absent candidate raises `KeyError`. A stored
+JSON null at that name raises `IntegrityError`. The adapter borrows a caller
+transaction, including savepoints. Otherwise it ends its own snapshot on
+both success and failure, including with SQLite `autocommit=True`.
 
 [scripts/backup_report_store.py](scripts/backup_report_store.py) provides `backup`
 and `restore` commands with required `--projector-version`. Backup uses the

@@ -92,14 +92,15 @@ check exact causes, identity of existing integrity errors, caller savepoints,
 missing IDs, invalid requests and unchanged event and payload rows.
 The adapter still accepts only projectors "1" and "2".
 
-### Separate report reader findings under review
+### Report reader null handling and transaction ownership — resolved
 
-**Open.** Independent Cloud review reproduced two pre-existing issues across
-the reviewed pins. Stored JSON null can be indistinguishable from a missing
-candidate. With SQLite `autocommit=True`, an adapter-owned read transaction
-can survive an advancing publication. The narrow P3 correction above leaves
-these separate findings open. New strict and discovery APIs have separate
-transaction ownership tests.
+**Resolved in the follow-up to P3.** Under [ADR 0031 §8(g)](decisions/0031-source-report-claims.md#g-named-reader-adapter-inputs-and-exact-return-shape),
+a present candidate slot containing JSON null has inconsistent provenance.
+The adapter raises `IntegrityError` for this case and reserves `KeyError`
+for a missing ID. With `autocommit=True`, a new call sees advancing publication
+after an adapter-owned read. Caller transactions retain their pinned snapshot
+until the caller ends it. [Synthetic regressions](tests/test_report_reader_errors.py)
+exercise both projectors on read-only connections.
 
 ### Typed identity freshness and `is_stale` — resolved for stage two
 **RESOLVED:** `storage.read_identity_status` and its typed wrappers disclose
