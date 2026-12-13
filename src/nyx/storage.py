@@ -224,6 +224,10 @@ def init_db(db_path: str | Path, create: bool = False, *,
         raise
 
 
+class ReadOnlyConnection(sqlite3.Connection):
+    """Connection opened by open_readonly with SQLite write prevention."""
+
+
 def open_readonly(db_path: str | Path) -> sqlite3.Connection:
     """Open an existing store read-only and run the unchanged schema validator.
 
@@ -232,7 +236,7 @@ def open_readonly(db_path: str | Path) -> sqlite3.Connection:
     The caller owns the connection lifetime and any subsequent read transaction.
     """
     uri = Path(db_path).resolve().as_uri() + "?mode=ro"
-    conn = sqlite3.connect(uri, uri=True)
+    conn = sqlite3.connect(uri, uri=True, factory=ReadOnlyConnection)
     try:
         conn.execute("PRAGMA query_only=ON")
         conn.set_authorizer(_readonly_authorizer)
