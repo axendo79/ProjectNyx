@@ -15,6 +15,10 @@ For offline diagnostics and a portable per-agent copy that can be verified
 without the original home, use the [separate recovery tool](RECOVERY.md).
 Keep its receipt independently.
 
+For a standalone runtime built from a pinned commit, follow the
+[offline package procedure](PACKAGE.md). Start a separate home outside
+the extracted tree. The checkout procedure below remains available.
+
 ## Minimal installation
 
 From a trusted checkout of this branch, use CPython 3.14.2 with SQLite

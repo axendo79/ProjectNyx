@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [009 package](assignment-009/README.md) on
+`codex/assignment-009` supports reproducible offline installation,
+integrity checks and separate runtime and data trees for synthetic trials.
+
 The [008 diagnostic correction](assignment-008/README.md) on
 `codex/assignment-008` handles absent and null indexed candidates.
 The [007 display trial](assignment-007/README.md) on
@@ -46,7 +50,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | P1 | Historical verification still dominates direct costs. Identify remaining repeated work with independent prefix and corruption parity. | Keep the independent verifier complete and separate. Preserve all damaged history diagnostics. |
 | P1 | Group packing can omit a whole disagreement. Measure visible conflicting pairs separately from partial groups and account for unknown source dependencies. | Compare external priorities and unseen alternatives across independently labelled workloads. Keep policy out of the kernel. |
 | P1 | Serialized clients share one worker. Measure head-of-line delay, capacity limits, memory and durable growth on increasing generated histories. | Bound representative scale, isolate slow work where safe and preserve writer serialization. |
-| P2 | Standalone developer and inference compatibility needs reproducible distribution and capability documentation. | Test offline installation and removal on supported runners. Record hardware and live-provider gaps separately. |
+| P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
 | P2 | Other applications may consume evidence and timing data. Check public interoperability interfaces if available. | Use optional versioned examples and invented data only. No required third-party service, protected evaluations or cross-project coupling. |
 
 ## Consolidated decision register
