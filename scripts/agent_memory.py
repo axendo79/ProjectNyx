@@ -337,8 +337,10 @@ class View:
         return dict(**result, mentions=len(mentions), beliefs=len(seen), live=live, retained=retained,
                     scope=scope, order=order, complete=not (self.stale or result['truncated']))
 
-    def trace(self, *, dependencies, signals=None):
+    def trace(self, *, dependencies, signals=None, include_sources=False):
         """Caller-owned hypotheses. Edges point from a dependent to its possible support."""
+        if type(include_sources) is not bool:
+            raise ValueError('expected boolean include_sources')
         if not isinstance(dependencies, dict) or (signals is not None and not isinstance(signals, dict)):
             raise ValueError('trace expects mappings')
         signals = {} if signals is None else signals
@@ -366,9 +368,35 @@ class View:
                 if claim in evidence and claim not in paths:
                     paths[claim] = paths[node] + [claim]
                     queue.append(claim)
-        return dict(review_paths=paths, supplied_signals=signals, evidence=evidence,
-                    missing=missing, complete=not (self.stale or missing),
-                    interpretation='Possible loss of support. Falsity is undetermined.')
+        result = dict(review_paths=paths, supplied_signals=signals, evidence=evidence,
+                      missing=missing, complete=not (self.stale or missing),
+                      interpretation='Possible loss of support. Falsity is undetermined.')
+        if include_sources:
+            result['sources'] = self._trace_sources(evidence)
+        return result
+
+    def _trace_sources(self, evidence):
+        # Attribution covers the whole audited log, including unpublished
+        # and later events. Expose only direct references in this view.
+        sources = {}
+
+        def include(eid):
+            record = self.sources.get(eid)
+            if (record is None or record['event_id'] != eid
+                    or not 1 <= record['position'] <= self.position):
+                raise Unavailable('trace source outside selected prefix')
+            sources[eid] = record
+            return record['position']
+
+        for node, item in evidence.items():
+            for eid in item['candidate']['supporting_events']:
+                include(eid)
+            ending = item['ending_relation']
+            if ending is not None:
+                if (ending['target_candidate_id'] != node
+                        or include(ending['event_id']) != ending['log_position']):
+                    raise Unavailable('trace ending does not match attribution')
+        return sources
 
 
 class Service:
