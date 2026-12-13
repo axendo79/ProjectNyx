@@ -102,6 +102,14 @@ after an adapter-owned read. Caller transactions retain their pinned snapshot
 until the caller ends it. [Synthetic regressions](tests/test_report_reader_errors.py)
 exercise both projectors on read-only connections.
 
+### SQLite read snapshot ownership — resolved for reviewed helpers
+
+Assignment 002 found the same autocommit snapshot leak in store metadata,
+publication status, retained event lookup, pending-log reads, legacy belief
+status and report completion. These paths now use the existing read transaction
+helper. [Tests](tests/test_read_ownership.py) cover advancement, failure and
+caller savepoints without changing the underlying checks or return shapes.
+
 ### Typed identity freshness and `is_stale` — resolved for stage two
 **RESOLVED:** `storage.read_identity_status` and its typed wrappers disclose
 record presence, applied progress, and append freshness for versions "1"/"2".
