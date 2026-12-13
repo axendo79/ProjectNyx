@@ -313,6 +313,20 @@ supervise timeouts, leave room for WAL and recovery copies and start with
 one small read. Budget the entire model separately. The profiles are
 starting points for measurement, without device capacity guarantees.
 
+### Keep a long audit away from a latency-sensitive agent
+
+For new disposable agents that need separate workers, run the initialization
+and start commands once per distinct home with one agent per home. Retain
+the two startup receipts separately. Bind each client to its own worker's
+current port and read or write capability. Stop each process with its own
+operator key. Keep backups and trusted restore pins separate. Never run a
+second writer against the same path. This is a trial layout for new stores
+only. There is no automatic agent migration or shared history.
+
+Run `python -IB scripts/probe_local_contention.py --projector-version 3`
+from the development checkout and repeat with `4` for a disposable
+comparison against the single worker. See [costs and limits](../../design/assignment-010/README.md).
+
 The local operator must protect the home, ancestors, keys and temporary
 directory using OS permissions. The generated bearer keys are random, with
 digests in `nyx-local.json`. They are plaintext capabilities on disk. Local

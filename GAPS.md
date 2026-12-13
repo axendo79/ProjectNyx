@@ -52,6 +52,11 @@ copy. Host checks can identify unavailable and pending stores separately.
 They cannot establish safe deployment, real device capacity or protected
 backup custody.
 
+[Paired loopback trials](design/assignment-010/README.md) confirmed
+that a busy worker delays every other client. Two independent homes and
+processes can reduce this waiting at the cost of another resident worker.
+There is no guaranteed response time, scheduled fairness or cancellation.
+
 Bounded messages and result packing leave historical audit work dependent
 on store contents. A mixed read batch shares a verified snapshot. An
 ordered write batch can stop after individual commits, including an append

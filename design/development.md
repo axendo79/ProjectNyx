@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [010 contention study](assignment-010/README.md) on
+`codex/assignment-010` compares one worker to independent homes
+and records queue delay and process peaks.
+
 The [009 package](assignment-009/README.md) on
 `codex/assignment-009` supports reproducible offline installation,
 integrity checks and separate runtime and data trees for synthetic trials.
@@ -49,7 +53,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | P1 | Other malformed indexed shapes can produce low-level errors. Review contract and diagnostic scope for invalid objects. | Test actual damaged synthetic copies. Keep legitimate named misses, relation checks and independent audit results intact. |
 | P1 | Historical verification still dominates direct costs. Identify remaining repeated work with independent prefix and corruption parity. | Keep the independent verifier complete and separate. Preserve all damaged history diagnostics. |
 | P1 | Group packing can omit a whole disagreement. Measure visible conflicting pairs separately from partial groups and account for unknown source dependencies. | Compare external priorities and unseen alternatives across independently labelled workloads. Keep policy out of the kernel. |
-| P1 | Serialized clients share one worker. Measure head-of-line delay, capacity limits, memory and durable growth on increasing generated histories. | Bound representative scale, isolate slow work where safe and preserve writer serialization. |
+| P1 | A client timeout leaves write completion uncertain. Review recovery and explicit retry boundaries under pressure. | Retain exact requests and original receipts. Verify single ownership, restart, backpressure and duplicate handling. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
 | P2 | Other applications may consume evidence and timing data. Check public interoperability interfaces if available. | Use optional versioned examples and invented data only. No required third-party service, protected evaluations or cross-project coupling. |
 
