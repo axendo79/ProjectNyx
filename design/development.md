@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [017 capacity exercise](assignment-017/README.md) on
+`codex/assignment-017` covers both configured ceilings, mixed query
+equivalence, an earlier prefix and exact retry at capacity.
+
 The [016 transport correction](assignment-016/README.md) on
 `codex/assignment-016` preserves the interrupted batch index when
 receipt bodies cannot fit.
@@ -74,7 +78,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P1 | Whole-map audit costs remain high. Compare bounded admission, batch sizes and operator resource limits on larger histories. | Include peak allocations, verification coverage, failed runs and CPU losses. Avoid changing historical guarantees. |
+| P1 | Large verified batches use substantial memory. Measure retained branch maps and historical root expansion. | Preserve every retained-node check, independent full reconstruction, failure reporting and legacy results. |
 | P2 | No tested display fits all rows with 16 extra homonyms. Check source inspection after an omitted result using authorized evidence only. | Require prefix continuity, explicit incompleteness and exact per-event provenance. No inferred standing. |
 | P2 | Oversized replies still allocate the original encoded body. Measure temporary allocations and consider bounded encoding. | Preserve exact accepted bytes, fallback fields, redaction and retry behavior on both transports. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |

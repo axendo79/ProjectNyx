@@ -73,6 +73,11 @@ can follow publication or a pending append. An interrupted batch index
 can survive the limit, but does not settle the outcome. Encoding the
 original body still incurs temporary memory costs.
 
+[Profile measurements](design/assignment-017/README.md) cover 512 and
+2,048 events on spread synthetic histories. Both ceilings permit an exact
+retry. Full verification and replay still have substantial allocation and
+CPU costs. A ceiling on event count cannot establish device capacity.
+
 Bounded messages and result packing leave historical audit work dependent
 on store contents. A mixed read batch shares a verified snapshot. An
 ordered write batch can stop after individual commits, including an append

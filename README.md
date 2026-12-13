@@ -32,6 +32,10 @@ fixed inventory from a reviewed commit. Inspect and verify a fresh trial
 offline with an independently held SHA-256 and the trusted checker.
 See the [distribution evidence](design/assignment-009/README.md).
 
+At the [local profile ceilings](design/assignment-017/README.md), four
+queries shared a single audit in a batch. A small context still required
+verification of the store. Resource use depends on the history.
+
 ## Offline recovery and host checks
 
 For a missing write response, [inspect the retained frame](examples/local/README.md#inspect-a-missing-write-reply)
