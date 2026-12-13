@@ -533,6 +533,9 @@ requested maps and independently rebuilds every distinct declared root.
 The [reference scan](design/assignment-023/README.md) avoids descending
 into ordinary scalars. Full reconstruction still dominates the measured
 128-event concentrated case. No general time bound follows.
+The [encoding trial](design/assignment-028/README.md) measured
+serialization separately from hashing and found exception differences
+with encoder reuse. The common canonical serializer remains unchanged.
 
 **Non-authoritative supplied measurements:** the Dot's 2026-10-08 stress audit
 (source report STRESS_AUDIT_2026-10-08.md, Nyx baseline 73a9c00,
