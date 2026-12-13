@@ -68,7 +68,10 @@ processes can reduce this waiting at the cost of another resident worker.
 There is no guaranteed response time, scheduled fairness or cancellation.
 The [receipt diagnostic](design/assignment-014/README.md) checks an exact
 saved submission against one audited snapshot. No match at that tip can
-exclude a later commit. Check the whole frame even after an output limit.
+exclude a later commit. A [limited reply](design/assignment-016/README.md)
+can follow publication or a pending append. An interrupted batch index
+can survive the limit, but does not settle the outcome. Encoding the
+original body still incurs temporary memory costs.
 
 Bounded messages and result packing leave historical audit work dependent
 on store contents. A mixed read batch shares a verified snapshot. An
@@ -96,8 +99,9 @@ groups when requested and verifies exact rendering against fresh evidence.
 Whole groups can still bury an entire disagreement. The
 [pair visibility study](design/assignment-015/README.md) separates
 visible literal differences from designated observations. No method
-displayed every row under the largest tested number of homonyms. The simple row control
-returned complete results more often in this trial. No default ordering,
+displayed every row under the largest tested number of homonyms.
+Simple rows returned more complete results in 007. In 015 the column
+displays returned more complete results on a different workload. No default ordering,
 retention policy or evidence-independence rule follows from this result.
 
 Candidate dependencies and withdrawal or weakening signals are supplied by

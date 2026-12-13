@@ -133,6 +133,13 @@ each entry in input order. Keep the original requests for every outcome.
 | `absent_at_tip` | Quiesce outstanding writes and check again. A later commit is possible. |
 | `unmatched` | Stop resubmission and reconcile identity and contents with the caller. |
 
+A `limit` reply (HTTP 413 on loopback) can result from an oversized input,
+admission limits or an oversized **response after commit**. An
+`uncertain_index` identifies where an attempt stopped. The entry may
+already be committed. Even repeated exact retries can exceed the reply
+limit without an index. Inspect all original entries, including the prefix.
+See the [recovery cases](../../design/assignment-016/README.md).
+
 For `denied` or `unavailable`, verify access and store health separately.
 No result authorizes an automatic retry. See the [limits](../../design/assignment-014/README.md).
 
