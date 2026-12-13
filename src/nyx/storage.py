@@ -325,6 +325,7 @@ def safe_append_event(conn: sqlite3.Connection, envelope: Envelope, payload: Pay
     Idempotency is enforced by the unique index on idempotency_key. Formerly
     `safe_write_jsonl` under the superseded flat-JSONL design (spec/HANDOFF_2026-07-11.md).
     """
+    integrity.check_submission_profile(envelope, payload, projector_version=projector_version)
     _registered_projector(projector_version)
     if projector_version == "3":
         require_projector_schema(conn, projector_version)
@@ -394,6 +395,7 @@ def append_submission(conn, request, projector_version):
     New requests require derived progress at the log tip; this path never
     publishes on behalf of its caller. Committed retries need no publication.
     """
+    writer.preflight(request, projector_version=projector_version)
     _registered_projector(projector_version)
     if projector_version == "3":
         require_projector_schema(conn, projector_version)
@@ -407,6 +409,7 @@ def append_submission(conn, request, projector_version):
             raise RuntimeError("append requires its own transaction")
         with conn:
             conn.execute("BEGIN IMMEDIATE")
+            writer.preflight(request, projector_version=projector_version)
             rows = conn.execute("SELECT event_id FROM events WHERE event_id=? OR idempotency_key=?",
                                 (envelope.event_id, key)).fetchall()
             if rows:
@@ -449,6 +452,46 @@ def append_submission(conn, request, projector_version):
 
 
 def _recorded_pair(conn, event_id):
+    pair = _load_retained(conn, event_id)
+    if pair is not None:
+        integrity.decode_payload(*pair)
+    return pair
+
+
+def retrieve_submission(conn, request, *, projector_version):
+    """S5 read-only retrieval for the strict writer, before publication or eligibility."""
+    from .contract_versions import STRICT_PROJECTOR
+    if projector_version != STRICT_PROJECTOR:
+        raise ValueError("strict retrieval requires projector_version 4")
+    writer.preflight(request, projector_version=projector_version)
+    data = writer.validate_request(request)
+    envelope, _ = request
+    key = hashing.idempotency_key(json.loads(envelope.source)["actor_id"], envelope.occurred_at, data)
+    if not conn.in_transaction:
+        with conn:
+            conn.execute("BEGIN")
+            return _matching_submission(conn, request, key, projector_version=projector_version)
+    return _matching_submission(conn, request, key, projector_version=projector_version)
+
+
+def _matching_submission(conn, request, key, *, projector_version):
+    rows = conn.execute("SELECT event_id FROM events WHERE event_id=? OR idempotency_key=?",
+                        (request[0].event_id, key)).fetchall()
+    if not rows:
+        from .contract_versions import STRICT_ENVELOPE
+        if request[0].schema_version != STRICT_ENVELOPE:
+            raise integrity.IntegrityError("new admission requires schema_version 1")
+        return None
+    if len(rows) != 1:
+        raise integrity.IntegrityError("retry differs from retained semantic contents")
+    stored = _load_retained(conn, rows[0][0])
+    integrity.decode_recorded(*stored, projector_version=projector_version)
+    if writer.semantic_contents(*stored) != writer.semantic_contents(*request):
+        raise integrity.IntegrityError("retry differs from retained semantic contents")
+    return stored
+
+
+def _load_retained(conn, event_id):
     """Read one retained submission and check its actual predecessor association."""
     row = conn.execute(
         f"SELECT e.rowid, e.{',e.'.join(_EVENT_COLUMNS)}, "
@@ -460,7 +503,6 @@ def _recorded_pair(conn, event_id):
         return None
     envelope = Envelope(**dict(zip(_EVENT_COLUMNS, row[1:1+len(_EVENT_COLUMNS)])))
     payload = Payload(*row[1+len(_EVENT_COLUMNS):-1])
-    integrity.decode_payload(envelope, payload)
     if envelope.prev_event_hash != row[-1]:
         raise integrity.IntegrityError("stored event predecessor mismatch")
     return envelope, payload
@@ -497,6 +539,7 @@ def _append_stage_two(conn, envelope, payload, version):
 
 
 def _append_stage_two_locked(conn, envelope, payload, projector_version, before_insert=None):
+    integrity.check_submission_profile(envelope, payload, projector_version=projector_version)
     if _is_recorded_retry(conn, envelope, payload):
         return False
     if payload.redacted or payload.ciphertext is None or payload.canonical_entity_id is not None:

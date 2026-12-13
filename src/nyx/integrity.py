@@ -6,6 +6,7 @@ from dataclasses import asdict
 from datetime import datetime
 
 from . import SCHEMA_VERSION, events, hashing
+from .contract_versions import STRICT_ENVELOPE, STRICT_PROJECTOR, new_envelope_profile
 
 EVENT_TYPES = frozenset((
     events.CLAIM_ASSERTED, events.OBSERVATION_RECORDED, events.CORRECTION_APPENDED,
@@ -58,9 +59,13 @@ def _json(raw, name):
 
 
 def validate_envelope(envelope):
+    _validate_envelope(envelope, SCHEMA_VERSION)
+
+
+def _validate_envelope(envelope, profile):
     if not isinstance(envelope, events.Envelope):
         raise IntegrityError("expected an event envelope")
-    if envelope.schema_version != SCHEMA_VERSION:
+    if envelope.schema_version != profile:
         raise IntegrityError(f"unsupported event schema_version: {envelope.schema_version!r}")
     if envelope.event_type not in EVENT_TYPES:
         raise NotImplementedError(f"unsupported event_type: {envelope.event_type!r}")
@@ -99,6 +104,10 @@ def validate_envelope(envelope):
 
 def validate_event(envelope, data):
     validate_envelope(envelope)
+    _validate_content(envelope, data)
+
+
+def _validate_content(envelope, data):
     if not isinstance(data, dict):
         raise IntegrityError("event payload must be an object; redaction is unsupported")
     if hashing._sha256_hex(hashing.canonical_json(data)) != envelope.payload_hash:
@@ -108,7 +117,37 @@ def validate_event(envelope, data):
         raise IntegrityError("idempotency key does not match submitted contents")
 
 
-def decode_payload(envelope, payload):
+def check_submission_profile(envelope, payload, *, projector_version):
+    """S3 preflight. An old pair under 4 remains subject to S5 retrieval only."""
+    from .strict_payload import check_keys
+
+    required = new_envelope_profile(projector_version=projector_version)
+    if envelope.schema_version == STRICT_ENVELOPE:
+        if required != STRICT_ENVELOPE:
+            raise IntegrityError("schema_version 1 conflicts with selected projector semantic contents")
+        if payload is None or not isinstance(payload.ciphertext, str):
+            raise IntegrityError("missing strict payload content")
+        try:
+            check_keys(payload.ciphertext)
+        except json.JSONDecodeError as exc:
+            raise IntegrityError("invalid payload JSON") from exc
+
+
+def decode_recorded(envelope, payload, *, projector_version):
+    """Validate a raw retained pair under its own recorded profile."""
+    check_submission_profile(envelope, payload, projector_version=projector_version)
+    if envelope.schema_version == SCHEMA_VERSION:
+        return decode_payload(envelope, payload)
+    if envelope.schema_version != STRICT_ENVELOPE or projector_version != STRICT_PROJECTOR:
+        raise IntegrityError(f"unsupported event schema_version: {envelope.schema_version!r}")
+    _validate_envelope(envelope, STRICT_ENVELOPE)
+    _validate_payload_identity(envelope, payload)
+    data = _json(payload.ciphertext, "payload")
+    _validate_content(envelope, data)
+    return data
+
+
+def _validate_payload_identity(envelope, payload):
     if payload is None or payload.event_id is None:
         raise IntegrityError(f"missing payload row for {envelope.event_id!r}")
     if payload.event_id != envelope.event_id or payload.payload_hash != envelope.payload_hash:
@@ -117,6 +156,12 @@ def decode_payload(envelope, payload):
         raise NotImplementedError("redacted payload replay is not implemented")
     if payload.ciphertext is None:
         raise IntegrityError(f"missing payload content for {envelope.event_id!r}")
+
+
+def decode_payload(envelope, payload):
+    if envelope.schema_version != SCHEMA_VERSION:
+        raise IntegrityError(f"unsupported event schema_version: {envelope.schema_version!r}")
+    _validate_payload_identity(envelope, payload)
     data = _json(payload.ciphertext, "payload")
     validate_event(envelope, data)
     return data

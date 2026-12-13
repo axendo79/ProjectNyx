@@ -57,6 +57,7 @@ def submit(conn, recorded_event, as_of, projector_version):
     Before commit only positions may change. Append and derived publication are
     separate transactions; a publication failure never uncommits Layer A.
     """
+    writer.preflight(recorded_event, projector_version=projector_version)
     writer.validate_request(recorded_event)
     storage._registered_projector(projector_version)
     with conn.append_lock:
