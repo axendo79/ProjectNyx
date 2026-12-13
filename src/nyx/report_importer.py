@@ -247,8 +247,7 @@ def prepare_artifacts(conn, artifacts, run_id, *, projector_version):
 def check_completion(conn, manifest, *, projector_version):
     selected(projector_version)
     if not conn.in_transaction:
-        with conn:
-            conn.execute('BEGIN')
+        with storage._read_transaction(conn):
             return check_completion(conn, manifest, projector_version=projector_version)
     status = storage.read_projection_status(conn, projector_version)
     progress = status['derived_progress']

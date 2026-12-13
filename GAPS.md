@@ -102,6 +102,14 @@ after an adapter-owned read. Caller transactions retain their pinned snapshot
 until the caller ends it. [Synthetic regressions](tests/test_report_reader_errors.py)
 exercise both projectors on read-only connections.
 
+### SQLite read snapshot ownership — resolved for reviewed helpers
+
+Assignment 002 found the same autocommit snapshot leak in store metadata,
+publication status, retained event lookup, pending-log reads, legacy belief
+status and report completion. These paths now use the existing read transaction
+helper. [Tests](tests/test_read_ownership.py) cover advancement, failure and
+caller savepoints without changing the underlying checks or return shapes.
+
 ### Typed identity freshness and `is_stale` — resolved for stage two
 **RESOLVED:** `storage.read_identity_status` and its typed wrappers disclose
 record presence, applied progress, and append freshness for versions "1"/"2".
@@ -198,6 +206,19 @@ the writer's enforceable policy boundary, with separate tests documenting it.
 slice-1b Git-report vocabulary/ingestion/capture, listing/indexing and protected
 storage under proposed ADRs 0027/0028. Slice 1 supplies none of those decisions.
 
+### Report backup and restore input consistency — resolved for reviewed cases
+
+Under [ADR 0031](decisions/0031-source-report-claims.md), a managed
+backup must preserve requests and release material with its store. Assignment
+002 reproduced backup into its own request tree, late failure on a missing
+empty request directory, reuse of occupied SQLite companion paths, malformed
+digest handling and re-reading source files after validating a separate copy.
+[Regression cases](tests/test_report_copy_integrity.py) check early refusal
+and use of the checked image. A dangling link at either output name also
+counts as occupied before resolution. Restore still requires a trusted quiescent
+bundle and a fresh destination. Filesystem failure during output can leave
+partial files. No atomic multi-file install or private protection is claimed.
+
 <a id="listing-and-search-surface--o3-unbuilt"></a>
 
 ### Listing and search surface — O3, development review
@@ -210,7 +231,8 @@ checks covered live and replay ordering, publication, audit and restore.
 genesis, stale publications and retained history. An index can omit rows
 without an observable error on a filtered page. Use exhaustive verification
 to check completeness. The [acceptance package](design/assignment-001.md)
-records scope and copy inventory. Maintainer acceptance remains pending.
+records scope and copy inventory. The maintainer accepted candidate
+`c89a193`. The separate completion marker remains pending.
 
 Accepted [ADR 0037](decisions/0037-o3-mention-discovery.md) records a public
 mention-discovery contract, with the shared version boundary in Accepted
@@ -220,6 +242,17 @@ The [O3 worksheet](design/2026-10-14-o3-listing-search-worksheet.md) and
 design and drafting history. Both were ratified jointly on 2026-10-22;
 Assignment 001 separately authorized work in the
 [25-slice plan](design/2026-10-14-adr-0036-0037-implementation-plan.md).
+
+### Recall and context assembly — experimental client only
+
+The [memory lab](examples/README.md) demonstrates session continuity for
+invented fixtures. In [bounded tests](design/assignment-002/evaluation.md),
+literal lookup preserved distinct identities. Unrelated labels, tokenization
+and output limits affected work or which evidence reached the display.
+A truncated display cannot prove absence, agreement or expiry.
+The [criteria](design/assignment-002/criteria.md) separate recall,
+importance-based retention and burial resistance. No ranking, recording of
+usage, importance signal, garbage collection or Bridge integration is selected.
 
 ### Whole-store growth — O4, measurement available; retention deferred
 **Measured concern / deferred retention:** the
@@ -362,7 +395,17 @@ actual-height and database-index costs. Ingestion, publication boundaries,
 retention, roots and bytes are unchanged; no policy or replacement algorithm
 is inferred from these single-workload measurements.
 
-### Deep-history verification and projector-3 append scaling — measured; no fix authorized
+<a id="deep-history-verification-and-projector-3-append-scaling--measured-no-fix-authorized"></a>
+
+### Deep-history verification and projector-3 append scaling — full rebuild improved, scaling open
+
+Assignment 002 authorizes performance work within existing contracts.
+Under [ADR 0025 §2](decisions/0025-incremental-result-commitment.md#2-canonical-authenticated-map),
+the verifier reconstructs each complete map by splitting sorted routes at
+the first differing bit. Insertion and proof verification compute the key
+route once per operation. [Regression cases](tests/test_full_map_audit.py)
+compare complete roots, reports and operation counts. The two questions
+below remain open. No incremental replay cache or reverse index was added.
 
 **Non-authoritative supplied measurements:** the Dot's 2026-10-08 stress audit
 (source report STRESS_AUDIT_2026-10-08.md, Nyx baseline 73a9c00,
@@ -648,8 +691,8 @@ publication and validation of retained text. Independent Cloud checks
 confirmed refusal of unowned schema-6 writes, strict payloads stored as
 BLOBs and migration outputs inside managed inputs. See the
 [review regressions](tests/test_strict_review.py) and
-[acceptance package](design/assignment-001.md). Maintainer acceptance
-remains pending.
+[acceptance package](design/assignment-001.md). The maintainer accepted candidate
+`c89a193`. The separate completion marker remains pending.
 
 ### Cross-language canonicalization and verifier independence remain unproven
 **Open / decision-blocked:** the proposed private-codec and conformance contract

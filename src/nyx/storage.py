@@ -268,8 +268,7 @@ def read_store_metadata(conn: sqlite3.Connection) -> dict:
     when a version has no published progress yet. No replay or content audit.
     """
     if not conn.in_transaction:
-        with conn:
-            conn.execute("BEGIN")
+        with _read_transaction(conn):
             return read_store_metadata(conn)
     tables = [table for table, _ in _RECORD_TABLES.values()]
     tables += ["derived_progress", "identity_event_index", "belief_event_index",
@@ -294,8 +293,7 @@ def read_projection_status(conn: sqlite3.Connection, projector_version: str = "0
     if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
     if not conn.in_transaction:
-        with conn:
-            conn.execute("BEGIN")
+        with _read_transaction(conn):
             return read_projection_status(conn, projector_version)
     row = conn.execute(
         "SELECT d.log_position,d.event_id,e.event_id FROM derived_progress d "
@@ -589,8 +587,7 @@ def _load_retained(conn, event_id):
 def find_recorded_event(conn, idempotency_key):
     """Retrieve a verified retained pair for a legacy raw-submission retry."""
     if not conn.in_transaction:
-        with conn:
-            conn.execute("BEGIN")
+        with _read_transaction(conn):
             return find_recorded_event(conn, idempotency_key)
     row = conn.execute("SELECT event_id FROM events WHERE idempotency_key=?", (idempotency_key,)).fetchone()
     return None if row is None else _recorded_pair(conn, row[0])
@@ -1101,8 +1098,7 @@ def _publish_delta(conn: sqlite3.Connection, version: str, position: int, delta)
 
 def _pending_events(conn: sqlite3.Connection, position: int, *, limit: int = -1):
     if not conn.in_transaction:
-        with conn:
-            conn.execute("BEGIN")
+        with _read_transaction(conn):
             return _pending_events(conn, position, limit=limit)
     previous_hash, previous_recorded_at = None, None
     if position:
@@ -1310,8 +1306,7 @@ def read_belief_status(conn: sqlite3.Connection, belief_id: str,
 
 def _read_legacy_belief_status(conn, belief_id):
     if not conn.in_transaction:
-        with conn:
-            conn.execute("BEGIN")
+        with _read_transaction(conn):
             return _read_legacy_belief_status(conn, belief_id)
     belief = read_belief(conn, belief_id, "0")
     status = read_projection_status(conn, "0")
