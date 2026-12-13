@@ -154,3 +154,88 @@ def test_empty_archive_needs_no_live_store(tmp_path):
     result = cli(home, '--expected-sha256', saved['sha256'], ok=True)
     assert result['published'] == result['tip'] == 0 and not result['stale']
     assert inventory(home) == before
+
+
+def restore(home, destination, expected):
+    return recovery.restore_backup(home, 'one', 'day', destination,
+                                   max_db_bytes=8*1024*1024, expected_sha256=expected)
+
+
+def test_changed_label_after_check_refuses_different_image(lab, tmp_path):
+    home, archive, expected = lab
+    cli(home, '--expected-sha256', expected, ok=True)
+    with local.exclusive(home) as config:
+        local.offline(home, config, 'recover', 'one')
+        new_receipt = local.offline(home, config, 'backup', 'one', 'next')
+        assert new_receipt['sha256'] != expected
+        archive.rename(archive.with_name('copy-original'))
+        local.backup_path(home, 'one', 'next', create=False).rename(archive)
+    # Both real copies are internally valid, with different published prefixes.
+    result = cli(home, '--internal-only', ok=True)
+    assert not result['stale'] and result['published'] == 2
+    before = inventory(home)
+    destination = tmp_path / 'new'
+    with pytest.raises(ValueError):
+        restore(home, destination, expected)
+    assert not destination.exists()
+    assert inventory(home) == before
+
+
+def test_restore_exact_image_with_fresh_keys_and_stale_prefix(lab, tmp_path, monkeypatch):
+    home, archive, expected = lab
+    destination = tmp_path / 'new'
+    original = inventory(home)
+    old = local.load(home)
+    initialize = local.initialize
+    paths = []
+
+    def install(*args, **kwargs):
+        staged = kwargs['archive']
+        paths.append(staged)
+        assert not staged.resolve().is_relative_to(home.resolve())
+        assert inventory(staged) == inventory(archive)
+        return initialize(*args, **kwargs)
+
+    monkeypatch.setattr(local, 'initialize', install)
+    result = restore(home, destination, expected)
+    assert result['restored'] and result['expected_sha256_checked']
+    assert result['tip'] == 2 and result['published'] == 1 and result['stale']
+    assert len(paths) == 1 and not paths[0].exists()
+    config = local.load(destination)
+    assert config['operator'] != old['operator'] and config['profile'] == old['profile']
+    assert set(config['agents']) == {'one'}
+    for k in ('write', 'read'):
+        assert config['agents']['one'][k] != old['agents']['one'][k]
+    owner = memory.identity('one', old['agents']['one']['projector_version'])
+    with closing(memory.Service(local.store(destination, 'one'), owner, 'morning', writable=True)) as client:
+        retry = client.handle(memory.encode(agent_demo.submissions()['reading']))
+        assert retry['retry'] and retry['publication']['stale']
+    assert inventory(home) == original
+    after = inventory(destination)
+    with pytest.raises(ValueError):
+        restore(home, destination, expected)
+    assert inventory(destination) == after
+
+
+def test_restore_requires_external_digest_and_new_sibling(lab, tmp_path):
+    home, _, expected = lab
+    out = tmp_path / 'new'
+    for digest in ('0'*64, None, '', True):
+        with pytest.raises(ValueError):
+            restore(home, out, digest)
+        assert not out.exists()
+    with pytest.raises(ValueError):
+        restore(home, home / 'child', expected)
+    assert not (home / 'child').exists()
+    command = [sys.executable, '-IBS', recovery.__file__, 'restore-backup',
+               '--home', str(home), '--agent', 'one', '--name', 'day',
+               '--max-db-bytes', str(8*1024*1024), '--destination', str(out)]
+    refused = subprocess.run(command + ['--expected-sha256', '0'*64], capture_output=True, timeout=30)
+    assert refused.returncode == 1 and json.loads(refused.stdout) == local.failure('unavailable')
+    assert not refused.stderr and not out.exists()
+    for extra in ([], ['--internal-only']):
+        refused = subprocess.run(command + extra, capture_output=True, timeout=30)
+        assert refused.returncode == 2 and not out.exists()
+    ok = subprocess.run(command + ['--expected-sha256', expected], capture_output=True, timeout=30, check=True)
+    assert json.loads(ok.stdout)['restored'] and not ok.stderr
+    assert expected.encode() not in ok.stdout and str(out).encode() not in ok.stdout
