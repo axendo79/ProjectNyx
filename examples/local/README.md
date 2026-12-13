@@ -316,6 +316,10 @@ text are supported. Check the server's actual response format. Generated
 text remains untrusted. No reply is executed, written back or promoted to a
 verified observation. Validate citations against source events independently.
 
+For example, use [one bound read-only call](AGENT.md) to prepare a
+local answer before formatting it. The low-level formatter by itself
+trusts the supplied reply and does not authenticate a copied answer.
+
 For Codex or another development agent, use a trusted local parent with
 a read key and a narrowly allowed request shape. Return cited evidence and
 disclosures to the agent. Keep keys, process launching, store paths, write

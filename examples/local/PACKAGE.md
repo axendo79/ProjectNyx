@@ -25,7 +25,9 @@ cat "$lab/receipt.json"
 "$py" -IBS -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$lab/checker.py"
 ```
 
-The builder reads 42 explicit Git blobs, including both SQL files, nine
+Use the checker from the same pinned commit as the builder. Earlier
+inventories omit the context validation module.
+The builder reads 43 explicit Git blobs, including both SQL files, ten
 scripts, 22 kernel modules and nine synthetic JSON inputs. A generated
 empty `scripts/__init__.py` prevents installed packages called `scripts`
 from taking precedence. A manifest records the commit and file digests.
@@ -76,7 +78,7 @@ py -3.14 -IBS $checker check --archive $archive --sha256 $pin --target $target
 if ($LASTEXITCODE -ne 0) { throw 'installed tree changed' }
 ```
 
-Expect 44 entries, matching commit and archive digest, successful checks
+Expect 45 entries, matching commit and archive digest, successful checks
 before and after smoke and true results for both projectors. The smoke
 exercise launches temporary loopback services and mock providers. It uses
 only disposable state. FTS5 is needed for the separate comparison tools.
