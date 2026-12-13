@@ -1425,7 +1425,7 @@ def read_candidate_sets(conn, belief_id, projector_version):
     live, retained = [], []
     for candidate in belief["claim_candidates"]:
         details = _candidate_details(conn, snapshot, candidate["claim_candidate_id"], projector_version)
-        if details["candidate"] != candidate:
+        if details is None or details["candidate"] != candidate:
             raise ValueError("belief candidate differs from indexed candidate")
         (live if details["ending_relation"] is None else retained).append(
             candidate if details["ending_relation"] is None else details)
