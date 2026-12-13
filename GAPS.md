@@ -44,6 +44,9 @@ The [operator guide](examples/local/README.md) documents a local supervisor
 for dedicated synthetic homes. Per-agent credentials and writer ownership
 separate requests and stores. The host owner controls files, keys and the
 listener. Loopback has no server authentication or transport encryption.
+The [read-only parent](examples/local/AGENT.md) binds a fresh local
+recall to approved identity and query fields. Its log prefix does not
+authenticate a copied response or prove its completeness.
 Sessions share their agent's permissions. Hardware capacity, hostile local
 tenancy, remote transport, operational key custody and multi-store disaster
 recovery remain unverified. No operational adoption is implied.

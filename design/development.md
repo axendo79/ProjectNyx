@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [018 interface](assignment-018/README.md) on
+`codex/assignment-018` supplies a complete read-only answer to an
+authorized parent. See the [usage example](../examples/local/AGENT.md).
+
 The [017 capacity exercise](assignment-017/README.md) on
 `codex/assignment-017` covers both configured ceilings, mixed query
 equivalence, an earlier prefix and exact retry at capacity.
@@ -82,7 +86,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | P2 | No tested display fits all rows with 16 extra homonyms. Check source inspection after an omitted result using authorized evidence only. | Require prefix continuity, explicit incompleteness and exact per-event provenance. No inferred standing. |
 | P2 | Oversized replies still allocate the original encoded body. Measure temporary allocations and consider bounded encoding. | Preserve exact accepted bytes, fallback fields, redaction and retry behavior on both transports. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
-| P2 | External clients still need mappings for identity, source references and evidence rendering. | Preserve existing selectors and API roles, require explicit attribution, and refuse unsupported sources. Keep external systems optional. |
+| P2 | Parent-bound recall is available. External applications still need actor and source mappings and disclosure review. | Use explicit attribution, refuse unsupported source classes, and keep other systems optional. |
 
 ## Consolidated decision register
 

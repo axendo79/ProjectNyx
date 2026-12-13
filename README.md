@@ -36,6 +36,13 @@ At the [local profile ceilings](design/assignment-017/README.md), four
 queries shared a single audit in a batch. A small context still required
 verification of the store. Resource use depends on the history.
 
+## Read-only development agents
+
+A trusted parent can [request one complete answer](examples/local/AGENT.md)
+with an enrolled read key, explicit session and projector, an approved
+query and a total response limit. This path starts no writer, listener
+or model. See the [binding checks](design/assignment-018/README.md).
+
 ## Offline recovery and host checks
 
 For a missing write response, [inspect the retained frame](examples/local/README.md#inspect-a-missing-write-reply)
