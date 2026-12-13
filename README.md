@@ -497,7 +497,11 @@ policy is beside the store at `<store>.policy`. Restore inspects an isolated
 temporary copy so SQLite's WAL side files cannot change the captured inventory.
 For each captured schema-6 discovery publication it checks the applied prefix,
 retained lineage, materialized records and index membership against replay.
-Keep the bundle with the corresponding software release.
+Choose a backup path outside the source imports directory. Preserve even
+an empty `imports/` directory. Restore verifies the isolated copy and
+uses it for all outputs. The destination and its SQLite journal, WAL,
+shared memory, request and policy paths must all be free. Keep the bundle
+with the corresponding software release.
 
 [tests/test_report_acceptance.py](tests/test_report_acceptance.py) exercises the
 finish line for both projectors. The frozen R092 fixture proves renamed paths

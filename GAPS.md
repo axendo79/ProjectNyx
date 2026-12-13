@@ -198,6 +198,18 @@ the writer's enforceable policy boundary, with separate tests documenting it.
 slice-1b Git-report vocabulary/ingestion/capture, listing/indexing and protected
 storage under proposed ADRs 0027/0028. Slice 1 supplies none of those decisions.
 
+### Report backup and restore input consistency — resolved for reviewed cases
+
+Under [ADR 0031](decisions/0031-source-report-claims.md), a managed
+backup must preserve requests and release material with its store. Assignment
+002 reproduced backup into its own request tree, late failure on a missing
+empty request directory, reuse of occupied SQLite companion paths, malformed
+digest handling and re-reading source files after validating a separate copy.
+[Regression cases](tests/test_report_copy_integrity.py) check early refusal
+and use of the checked image. Restore still requires a trusted quiescent
+bundle and a fresh destination. Filesystem failure during output can leave
+partial files. No atomic multi-file install or private protection is claimed.
+
 <a id="listing-and-search-surface--o3-unbuilt"></a>
 
 ### Listing and search surface — O3, development review
