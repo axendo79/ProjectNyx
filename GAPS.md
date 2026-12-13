@@ -16,6 +16,23 @@ relitigated, it has an ADR in `decisions/` and this file points at it.
 
 ---
 
+## Agent evidence and client limits — open, experimental
+
+The [Assignment 003 client](examples/AGENT_MEMORY.md) exercises isolated
+synthetic stores with explicit projectors 3 and 4. Full verification precedes
+each read or batch. Context limits do not bound verification, replay, result
+enumeration or process memory. Exhaustive literal retrieval can recover a
+record that never fits the displayed context. An external preference can
+also displace another live candidate. See the [measurements](design/assignment-003/evaluation.md).
+
+Candidate dependencies and withdrawal or weakening signals are supplied by
+the caller for one request. The resulting paths flag possible support loss.
+They do not establish falsity, propagate state changes, authorize retention
+rules or provide durable importance. No model, device or private Bridge
+integration has been verified. Operational trust, identity, write policy,
+resource limits and any semantic changes remain separate
+[maintainer decisions](design/assignment-003/README.md).
+
 ## Cross-belief reducer — seam implemented; merge/split handlers pending
 
 ### The legacy `fold` signature cannot express a cross-belief event — resolved for projector "1"
