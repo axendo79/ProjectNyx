@@ -109,6 +109,11 @@ def _transition(source_path, working_path, projector_version, reference_version,
                imports_of(working_path), imports_of(backup_path))
     if source_path in outputs or imports_of(source_path) in outputs or len(set(outputs)) != 5:
         raise ValueError('source and new output paths must be distinct')
+    protected = [imports_of(source_path).resolve(), Path(str(source_path) + '.policy').resolve()]
+    if report_bundle is not None:
+        protected.append(Path(report_bundle).resolve())
+    if any(path.resolve().is_relative_to(root) for root in protected for path in outputs):
+        raise ValueError('transition outputs must be outside every managed input')
     if any(path.exists() for path in outputs):
         raise ValueError('all output paths must be new; an output already exists')
     source_digest = file_hash(source_path)

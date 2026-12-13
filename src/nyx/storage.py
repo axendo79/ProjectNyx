@@ -336,6 +336,12 @@ def _write_transaction(conn):
         raise RuntimeError("write requires its own transaction")
     conn.execute("BEGIN IMMEDIATE")
     try:
+        # Append, publication and rebuild share this boundary. A plain
+        # connection has no enrollment configuration, even for an empty set.
+        if (not isinstance(conn, writer.WriterConnection) or conn.owner_lock is None
+                or conn.owner_lock.closed or getattr(conn, 'indexed_projectors', None) is None):
+            if conn.execute("SELECT version FROM schema_meta").fetchone()[0] == 6:
+                raise RuntimeError("configured schema 6 owner required")
         yield
         conn.execute("COMMIT")
     except BaseException:

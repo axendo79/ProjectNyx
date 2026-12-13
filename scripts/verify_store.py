@@ -140,6 +140,9 @@ def read_log(conn, report):
                     if envelope['schema_version'] == '1':
                         if report.data['projector'] != '4':
                             raise ValueError('unsupported strict profile')
+                        # json.loads also accepts BLOBs. The recorded strict profile requires text.
+                        if not isinstance(payload['ciphertext'], str):
+                            raise ValueError('missing strict payload text')
                         # Preserve decoded member names before numeric conversion.
                         json.loads(payload['ciphertext'], object_pairs_hook=_unique_object,
                                    parse_int=str, parse_float=str)
