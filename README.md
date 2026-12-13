@@ -34,7 +34,8 @@ See the [distribution evidence](design/assignment-009/README.md).
 
 At the [local profile ceilings](design/assignment-017/README.md), four
 queries shared a single audit in a batch. A small context still required
-verification of the store. Resource use depends on the history.
+verification of the store. Resource use depends on the history. The [retained branch comparison](design/assignment-019/README.md)
+measures the memory cost of expanded intermediate maps.
 
 ## Read-only development agents
 

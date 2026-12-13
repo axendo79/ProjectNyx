@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [019 verifier study](assignment-019/README.md) on
+`codex/assignment-019` removes duplicate expanded branch maps while
+preserving full validation of stored nodes and historical replay.
+
 The [018 interface](assignment-018/README.md) on
 `codex/assignment-018` supplies a complete read-only answer to an
 authorized parent. See the [usage example](../examples/local/AGENT.md).
@@ -82,7 +86,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P1 | Large verified batches use substantial memory. Measure retained branch maps and historical root expansion. | Preserve every retained-node check, independent full reconstruction, failure reporting and legacy results. |
+| P1 | Deep histories still require full map visits. Profile repeated digest work on a concentrated belief versus many small ones. | Keep independent replay, all prefix checks and full corruption detection. Defer incremental replay policy. |
 | P2 | No tested display fits all rows with 16 extra homonyms. Check source inspection after an omitted result using authorized evidence only. | Require prefix continuity, explicit incompleteness and exact per-event provenance. No inferred standing. |
 | P2 | Oversized replies still allocate the original encoded body. Measure temporary allocations and consider bounded encoding. | Preserve exact accepted bytes, fallback fields, redaction and retry behavior on both transports. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
