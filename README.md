@@ -48,7 +48,8 @@ or model. See the [binding checks](design/assignment-018/README.md).
 
 For a missing write response, [inspect the retained frame](examples/local/README.md#inspect-a-missing-write-reply)
 on the trusted host before considering a retry. The [receipt checks](design/assignment-014/README.md)
-distinguish a pending append from a published event. An [oversized reply](design/assignment-016/README.md) can return HTTP 413 after a commit.
+distinguish a pending append from a published event. An [oversized reply](design/assignment-016/README.md) can return HTTP 413 after a commit. [Response measurements](design/assignment-020/README.md)
+show the memory savings on rejected replies and the added CPU cost for accepted ones.
 
 Run `python -IB scripts/local_check.py --smoke` to check the current host
 and both synthetic agent profiles with temporary local mocks. The

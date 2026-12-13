@@ -25,9 +25,49 @@ def encode(obj):
     return json.dumps(obj, separators=(',', ':'), ensure_ascii=True, allow_nan=False).encode('ascii')
 
 
+def _remaining(value, room):
+    """Count compact ASCII JSON without assembling a discarded response."""
+    if type(value) is str:
+        room -= 2  # one pair of quotes
+        if len(value) > room:
+            return -1
+        # Escaping is independent per Unicode code point. Count the same
+        # encoder's output in bounded slices, excluding each slice's quotes.
+        for start in range(0, len(value), 4096):
+            room -= len(json.encoder.encode_basestring_ascii(value[start:start + 4096])) - 2
+            if room < 0:
+                break
+        return room
+    if isinstance(value, (dict, list, tuple)):
+        room -= 2 + max(0, len(value) - 1)  # delimiters and commas
+        if isinstance(value, dict):  # includes the sessions defaultdict
+            for key, item in value.items():
+                if type(key) is not str:
+                    raise TypeError('non-text key requires the ordinary encoder')
+                room = _remaining(key, room)
+                room = _remaining(item, room - 1)  # colon
+        else:
+            for item in value:
+                room = _remaining(item, room)
+        return room
+    if value is None or value is True:
+        return room - 4
+    if value is False:
+        return room - 5
+    if type(value) is int:
+        return room - len(str(value))
+    # Preserve serialization errors even beyond the first over-budget field.
+    return room - len(encode(value))
+
+
 def response(obj):
-    body = encode(obj)
-    if len(body) > OUTPUT:
+    try:
+        over = _remaining(obj, OUTPUT) < 0
+    except (TypeError, ValueError, RecursionError):
+        # Delegate non-text keys, invalid types, cycles and depth to the encoder.
+        over = False
+    body = None if over else encode(obj)
+    if body is None or len(body) > OUTPUT:
         # A write may have committed before its receipts exceed the reply cap.
         limited = dict(**refusal('limit'), retain_requests=True)
         index, receipts = obj.get('uncertain_index'), obj.get('receipts')

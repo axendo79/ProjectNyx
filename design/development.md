@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [020 response checks](assignment-020/README.md) on
+`codex/assignment-020` limit temporary encoding work for large
+discarded replies. Ordinary replies cost extra CPU.
+
 The [019 verifier study](assignment-019/README.md) on
 `codex/assignment-019` removes duplicate expanded branch maps while
 preserving full validation of stored nodes and historical replay.
@@ -88,7 +92,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | --- | --- | --- |
 | P1 | Deep histories still require full map visits. Profile repeated digest work on a concentrated belief versus many small ones. | Keep independent replay, all prefix checks and full corruption detection. Defer incremental replay policy. |
 | P2 | No tested display fits all rows with 16 extra homonyms. Check source inspection after an omitted result using authorized evidence only. | Require prefix continuity, explicit incompleteness and exact per-event provenance. No inferred standing. |
-| P2 | Oversized replies still allocate the original encoded body. Measure temporary allocations and consider bounded encoding. | Preserve exact accepted bytes, fallback fields, redaction and retry behavior on both transports. |
+| P2 | Large results can still allocate substantial memory before encoding. Measure materialization for session listings, trace and recall. | Keep complete disclosures, strict byte limits, capability checks and write diagnostics. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
 | P2 | Parent-bound recall is available. External applications still need actor and source mappings and disclosure review. | Use explicit attribution, refuse unsupported source classes, and keep other systems optional. |
 
