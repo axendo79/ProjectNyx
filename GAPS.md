@@ -39,7 +39,9 @@ or an unrelated alias elsewhere. Independent full verification remains
 necessary. [First recall measurements](design/assignment-030/README.md)
 show fewer node reads when discovery detail reuses its own snapshot
 and decoded belief. Every candidate still requires an index check and
-relation lookup. Separate calls, wide searches and historical verification
+relation lookup. [Scoped discovery cleanup](design/assignment-032/README.md)
+releases temporary nodes on return. It reduced traced allocation peaks
+with mixed CPU costs. Separate calls, wide searches and historical verification
 can still be expensive.
 
 ## Local service deployment — open, experimental

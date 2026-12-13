@@ -254,3 +254,71 @@ def test_replay_cursor_tied_cutoff_and_suffix(ready):
     assert second['stale'] and second['items'][0]['mention_id'] == 'second'
     tied = event(events.ENTITY_MENTION_RECORDED, mention('tie','tie'), 3, log[1], recorded_at=args['as_of'])
     assert api.replay_discovery([*log[:2], tied], cursor=cursor, **args)['status'] == 'restart_required'
+
+
+def test_scoped_discovery_drops_nodes_before_cyclic_collection(ready, monkeypatch):
+    from copy import deepcopy
+    import gc
+    import weakref
+    from nyx import merkle
+
+    api, reader, _, version = ready
+    reader.autocommit = True
+    reader.execute('SAVEPOINT own')
+    # An ordinary lazy snapshot in the same caller transaction must keep
+    # working, including its cached node identity, through scoped cleanup.
+    held = storage._read_snapshot(reader, version)
+    root = held.roots['beliefs']
+    resolved = root.resolve()
+    assert deepcopy(root).resolve() is resolved
+    captured = []
+    decode = merkle.decode
+
+    def track(raw, digest, loader):
+        node = decode(raw, digest, loader)
+        captured.append((weakref.ref(node), weakref.ref(loader)))
+        return node
+
+    def released():
+        assert captured
+        assert not any(node() is not None for node, _ in captured)
+        assert not any(loader() is not None for _, loader in captured)
+        assert reader.in_transaction and reader.total_changes == 0
+        assert root.resolve() is resolved
+        captured.clear()
+
+    monkeypatch.setattr(merkle, 'decode', track)
+    active = gc.isenabled()
+    gc.disable()
+    try:
+        page = api.list_beliefs(reader, subject_id='second', projector_version=version)
+        released()
+        handle = page['items'][0]['handle']
+        detail = api.read_details(reader, projector_version=version, handle=handle)
+        released()
+        assert len(detail['live']) == 2 and detail['belief'] == held.belief(handle['belief_id'])
+        captured.clear()
+
+        # Refuse after decoding a real page, inside the caller's transaction.
+        original = api._page
+
+        def refuse(*args, **kwargs):
+            original(*args, **kwargs)
+            raise ValueError('synthetic page failure')
+
+        with monkeypatch.context() as patch:
+            patch.setattr(api, '_page', refuse)
+            with pytest.raises(ValueError, match='synthetic page failure'):
+                api.list_subjects(reader, projector_version=version)
+            released()
+        with pytest.raises(KeyError):
+            api.read_details(reader, projector_version=version, handle=dict(handle, belief_id='absent'))
+        released()
+        assert api.read_details(reader, projector_version=version, handle=handle) == detail
+        released()
+    finally:
+        if active:
+            gc.enable()
+        reader.execute('ROLLBACK TO own')
+        reader.execute('RELEASE own')
+    assert not reader.in_transaction

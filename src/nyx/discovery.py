@@ -1,6 +1,6 @@
 """ADR 0037 O2–O9. Literal public discovery on one explicit publication."""
 import base64
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, ExitStack
 import json
 import re
 import sqlite3
@@ -264,13 +264,13 @@ def _live(conn, operation, *, projector_version, cursor, **fields):
     try:
         query = _descriptor(operation, projector_version=projector_version, source='live', as_of=None, **fields)
         token = _decode(cursor)
-        with _transaction(conn):
+        with _transaction(conn), ExitStack() as scope:
             prefix = _position(index.anchor(conn, projector_version=projector_version))
             tip = conn.execute('SELECT rowid,event_id,event_hash FROM events ORDER BY rowid DESC LIMIT 1').fetchone()
             first = conn.execute('SELECT event_id,event_hash FROM events ORDER BY rowid LIMIT 1').fetchone()
             genesis = dict(zip(('event_id', 'event_hash'), first or (None, None)))
             try:
-                snapshot = storage._read_snapshot(conn, projector_version)
+                snapshot = storage._read_snapshot(conn, projector_version, scope=scope)
             except ValueError as exc:
                 raise index.Unavailable('invalid_projection') from exc
             return _page(conn, query, token, snapshot, prefix, _position(tip or (0, None, None)), genesis)
@@ -314,7 +314,7 @@ def read_details(conn, *, projector_version, handle):
     if (not isinstance(handle, dict) or handle.get('projector_version') != projector_version
             or handle.get('source') != 'live' or not isinstance(handle.get('belief_id'), str)):
         raise ValueError('invalid discovery handle')
-    with _transaction(conn):
+    with _transaction(conn), ExitStack() as scope:
         try:
             prefix = _position(index.anchor(conn, projector_version=projector_version))
         except index.Unavailable as error:
@@ -322,7 +322,7 @@ def read_details(conn, *, projector_version, handle):
         if prefix != handle.get('prefix'):
             return {'status': 'restart_required', 'prefix': prefix}
         bid = handle['belief_id']
-        snapshot = storage._read_snapshot(conn, projector_version)
+        snapshot = storage._read_snapshot(conn, projector_version, scope=scope)
         belief = snapshot.belief(bid)
         if belief is None:
             raise KeyError(bid)

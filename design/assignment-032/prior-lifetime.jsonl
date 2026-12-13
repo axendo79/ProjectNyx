@@ -1,0 +1,7 @@
+{"auto": true, "trial": 0, "before_collection": 5414188, "peak": 7816202, "after_collection": 3578, "collected": 21833, "digest": "f36f8309a5881bc050f965227cd5b9749d42cf0bfc6b24fbe3683301a39690ef"}
+{"auto": true, "trial": 1, "before_collection": 5419937, "peak": 7821943, "after_collection": 9299, "collected": 21833, "digest": "f36f8309a5881bc050f965227cd5b9749d42cf0bfc6b24fbe3683301a39690ef"}
+{"auto": true, "trial": 2, "before_collection": 5414096, "peak": 7816150, "after_collection": 3458, "collected": 21833, "digest": "f36f8309a5881bc050f965227cd5b9749d42cf0bfc6b24fbe3683301a39690ef"}
+{"auto": false, "trial": 0, "before_collection": 5419488, "peak": 7826712, "after_collection": 8850, "collected": 21833, "digest": "f36f8309a5881bc050f965227cd5b9749d42cf0bfc6b24fbe3683301a39690ef"}
+{"auto": false, "trial": 1, "before_collection": 5432079, "peak": 7834061, "after_collection": 21441, "collected": 21833, "digest": "f36f8309a5881bc050f965227cd5b9749d42cf0bfc6b24fbe3683301a39690ef"}
+{"auto": false, "trial": 2, "before_collection": 5433305, "peak": 7835271, "after_collection": 22667, "collected": 21833, "digest": "f36f8309a5881bc050f965227cd5b9749d42cf0bfc6b24fbe3683301a39690ef"}
+{"created": 210, "live": 210, "remaining": 0}
