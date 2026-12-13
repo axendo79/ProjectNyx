@@ -28,6 +28,15 @@ def receipt(owner, profile, size, checksum):
 def stage(source, owner, profile, size, pin, work):
     """Bind a private copy before any SQLite open. Never reopen the source DB as SQLite."""
     local.require(isinstance(pin, str) and local.TOKEN.fullmatch(pin))
+    folder, actual = _copy_archive(source, owner, size, work)
+    expected = receipt(owner, profile, size, actual)
+    local.require(hmac.compare_digest(pin, expected['pin']))
+    return folder
+
+
+def _copy_archive(source, owner, size, work):
+    # Internal agreement does not establish origin. Callers check external
+    # evidence separately, before opening any database on the private copy.
     local.require(type(size) is int and size > 0)
     path = local.directory(source, owner, archive=True)
     local.require(path.stat().st_size == size)
@@ -44,11 +53,9 @@ def stage(source, owner, profile, size, pin, work):
         local.require(not src.read(1))
     actual = memory.checksum(target)
     local.require((source / 'sha256').read_bytes() == actual.encode())
-    expected = receipt(owner, profile, size, actual)
-    local.require(hmac.compare_digest(pin, expected['pin']))
     (folder / memory.META).write_bytes(memory.encode(owner).encode())
     (folder / 'sha256').write_bytes(actual.encode())
-    return folder
+    return folder, actual
 
 
 def proof(folder, owner, work):
@@ -107,6 +114,27 @@ def inspect(archive, *, agent, projector_version, profile, db_bytes, pin, destin
     return dict(status='ok', restored=destination is not None, **summary)
 
 
+def check_backup(home, agent, name, *, max_db_bytes, expected_sha256=None, internal_only=False):
+    """Inspect one stopped home's named copy. No destination, key issuance or reconciliation."""
+    local.require(type(max_db_bytes) is int and max_db_bytes > 0)
+    local.require(type(internal_only) is bool and internal_only == (expected_sha256 is None))
+    if not internal_only:
+        local.require(isinstance(expected_sha256, str) and local.TOKEN.fullmatch(expected_sha256))
+    with local.exclusive(home) as config:
+        owner = memory.identity(local.name(agent), config['agents'][agent]['projector_version'])
+        source = local.backup_path(home, agent, name, create=False)
+        size = local.directory(source, owner, archive=True).stat().st_size
+        local.require(0 < size <= max_db_bytes)
+        with TemporaryDirectory(prefix='nyx-check-') as tmp:
+            work = Path(tmp)
+            folder, actual = _copy_archive(source, owner, size, work)
+            if not internal_only:
+                local.require(hmac.compare_digest(expected_sha256, actual))
+            summary = proof(folder, owner, work)
+    return dict(status='ok', expected_sha256_checked=not internal_only, db_bytes=size,
+                tip=summary['tip'], published=summary['published'], stale=summary['stale'])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='action', required=True)
@@ -123,9 +151,20 @@ def main():
             sub.add_argument('--pin', required=True)
         if command == 'restore':
             sub.add_argument('--destination', required=True, type=Path)
+    check = commands.add_parser('check-backup', allow_abbrev=False)
+    check.add_argument('--home', required=True, type=Path)
+    check.add_argument('--agent', required=True)
+    check.add_argument('--name', required=True)
+    check.add_argument('--max-db-bytes', type=int, required=True)
+    mode = check.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--expected-sha256')
+    mode.add_argument('--internal-only', action='store_true')
     args = vars(parser.parse_args())
     try:
-        if args.pop('action') == 'export':
+        action = args.pop('action')
+        if action == 'check-backup':
+            answer = check_backup(**args)
+        elif action == 'export':
             answer = export(args['home'], args['agent'], args['archive'])
         else:
             answer = inspect(**args)
