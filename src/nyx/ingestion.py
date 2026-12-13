@@ -61,6 +61,11 @@ def submit(conn, recorded_event, as_of, projector_version):
     writer.validate_request(recorded_event)
     storage._registered_projector(projector_version)
     with conn.append_lock:
+        if projector_version == "4":
+            storage.require_projector_schema(conn, projector_version)
+            retained = storage.retrieve_submission(conn, recorded_event, projector_version=projector_version)
+            if retained is not None:
+                return retained
         storage.materialize_pending(conn, as_of, projector_version)
         committed = storage.append_submission(conn, recorded_event, projector_version)
         storage.materialize_pending(conn, as_of, projector_version)

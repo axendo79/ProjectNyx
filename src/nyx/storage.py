@@ -25,6 +25,7 @@ from pathlib import Path
 
 from . import hashing, projection, committed, committed_storage, forward, integrity, writer
 from .events import Envelope, Payload
+from . import raw_projection
 from .projection import _instant
 from .reducer import EventDelta, RECORD_KINDS, SUPPORTED_EVENTS
 
@@ -286,7 +287,7 @@ def read_projection_status(conn: sqlite3.Connection, projector_version: str = "0
     and lineage are not substitutes for an applied position (ADR 0014).
     """
     _registered_projector(projector_version)
-    if projector_version == "3":
+    if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
     if not conn.in_transaction:
         with conn:
@@ -335,9 +336,13 @@ def _require_reconciled(conn):
     if ready != desired:
         raise RuntimeError('discovery configuration differs from ready publications')
     if desired:
-        from .discovery_index import anchor
+        from . import discovery_index
         for selected in desired:
-            anchor(conn, projector_version=selected)
+            try:
+                discovery_index.anchor(conn, projector_version=selected)
+            except discovery_index.Unavailable as error:
+                if str(error) != 'unsupported_log_profile':
+                    raise
 
 
 def safe_append_event(conn: sqlite3.Connection, envelope: Envelope, payload: Payload,
@@ -352,9 +357,9 @@ def safe_append_event(conn: sqlite3.Connection, envelope: Envelope, payload: Pay
     """
     integrity.check_submission_profile(envelope, payload, projector_version=projector_version)
     _registered_projector(projector_version)
-    if projector_version == "3":
+    if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
-    if projector_version in ("1", "2", "3"):
+    if projector_version in ("1", "2", "3", "4"):
         return _append_stage_two(conn, envelope, payload, projector_version)
     if conn.in_transaction:
         raise RuntimeError("append requires its own transaction")
@@ -423,7 +428,7 @@ def append_submission(conn, request, projector_version):
     """
     writer.preflight(request, projector_version=projector_version)
     _registered_projector(projector_version)
-    if projector_version == "3":
+    if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
     data = writer.validate_request(request)
     if not isinstance(conn, writer.WriterConnection) or conn.owner_lock is None:
@@ -436,6 +441,10 @@ def append_submission(conn, request, projector_version):
         with conn:
             conn.execute("BEGIN IMMEDIATE")
             writer.preflight(request, projector_version=projector_version)
+            if projector_version == "4":
+                retained = _matching_submission(conn, request, key, projector_version=projector_version)
+                if retained is not None:
+                    return retained
             rows = conn.execute("SELECT event_id FROM events WHERE event_id=? OR idempotency_key=?",
                                 (envelope.event_id, key)).fetchall()
             if rows:
@@ -455,7 +464,9 @@ def append_submission(conn, request, projector_version):
             if tip is not None and _instant(tip[2], "recorded_at") - instant > conn.threshold:
                 raise writer.ClockSkewError("tip_ahead_of_clock", tip, stamp, conn.threshold)
             recorded_at = tip[2] if tip is not None and _instant(tip[2], "recorded_at") > instant else stamp
-            pair = writer.assign(request, recorded_at, None if tip is None else tip[1])
+            previous = None if tip is None else tip[1]
+            pair = (writer.assign_strict(request, recorded_at, previous, projector_version=projector_version)
+                    if projector_version == "4" else writer.assign(request, recorded_at, previous))
 
             def validate_assignment():
                 observed, second = writer.sample(conn.clock)
@@ -567,16 +578,29 @@ def _append_stage_two(conn, envelope, payload, version):
 
 def _append_stage_two_locked(conn, envelope, payload, projector_version, before_insert=None):
     integrity.check_submission_profile(envelope, payload, projector_version=projector_version)
-    if _is_recorded_retry(conn, envelope, payload):
+    if projector_version == "4":
+        stored = _load_retained(conn, envelope.event_id)
+        if stored is not None:
+            integrity.decode_recorded(*stored, projector_version=projector_version)
+            if stored != (envelope, payload):
+                raise integrity.IntegrityError("retry differs from retained recorded IDs or submitted contents")
+            return False
+        if envelope.schema_version != "1":
+            raise integrity.IntegrityError("new admission requires schema_version 1")
+        if conn.execute("SELECT 1 FROM events WHERE idempotency_key=?", (envelope.idempotency_key,)).fetchone():
+            raise integrity.IntegrityError("retry differs from retained recorded IDs or submitted contents")
+    elif _is_recorded_retry(conn, envelope, payload):
         return False
     if payload.redacted or payload.ciphertext is None or payload.canonical_entity_id is not None:
         raise NotImplementedError("stage two does not implement redaction or canonical key binding")
     _require_reconciled(conn)
-    data = integrity.decode_payload(envelope, payload)
+    data = integrity.decode_recorded(envelope, payload, projector_version=projector_version)
+    if projector_version == "4" and "report_vocabulary" in json.loads(envelope.source).get("config", {}):
+        raise integrity.IntegrityError("strict admission excludes report production")
     from .report_policy import guard
     guard(conn, envelope, data, projector_version=projector_version)
     if envelope.event_type not in SUPPORTED_EVENTS and not (
-            projector_version == "3" and envelope.event_type in forward.TRANSITIONS):
+            projector_version in ("3", "4") and envelope.event_type in forward.TRANSITIONS):
         raise NotImplementedError(f"stage two refuses {envelope.event_type!r}")
     tip = conn.execute(
         "SELECT rowid,event_id,event_hash,recorded_at FROM events ORDER BY rowid DESC LIMIT 1"
@@ -588,7 +612,13 @@ def _append_stage_two_locked(conn, envelope, payload, projector_version, before_
         raise ProjectionBehindError("derived prefix is behind append position; publish pending events first")
     if envelope.prev_event_hash != (None if tip is None else tip[2]):
         raise integrity.IntegrityError("event was built against a different append position")
-    delta = projection.PROJECTORS[projector_version].reduce(snapshot, envelope, data, envelope.recorded_at)
+    if projector_version == "4":
+        if tip and not conn.execute("SELECT 1 FROM events WHERE schema_version='1' LIMIT 1").fetchone():
+            raw_projection.prove_adoption(read_raw_events(conn, projector_version="4"),
+                                          as_of=envelope.recorded_at, projector_version="4")
+        delta = raw_projection._delta(snapshot, envelope, data, envelope.recorded_at)
+    else:
+        delta = projection.PROJECTORS[projector_version].reduce(snapshot, envelope, data, envelope.recorded_at)
     if before_insert is not None:
         before_insert()
     conn.execute(
@@ -606,6 +636,9 @@ def _append_stage_two_locked(conn, envelope, payload, projector_version, before_
             "SELECT 1 FROM identity_event_index WHERE projector_version='3' LIMIT 1").fetchone():
         versions += ("3",)
         _initialize_forward_freshness(conn)
+    if projector_version == "4" or conn.execute(
+            "SELECT 1 FROM identity_event_index WHERE projector_version='4' LIMIT 1").fetchone():
+        versions += ("4",)
     for compatible_projector_version in versions:
         for subject_id in subjects:
             conn.execute(
@@ -618,6 +651,51 @@ def _append_stage_two_locked(conn, envelope, payload, projector_version, before_
                 "ON CONFLICT(projector_version,belief_id) DO NOTHING",
                 (compatible_projector_version, belief_id, belief["subject_id"]))
     return True
+
+
+def read_raw_events(conn, *, projector_version):
+    """Return a verified raw history, retaining the exact payload strings."""
+    if projector_version != "4":
+        raise ValueError("raw storage replay requires projector_version 4")
+    require_projector_schema(conn, projector_version)
+    rows = conn.execute(
+        f"SELECT e.rowid,e.{',e.'.join(_EVENT_COLUMNS)},p.payload_hash,p.event_id,p.canonical_entity_id,"
+        "p.ciphertext,p.redacted FROM events e LEFT JOIN payloads p ON p.event_id=e.event_id ORDER BY e.rowid")
+    pairs = []
+    for position, row in enumerate(rows, 1):
+        if position != row[0]:
+            raise integrity.IntegrityError("non-contiguous event positions")
+        pairs.append((Envelope(*row[1:1+len(_EVENT_COLUMNS)]), Payload(*row[1+len(_EVENT_COLUMNS):])))
+    raw_projection._checked(pairs, projector_version)
+    return pairs
+
+
+def _strict_next(conn, position):
+    """Check the raw published anchor and next pair before one incremental reduction."""
+    previous_hash = previous_at = None
+    if position:
+        row = conn.execute('SELECT event_id FROM events WHERE rowid=?', (position,)).fetchone()
+        if row is None:
+            raise integrity.IntegrityError('missing strict publication anchor')
+        anchor = _load_retained(conn, row[0])
+        integrity.decode_recorded(*anchor, projector_version='4')
+        previous_hash = anchor[0].event_hash
+        previous_at = _instant(anchor[0].recorded_at, 'recorded_at')
+    row = conn.execute('SELECT rowid, event_id FROM events WHERE rowid>? ORDER BY rowid LIMIT 1',
+                       (position,)).fetchone()
+    if row is None:
+        return []
+    if row[0] != position + 1:
+        raise integrity.IntegrityError('non-contiguous event positions')
+    pair = _load_retained(conn, row[1])
+    data = integrity.decode_recorded(*pair, projector_version='4')
+    checked = integrity._verified_chain([(pair[0], data)], previous_hash, previous_at)
+    return [(row[0], env, body) for env, body in checked]
+
+
+def _strict_log(conn):
+    raw = read_raw_events(conn, projector_version="4")
+    return [(i, env, data) for i, (env, data) in enumerate(raw_projection._checked(raw, "4"), 1)]
 
 
 def read_all_events(conn: sqlite3.Connection) -> list[tuple[Envelope, dict]]:
@@ -645,8 +723,11 @@ def evaluate_whole_view(
     if not isinstance(as_of, str):
         raise ValueError("whole-view evaluation requires an explicit as_of timestamp")
     _instant(as_of, "as_of")
-    if projector_version == "3":
+    if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
+    if projector_version == "4":
+        return raw_projection.project_snapshot(read_raw_events(conn, projector_version=projector_version),
+                                               as_of=as_of, projector_version=projector_version).beliefs()
     return projection.project(read_all_events(conn), as_of, projector_version)
 
 
@@ -658,9 +739,9 @@ def read_belief(conn: sqlite3.Connection, belief_id: str,
     belief has been materialized yet. Version 0 retains its original return shape.
     """
     _registered_projector(projector_version)
-    if projector_version == "3":
+    if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
-    if projector_version in ("1", "2", "3"):
+    if projector_version in ("1", "2", "3", "4"):
         # Row and freshness come from one consistent SQLite read snapshot. Stale
         # metadata is operational disclosure, not part of the projected content.
         status = read_belief_status(conn, belief_id, projector_version)
@@ -722,6 +803,8 @@ class ProjectionBehindError(RuntimeError):
 
 
 def _registered_projector(version: str):
+    if version == "4":
+        return raw_projection
     if not isinstance(version, str) or version not in projection.PROJECTORS:
         raise ValueError(f"Unsupported projector_version: {version!r}")
     return projection.PROJECTORS[version]
@@ -729,7 +812,7 @@ def _registered_projector(version: str):
 
 def _snapshot_projector(version: str):
     projector = _registered_projector(version)
-    if not isinstance(projector, projection.ReducerProjector):
+    if projector is not raw_projection and not isinstance(projector, projection.ReducerProjector):
         raise ValueError(f"Projector {version!r} does not use the snapshot boundary")
     return projector
 
@@ -748,7 +831,7 @@ def _read_snapshot(conn: sqlite3.Connection, version: str) -> projection.Snapsho
     """Caller owns one transaction across these reads and publication/acceptance."""
     if not conn.in_transaction:
         raise RuntimeError("snapshot reads require a transaction")
-    if version in ("2", "3"):
+    if version in ("2", "3", "4"):
         require_projector_schema(conn, version)
         return committed_storage.read_snapshot(conn) if version == "2" else committed_storage.read_snapshot_for(conn, version)
     progress = conn.execute(
@@ -778,22 +861,22 @@ def _read_snapshot(conn: sqlite3.Connection, version: str) -> projection.Snapsho
 def read_snapshot(conn, projector_version):
     """Read all derived records and progress in one consistent transaction."""
     _snapshot_projector(projector_version)
-    if projector_version == "3":
+    if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
     if conn.in_transaction:
         snapshot = _read_snapshot(conn, projector_version)
-        return snapshot.detached() if projector_version in ("2", "3") else snapshot
+        return snapshot.detached() if projector_version in ("2", "3", "4") else snapshot
     with conn:
         conn.execute("BEGIN")
         snapshot = _read_snapshot(conn, projector_version)
-        return snapshot.detached() if projector_version in ("2", "3") else snapshot
+        return snapshot.detached() if projector_version in ("2", "3", "4") else snapshot
 
 
 def _read_record(conn, kind, identifier, projector_version):
     _snapshot_projector(projector_version)
-    if projector_version == "3":
+    if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
-    if projector_version in ("2", "3"):
+    if projector_version in ("2", "3", "4"):
         if conn.in_transaction:
             return _read_snapshot(conn, projector_version).record(kind, identifier)
         with conn:
@@ -822,7 +905,7 @@ def read_identity_status(conn, kind, identifier, projector_version):
     Existing records and entity IDs use the append-side subject index.
     """
     _snapshot_projector(projector_version)
-    if projector_version == "3":
+    if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
     if kind not in ("entities", "mentions", "entity_links"):
         raise ValueError("identity status requires an entity, mention, or entity link")
@@ -913,7 +996,7 @@ def read_belief_scalar(conn, belief_id, projector_version):
 def lookup_current_belief_id(conn, subject_id, property_id, projector_version):
     """Writer lookup uses the recorded pair, with exact string equality."""
     _snapshot_projector(projector_version)
-    if projector_version == "3":
+    if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
     row = conn.execute(
         "SELECT belief_id FROM projected_beliefs WHERE projector_version=? "
@@ -931,12 +1014,12 @@ def _publish_delta(conn: sqlite3.Connection, version: str, position: int, delta)
     """
     if not conn.in_transaction:
         raise RuntimeError("delta publication requires a transaction")
-    if version in ("2", "3"):
+    if version in ("2", "3", "4"):
         if version == "2":
             committed_storage.publish(conn, delta)
         else:
             committed_storage.publish_for(conn, delta, version)
-    for key, belief in ({} if version in ("2", "3") else delta.beliefs).items():
+    for key, belief in ({} if version in ("2", "3", "4") else delta.beliefs).items():
         if version == "0":
             _upsert_legacy_belief(conn, belief)
         else:
@@ -945,7 +1028,7 @@ def _publish_delta(conn: sqlite3.Connection, version: str, position: int, delta)
                 "ON CONFLICT(projector_version, belief_id) DO UPDATE SET content=excluded.content",
                 (version, key, hashing.canonical_json(belief)),
             )
-    if version not in ("0", "2", "3"):
+    if version not in ("0", "2", "3", "4"):
         for kind in RECORD_KINDS:
             if kind == "beliefs":
                 continue
@@ -970,7 +1053,7 @@ def _publish_delta(conn: sqlite3.Connection, version: str, position: int, delta)
         "log_position=excluded.log_position, event_id=excluded.event_id",
         (version, position, delta.event_id),
     )
-    if version == "3":
+    if version in ("3", "4"):
         for relation in getattr(delta, "relations", {}).values():
             if relation["log_position"] != position:
                 raise ValueError("relation publication position mismatch")
@@ -1038,7 +1121,7 @@ def materialize_pending(conn: sqlite3.Connection, as_of: str,
     rebuild_projection(), never a possibly partial snapshot.
     """
     projector = _registered_projector(projector_version)
-    if projector_version == "3":
+    if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
     cutoff = _instant(as_of, "as_of")
     if conn.in_transaction:
@@ -1050,16 +1133,21 @@ def materialize_pending(conn: sqlite3.Connection, as_of: str,
             _require_reconciled(conn)
             if projector_version == "3":
                 _initialize_forward_freshness(conn)
+            if projector_version == "4":
+                _initialize_strict_freshness(conn)
             if projector_version == "0":
                 log_position = _legacy_publication_position(conn)
             else:
                 snapshot = _read_snapshot(conn, projector_version)
                 log_position = snapshot.log_position
-            pending = _pending_events(conn, log_position, limit=1)
+            pending = (_strict_next(conn, log_position) if projector_version == "4"
+                       else _pending_events(conn, log_position, limit=1))
             if not pending or _instant(pending[0][1].recorded_at, "recorded_at") > cutoff:
                 return applied
             position, envelope, payload = pending[0]
-            if isinstance(projector, projection.ReducerProjector):
+            if projector_version == "4":
+                delta = raw_projection._delta(snapshot, envelope, payload, as_of)
+            elif isinstance(projector, projection.ReducerProjector):
                 delta = projector.reduce(snapshot, envelope, payload, as_of)
             else:
                 # Keep the registered legacy fold and its serialization intact.
@@ -1095,7 +1183,7 @@ def rebuild_projection(conn: sqlite3.Connection, as_of: str,
 
 def _rebuild_locked(conn, as_of, projector_version):
     projector = _snapshot_projector(projector_version)
-    if projector_version == "3":
+    if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
     cutoff = _instant(as_of, "as_of")
     enrolled = projector_version in (getattr(conn, 'indexed_projectors', None) or ())
@@ -1105,22 +1193,26 @@ def _rebuild_locked(conn, as_of, projector_version):
         discovery_index._genesis(conn, projector_version)
     if projector_version == "3":
         _initialize_forward_freshness(conn)
-    log = _pending_events(conn, 0)
+    if projector_version == "4":
+        _initialize_strict_freshness(conn)
+    log = _strict_log(conn) if projector_version == "4" else _pending_events(conn, 0)
     for table, _ in _RECORD_TABLES.values():
         conn.execute(f"DELETE FROM {table} WHERE projector_version = ?", (projector_version,))
-    if projector_version in ("2", "3"):
+    if projector_version in ("2", "3", "4"):
         conn.execute("DELETE FROM committed_roots WHERE projector_version=?", (projector_version,))
         conn.execute("DELETE FROM committed_nodes WHERE projector_version=?", (projector_version,))
-    if projector_version == "3":
+    if projector_version in ("3", "4"):
         conn.execute("DELETE FROM candidate_relations WHERE projector_version=?", (projector_version,))
     conn.execute("DELETE FROM derived_progress WHERE projector_version = ?", (projector_version,))
     snapshot = (committed.Snapshot() if projector_version == "2"
+                else raw_projection.Snapshot() if projector_version == "4"
                 else forward.Snapshot() if projector_version == "3"
                 else projection.Snapshot({}, projector_version=projector_version))
     for next_position, envelope, payload in log:
         if _instant(envelope.recorded_at, "recorded_at") > cutoff:
             break
-        delta = projector.reduce(snapshot, envelope, payload, as_of)
+        delta = (raw_projection._delta(snapshot, envelope, payload, as_of) if projector_version == "4"
+                 else projector.reduce(snapshot, envelope, payload, as_of))
         snapshot = snapshot.apply(delta, next_position)
         _publish_delta(conn, projector_version, next_position, delta)
     if enrolled:
@@ -1146,9 +1238,9 @@ def read_belief_status(conn: sqlite3.Connection, belief_id: str,
     if projector_version == "0":
         return _read_legacy_belief_status(conn, belief_id)
     _snapshot_projector(projector_version)
-    if projector_version == "3":
+    if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
-    if projector_version in ("2", "3") and not conn.in_transaction:
+    if projector_version in ("2", "3", "4") and not conn.in_transaction:
         with conn:
             conn.execute("BEGIN")
             return read_belief_status(conn, belief_id, projector_version)
@@ -1177,7 +1269,7 @@ def read_belief_status(conn: sqlite3.Connection, belief_id: str,
     stale = projection.is_stale(position, latest_position, record_present=content is not None,
                                 progress_valid=position is None or event_id == applied_id)
     belief = None if content is None else json.loads(content)
-    if projector_version in ("2", "3") and belief is not None:
+    if projector_version in ("2", "3", "4") and belief is not None:
         snapshot = _read_snapshot(conn, projector_version)
         if snapshot.header(belief_id) != belief:
             raise ValueError("belief lookup header differs from committed record")
@@ -1217,11 +1309,22 @@ def _read_legacy_belief_status(conn, belief_id):
 def require_projector_schema(conn, projector_version):
     """ADR 0035: selecting 3 never migrates a legacy store."""
     _validate_schema(conn)
-    if projector_version == "3":
+    if projector_version == "4" and conn.execute("SELECT version FROM schema_meta").fetchone() != (6,):
+        raise SchemaCompatibilityError("unsupported_projector_schema", "projector 4 requires schema 6")
+    if projector_version in ("3", "4"):
         if conn.execute("SELECT version FROM schema_meta").fetchone() not in ((5,), (6,)):
             raise SchemaCompatibilityError("unsupported_projector_schema", "projector 3 requires schema 5")
         if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='candidate_relations'").fetchone() is None:
             raise SchemaCompatibilityError("missing_relations", "schema 5 requires candidate_relations")
+
+
+def _initialize_strict_freshness(conn):
+    if conn.execute("SELECT 1 FROM identity_event_index WHERE projector_version='4' LIMIT 1").fetchone():
+        return
+    conn.execute("INSERT INTO identity_event_index SELECT '4',subject_id,latest_event_id "
+                 "FROM identity_event_index WHERE projector_version='2'")
+    conn.execute("INSERT INTO belief_event_index SELECT '4',belief_id,subject_id "
+                 "FROM belief_event_index WHERE projector_version='2'")
 
 
 def _initialize_forward_freshness(conn):
@@ -1242,7 +1345,7 @@ def _initialize_forward_freshness(conn):
 
 def read_claim_candidate_details(conn, candidate_id, projector_version):
     """Indexed named read, including the validated relation ending live status."""
-    if projector_version != "3":
+    if projector_version not in ("3", "4"):
         raise ValueError("ending relations require explicit projector 3")
     require_projector_schema(conn, projector_version)
     if not conn.in_transaction:
@@ -1278,7 +1381,7 @@ def read_claim_candidate_details(conn, candidate_id, projector_version):
 
 def read_candidate_sets(conn, belief_id, projector_version):
     """Complete materialized live and retained sets at the published cutoff."""
-    if projector_version != "3":
+    if projector_version not in ("3", "4"):
         raise ValueError("live/retained sets require explicit projector 3")
     require_projector_schema(conn, projector_version)
     if not conn.in_transaction:

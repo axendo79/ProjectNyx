@@ -12,9 +12,12 @@ def read_snapshot(conn):
 
 
 def read_snapshot_for(conn, projector_version):
-    if projector_version not in ("2", "3"):
+    if projector_version not in ("2", "3", "4"):
         raise ValueError("unsupported committed projector")
     snapshot_type = forward.Snapshot if projector_version == "3" else committed.Snapshot
+    if projector_version == "4":
+        from .raw_projection import Snapshot
+        snapshot_type = Snapshot
     if not conn.in_transaction:
         raise RuntimeError("snapshot reads require a transaction")
     progress = conn.execute(
@@ -76,7 +79,7 @@ def publish(conn, delta):
 
 
 def publish_for(conn, delta, projector_version):
-    if projector_version not in ("2", "3"):
+    if projector_version not in ("2", "3", "4"):
         raise ValueError("unsupported committed projector")
     if not conn.in_transaction:
         raise RuntimeError("delta publication requires a transaction")
