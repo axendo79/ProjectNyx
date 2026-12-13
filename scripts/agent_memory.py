@@ -194,9 +194,11 @@ def pack(rows, *, max_bytes, max_items):
         raise ValueError('nonnegative integer limits required')
     lines, used = [], 0
     for row in rows:
+        if len(lines) == max_items or used == max_bytes:
+            break
         line = encode(row) + '\n'
         size = len(line.encode('utf-8'))
-        if used + size > max_bytes or len(lines) == max_items:
+        if used + size > max_bytes:
             break
         used += size
         lines.append(line)

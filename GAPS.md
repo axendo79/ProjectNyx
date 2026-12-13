@@ -119,7 +119,9 @@ displayed every row under the largest tested number of homonyms.
 A [multi-page review](design/assignment-021/README.md) can recover
 all rows across a restart when the parent can still obtain the complete
 answer. It does not solve upstream truncation or an oversized individual
-row. Simple rows returned more complete results in 007. In 015 the column
+row. The [display measurements](design/assignment-026/README.md)
+show less speculative encoding. Evidence enumeration and the full audit
+remain necessary. Simple rows returned more complete results in 007. In 015 the column
 displays returned more complete results on a different workload. No default ordering,
 retention policy or evidence-independence rule follows from this result.
 

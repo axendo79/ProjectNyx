@@ -1,6 +1,7 @@
 """Experimental pure display of one complete verified local recall. No writes or model calls."""
 from collections import defaultdict
 import hashlib
+import json
 from pathlib import Path
 import sys
 
@@ -227,29 +228,51 @@ def review_page(answer, *, max_bytes, max_items, previous=None):
     binding = hashlib.sha256(memory.encode([origin, query, rows]).encode()).hexdigest()
     total = len(rows)
 
-    def frame(start, stop):
+    def frame(start, stop, entries):
         return memory.encode(dict(format='nyx-review-trial/1', origin=origin, query=query,
                                   input_sha256=binding, max_items=max_items, max_bytes=max_bytes,
                                   before=start, after=total-stop, complete=stop-start == total,
-                                  rows=rows[start:stop]))
+                                  rows=entries))
 
-    # Partition the entire answer before releasing a page. A row that cannot
-    # fit anywhere must not become an invisible hole later in the sequence.
-    frames = []
+    # normalize proved the source lines are the exact compact encodings of
+    # these rows. Inside a JSON array they need commas instead of final LFs.
+    widths = [size(line) for line in answer['context'].split('\n') if line]
+    overhead = {}
+    spans = {}
     start = 0
     while start < total:
-        chosen = None
+        payload = 0
         for stop in range(start + 1, min(total, start + max_items) + 1):
-            attempt = frame(start, stop)
-            if size(attempt) > max_bytes:
+            payload += widths[stop - 1] + (stop > start + 1)
+            # Within this answer, only decimal widths and the completeness
+            # boolean affect the size of the empty frame.
+            shape = len(str(start)), len(str(total-stop)), stop-start == total
+            if shape not in overhead:
+                overhead[shape] = size(frame(start, stop, []))
+            needed = overhead[shape] + payload
+            if needed > max_bytes:
                 break
-            chosen, end = attempt, stop
-        if chosen is None:
+            spans[start] = stop, needed
+        if start not in spans:
             raise ValueError('review budget cannot preserve every whole row')
-        frames.append(chosen)
-        start = end
+        start = spans[start][0]
+
+    def render_span(offset):
+        end, expected = spans[offset]
+        result = frame(offset, end, rows[offset:end])
+        require(size(result) == expected)
+        return result
+
+    # Check the entire partition before releasing evidence. A supplied
+    # offset is only a hint for reconstructing the exact preceding frame.
     if previous is None:
-        return frames[0]
-    require(previous in frames)
-    index = frames.index(previous) + 1
-    return frames[index] if index < len(frames) else None
+        return render_span(0)
+    try:
+        decoded = json.loads(previous)
+        require(isinstance(decoded, dict))
+        offset = decoded.get('before')
+    except (ValueError, TypeError, RecursionError) as exc:
+        raise ValueError('invalid previous frame') from exc
+    require(type(offset) is int and offset in spans and previous == render_span(offset))
+    following = spans[offset][0]
+    return render_span(following) if following < total else None

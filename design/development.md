@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [026 display comparison](assignment-026/README.md) on
+`codex/assignment-026` measures repeated encoding of already verified
+evidence. No result cache or relaxed acceptance was added.
+
 The [025 named restore](assignment-025/README.md) on
 `codex/assignment-025` consumes the verified database image and
 reissues credentials in a new home. No automatic recovery is performed.
@@ -115,7 +119,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | P1 | Named restore verifies a single input database. Rehearse logical receipt comparison at the destination for several sessions and an unpublished tail. | Verify selected hashes and prefix, reject rollback relative to the saved evidence and never touch a source store. No freshness guarantee without external custody. |
 | P2 | Assess common source overlap for caller-supplied paths. | Show shared event references separately from claimed independence. No automatic standing or trust changes. |
 | P2 | Display pages need a complete upstream answer. Characterize oversize single rows and queries outside parent item limits. | Refuse incomplete evidence, preserve attribution, report practical bounds and avoid durable paging state. |
-| P2 | Large results can still allocate substantial memory before encoding. Measure materialization for session listings, trace and recall. | Keep complete disclosures, strict byte limits, capability checks and write diagnostics. |
+| P2 | Mixed batches share verification and warmed recalls made no further SQL calls. Profile session listings and trace at the output limit before adding more reuse. | Keep complete disclosures, strict byte limits, capability checks and write diagnostics. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
 | P2 | Parent-bound recall is available. External applications still need actor and source mappings and disclosure review. | Use explicit attribution, refuse unsupported source classes, and keep other systems optional. |
 
