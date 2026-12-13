@@ -7,6 +7,9 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The new [Assignment 005 record](assignment-005/README.md) covers portable
+per-agent recovery, independently pinned copies and host diagnostics on
+`codex/assignment-005`. Its parent is the [Assignment 004 review](https://github.com/axendo79/ProjectNyx/pull/38).
 The local application on `codex/assignment-004` descends from the exact
 [Assignment 003 candidate](assignment-003/README.md). See the
 [004 ledger and checklist](assignment-004/README.md) for the parent,
@@ -21,12 +24,14 @@ Record exact checks, skipped cases, failure reproductions, open limitations
 and the review link for each bounded change. Verify both current and
 historical evidence after interruption. Publish only shareable results.
 
+Both P0 experiments from the 004 backlog now have executable checks.
+An independent receipt is still a prerequisite. Check the 005 ledger
+before requesting stronger custody, freshness or recovery guarantees.
+
 ## Prioritized backlog
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P0 | The 004 archive assumes an intact source home. Prepare portable recovery using an independently retained digest and explicit identity on a fresh synthetic target. | Recover with the original home absent. Reject substitution, missing files, old snapshots against a newer receipt, unsafe paths and corrupted evidence. Reissue local credentials. |
-| P0 | Startup and layout checks do not diagnose every store or intended host. Add an offline preflight and disposable compatibility check. | Report version, feature and permission problems without exposing contents, changing a source or silently repairing it. |
 | P1 | Historical verification dominates direct costs. Test removal of repeated work within a single verified prefix. | Show exact response and corruption parity including damaged historical nodes, publication changes and stale reads. Keep a slower trial isolated. |
 | P1 | The literal client can hide contradictory readings under a byte ceiling. Evaluate client-side selection, compression and provenance diversity. | Compare explicit history, conflicting facts, common versus independent sources, known priority, lost context and stale evidence with simpler controls. Never silently omit a disagreement or change standing. |
 | P1 | Serialized clients share one worker. Measure head-of-line delay, capacity limits, memory and durable growth on increasing generated histories. | Bound representative scale, isolate slow work where safe and preserve writer serialization. |
