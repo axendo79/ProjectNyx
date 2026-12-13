@@ -68,6 +68,20 @@ def _decode(cursor):
                 or set(token) != {'format', 'query', 'genesis', 'prefix', 'last_key'}
                 or token['format'] != CURSOR_FORMAT or not isinstance(token['query'], dict)):
             raise ValueError
+        query = token['query']
+        if query['source'] == 'live':
+            if query['as_of'] is not None:
+                raise ValueError
+        elif query['source'] == 'replay':
+            projection._instant(query['as_of'], 'as_of')
+        else:
+            raise ValueError
+        fields = {k: query[k] for k in ('subject_id', 'property_id', 'mode', 'text') if query[k] is not None}
+        canonical = _descriptor(query['operation'], projector_version=query['projector_version'],
+                                source=query['source'], as_of=query['as_of'], lifecycle=query['lifecycle'],
+                                page_size=query['page_size'], **fields)
+        if query != canonical:
+            raise ValueError
         for name in ('prefix', 'genesis'):
             part = token[name]
             expected = {'event_id', 'event_hash'}
@@ -110,8 +124,13 @@ def _select(conn, query, keys=None, *, eligible=False):
         table = 'o3_mentions m LEFT JOIN o3_subjects s USING(projector_version,subject_id)'
         columns, alias = 'm.*,s.lifecycle_status,s.subject_key', 'm'
     else:
-        table, alias = 'o3_beliefs b', 'b'
-        columns = 'DISTINCT b.property_key,b.property_id' if op == 'list_properties' else 'b.*'
+        table = 'o3_beliefs b LEFT JOIN o3_subjects s USING(projector_version,subject_id)'
+        columns, alias = 'b.*,s.subject_key', 'b'
+        if op == 'list_properties':
+            # SQLite selects bare columns from the row with the single MIN.
+            # Unique belief keys give each distinct property a deterministic
+            # association to validate against the committed snapshot.
+            columns += ',min(b.belief_key)'
     where, args = [alias+'.projector_version=?'], [query['projector_version']]
     if query['subject_id'] is not None:
         where.append(alias+'.subject_id=?')
@@ -134,7 +153,8 @@ def _select(conn, query, keys=None, *, eligible=False):
         operator = '=' if eligible else '>'
         where.append(f"({ordering}) {operator} ({','.join('?' for _ in keys)})")
         args.extend(keys)
-    sql = f"SELECT {columns} FROM {table} WHERE {' AND '.join(where)} ORDER BY {ordering} LIMIT ?"
+    group = ' GROUP BY b.property_key' if op == 'list_properties' else ''
+    sql = f"SELECT {columns} FROM {table} WHERE {' AND '.join(where)}{group} ORDER BY {ordering} LIMIT ?"
     return conn.execute(sql, [*args, 1 if eligible else query['page_size']+1]).fetchall()
 
 
@@ -144,11 +164,16 @@ def _require(condition):
 
 
 def _item(row, query, prefix, snapshot):
+    try:
+        return _checked_item(row, query, prefix, snapshot)
+    except (ValueError, KeyError, TypeError) as error:
+        raise index.Unavailable('invalid_association') from error
+
+
+def _checked_item(row, query, prefix, snapshot):
     op = query['operation']
     if op == 'list_properties':
-        key, prop = row
-        _require(key == _text(prop))
-        return {'property_id': prop}, [key.hex()]
+        row = row[:-1]
     version, identifier, key, *rest = row
     _require(version == query['projector_version'] and key == _text(identifier))
     if op == 'list_subjects':
@@ -156,12 +181,14 @@ def _item(row, query, prefix, snapshot):
         subject = snapshot.record('entities', identifier)
         item = dict(subject_id=identifier, lifecycle_status=status, constituting_mention_id=mid, event_id=eid)
         _require(subject and all(subject[k] == v for k, v in item.items()))
-    elif op == 'list_beliefs':
-        sid, prop, prop_key, status = rest
-        _require(prop_key == _text(prop))
+    elif op in ('list_properties', 'list_beliefs'):
+        sid, prop, prop_key, status, subject_key = rest
+        _require(prop_key == _text(prop) and subject_key == _text(sid))
         belief = snapshot.header(identifier)
         item = dict(belief_id=identifier, subject_id=sid, property_id=prop, lifecycle_status=status)
         _require(belief and all(belief[k] == v for k, v in item.items()))
+        if op == 'list_properties':
+            return {'property_id': prop}, [prop_key.hex()]
         item['handle'] = dict(belief_id=identifier, projector_version=version, prefix=prefix,
                               source=query['source'])
     else:

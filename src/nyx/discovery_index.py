@@ -71,10 +71,24 @@ def anchor(conn, *, projector_version):
     if conn.execute("SELECT count(*) FROM sqlite_schema WHERE type='table' AND name IN "
                     "('o3_subjects','o3_mentions','o3_beliefs','o3_builds')").fetchone() != (4,):
         raise Unavailable('index_missing')
-    if projector_version in ('2', '3'):
-        for comparison in ('<', '>'):
-            if conn.execute(f"SELECT 1 FROM events WHERE schema_version {comparison} '0' LIMIT 1").fetchone():
-                raise Unavailable('unsupported_log_profile')
+    if conn.execute("SELECT count(*) FROM sqlite_schema WHERE type='index' AND name IN "
+                    "('idx_o3_mentions_text','idx_o3_mentions_subject','idx_o3_subjects_lifecycle',"
+                    "'idx_o3_beliefs_subject','idx_o3_beliefs_property','idx_o3_beliefs_subject_property',"
+                    "'idx_o3_event_profile')").fetchone() != (7,):
+        raise Unavailable('index_missing')
+    # Separate range probes keep the profile check on the metadata index.
+    for predicate in ("schema_version < '0'", "schema_version > '1'",
+                      "schema_version > '0' AND schema_version < '1'"):
+        if conn.execute(f"SELECT 1 FROM events WHERE {predicate} LIMIT 1").fetchone():
+            raise Unavailable('unknown_log_profile')
+    if projector_version in ('2', '3') and conn.execute(
+            "SELECT 1 FROM events WHERE schema_version='1' LIMIT 1").fetchone():
+        raise Unavailable('unsupported_log_profile')
+    return _publication(conn, projector_version)
+
+
+def _publication(conn, projector_version):
+    """Check the retained prefix even when a strict suffix prevents serving it."""
     selected = (projector_version,)
     build = conn.execute('SELECT index_format, log_position, event_id, event_hash FROM o3_builds '
                          'WHERE projector_version=?', selected).fetchone()
@@ -154,8 +168,17 @@ def reconcile(conn, *, as_of):
         raise RuntimeError('reconciliation requires its own transaction')
     with conn.append_lock, storage._write_transaction(conn):
         conn.reconciled = False
+        mixed = conn.execute("SELECT 1 FROM events WHERE schema_version='1' LIMIT 1").fetchone()
         for selected in ('2', '3', '4'):
             if selected in conn.indexed_projectors:
+                if mixed and selected in ('2', '3'):
+                    # V4 preserves pre-strict derivatives. Never replay a strict
+                    # suffix through a frozen projector or invent lost readiness.
+                    position, _, _ = _publication(conn, selected)
+                    if conn.execute("SELECT 1 FROM events WHERE schema_version='1' AND rowid<=? LIMIT 1",
+                                    (position,)).fetchone():
+                        raise Unavailable('invalid_anchor')
+                    continue
                 storage._rebuild_locked(conn, as_of, selected)
             else:
                 _clear(conn, selected)
