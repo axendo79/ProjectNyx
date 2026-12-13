@@ -74,6 +74,9 @@ The older home restore does not bind the operator's expected bytes.
 The [receipt comparison](design/assignment-027/README.md) checks all
 saved successful replies against one audited snapshot, including strict
 payload spelling. An external record can still be incomplete or outdated.
+A [staggered recovery trial](design/assignment-029/README.md) detected
+two missing events despite two valid backups. Separate per-agent
+backups do not establish a common cutoff.
 
 [Paired loopback trials](design/assignment-010/README.md) confirmed
 that a busy worker delays every other client. Two independent homes and

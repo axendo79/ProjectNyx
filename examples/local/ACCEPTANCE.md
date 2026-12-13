@@ -28,9 +28,14 @@ point any command at an existing store.
 
 ```sh
 python -IBS scripts/local_check.py --smoke
+python -IBS scripts/local_demo.py --recovery
 python -IBS scripts/local_demo.py --projector-version 3
 python -IBS scripts/local_demo.py --projector-version 4
 ```
+
+In the [separate recovery exercise](README.md#staggered-backup-rehearsal),
+require east to flag two missing events, west to match all five and
+`synchronized` to remain false. This step uses no listener.
 
 Expect both smoke flags true, a complete answer with value `"31"` from
 event `reading`, `restart_equal` true and four mock replies per demo.
