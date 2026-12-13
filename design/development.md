@@ -7,6 +7,11 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [028 audit encoding trial](assignment-028/README.md) on
+`codex/assignment-028` measures repeated canonical JSON and hashing.
+The tested encoder substitution changed failure behavior and is excluded
+from verifier and runtime use.
+
 The [027 receipt comparison](assignment-027/README.md) on
 `codex/assignment-027` checks original successful service replies from
 multiple sessions against one verified log and its applied position.
@@ -119,7 +124,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P1 | Full reconstruction dominates concentrated histories. Compare exact canonical serialization and hashing costs in isolation before considering an optimization. | Preserve shared canonical bytes, fresh coverage of every member and all prefix checks. Defer incremental replay policy. |
+| P1 | Canonical encoding dominates node hashing and reuse moved error boundaries. Profile the first read of a wide or dense result separately from its audit. | Keep exact serialization and full reconstruction unchanged. Report allocation and timing regressions. |
 | P1 | Complete receipt coverage is testable. Check composite recovery of two separately backed-up agents at different cutoffs. | Preserve per-agent permissions and prefix disclosures. Never claim a synchronized snapshot or repair a source store. |
 | P2 | Assess common source overlap for caller-supplied paths. | Show shared event references separately from claimed independence. No automatic standing or trust changes. |
 | P2 | Display pages need a complete upstream answer. Characterize oversize single rows and queries outside parent item limits. | Refuse incomplete evidence, preserve attribution, report practical bounds and avoid durable paging state. |
