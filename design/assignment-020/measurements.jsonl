@@ -1,0 +1,17 @@
+{"case": "one-retry-v3", "uncapped": 1506, "code": 200, "bytes": 1506, "peak": {"old": 3818, "new": 4294}, "cpu_us": {"old": 11.13, "new": 48.01}, "reps": 200, "times": {"old": [8.04, 12.93, 11.13, 10.38, 12.21], "new": [47.78, 42.08, 48.01, 48.08, 87.49]}}
+{"case": "recall-v3", "uncapped": 1569, "code": 200, "bytes": 1569, "peak": {"old": 4084, "new": 4572}, "cpu_us": {"old": 11.83, "new": 42.66}, "reps": 200, "times": {"old": [11.6, 18.56, 11.83, 11.57, 20.0], "new": [32.73, 39.11, 44.85, 51.82, 42.66]}}
+{"case": "large-admitted-v3", "uncapped": 373366, "code": 200, "bytes": 373366, "peak": {"old": 747510, "new": 748078}, "cpu_us": {"old": 749.21, "new": 1260.23}, "reps": 5, "times": {"old": [7870.55, 749.21, 702.62, 807.59, 730.75], "new": [11949.79, 1151.11, 1217.28, 1294.81, 1260.23]}}
+{"case": "12-retries-v3", "uncapped": 2249248, "code": 413, "bytes": 58, "peak": {"old": 4499302, "new": 29868}, "cpu_us": {"old": 4344.88, "new": 929.61}, "reps": 3, "times": {"old": [4803.95, 4356.93, 4188.02, 4344.88, 4189.54], "new": [941.49, 917.73, 929.61, 675.87, 975.28]}}
+{"selector": "3", "side": "old", "dispatch_and_response_peak": 4940648}
+{"selector": "3", "side": "new", "dispatch_and_response_peak": 508361}
+{"selector": "3", "sessions_type": "defaultdict"}
+{"case": "six-sessions-v3", "uncapped": 558483, "code": 413, "bytes": 58, "peak": {"old": 1117936, "new": 29532}, "cpu_us": {"old": 812.41, "new": 708.51}, "reps": 4, "times": {"old": [838.54, 874.56, 812.41, 569.42, 479.62], "new": [736.26, 735.79, 706.79, 708.51, 389.88]}}
+{"case": "one-retry-v4", "uncapped": 1506, "code": 200, "bytes": 1506, "peak": {"old": 3790, "new": 4294}, "cpu_us": {"old": 11.83, "new": 47.32}, "reps": 200, "times": {"old": [10.83, 11.94, 11.83, 11.94, 11.64], "new": [42.97, 49.39, 47.62, 47.15, 47.32]}}
+{"case": "recall-v4", "uncapped": 1569, "code": 200, "bytes": 1569, "peak": {"old": 4084, "new": 4572}, "cpu_us": {"old": 10.44, "new": 39.24}, "reps": 200, "times": {"old": [10.19, 10.55, 10.44, 10.36, 10.5], "new": [39.24, 45.26, 38.95, 38.4, 39.54]}}
+{"case": "large-admitted-v4", "uncapped": 373366, "code": 200, "bytes": 373366, "peak": {"old": 747510, "new": 748078}, "cpu_us": {"old": 524.67, "new": 1049.09}, "reps": 5, "times": {"old": [504.8, 527.72, 524.67, 400.23, 623.5], "new": [1049.09, 1041.33, 1088.19, 1055.93, 1042.94]}}
+{"case": "12-retries-v4", "uncapped": 2249248, "code": 413, "bytes": 58, "peak": {"old": 4499302, "new": 29868}, "cpu_us": {"old": 5642.57, "new": 980.94}, "reps": 3, "times": {"old": [5689.42, 5642.57, 5569.93, 5803.7, 5606.9], "new": [897.61, 1133.26, 980.94, 953.28, 993.67]}}
+{"selector": "4", "side": "old", "dispatch_and_response_peak": 4970812}
+{"selector": "4", "side": "new", "dispatch_and_response_peak": 516084}
+{"selector": "4", "sessions_type": "defaultdict"}
+{"case": "six-sessions-v4", "uncapped": 558483, "code": 413, "bytes": 58, "peak": {"old": 1117936, "new": 29532}, "cpu_us": {"old": 847.3, "new": 740.73}, "reps": 4, "times": {"old": [798.97, 826.86, 847.3, 859.73, 954.83], "new": [753.94, 740.73, 730.37, 777.87, 739.91]}}
+{"case": "escaped-single", "uncapped": 1116026, "code": 413, "bytes": 58, "peak": {"old": 2512371, "new": 66151}, "cpu_us": {"old": 1349.04, "new": 601.35}, "reps": 5, "times": {"old": [1039.44, 1384.66, 1538.98, 1338.35, 1349.04], "new": [455.43, 465.83, 777.03, 601.35, 652.99]}}

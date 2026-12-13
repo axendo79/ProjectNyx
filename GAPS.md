@@ -73,8 +73,9 @@ The [receipt diagnostic](design/assignment-014/README.md) checks an exact
 saved submission against one audited snapshot. No match at that tip can
 exclude a later commit. A [limited reply](design/assignment-016/README.md)
 can follow publication or a pending append. An interrupted batch index
-can survive the limit, but does not settle the outcome. Encoding the
-original body still incurs temporary memory costs.
+can survive the limit, but does not settle the outcome. The [response size check](design/assignment-020/README.md)
+reduces discarded buffers on oversized ordinary replies. It adds work
+to successful calls and does not bound the cost of creating the result.
 
 [Profile measurements](design/assignment-017/README.md) cover 512 and
 2,048 events on spread synthetic histories. Both ceilings permit an exact
