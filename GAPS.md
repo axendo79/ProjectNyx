@@ -47,6 +47,9 @@ listener. Loopback has no server authentication or transport encryption.
 The [read-only parent](examples/local/AGENT.md) binds a fresh local
 recall to approved identity and query fields. Its log prefix does not
 authenticate a copied response or prove its completeness.
+The [dependency review](design/assignment-022/README.md) can return
+direct supporting and ending event attribution at one cutoff. It cannot
+establish external source independence or completeness of caller edges.
 Sessions share their agent's permissions. Hardware capacity, hostile local
 tenancy, remote transport, operational key custody and multi-store disaster
 recovery remain unverified. No operational adoption is implied.

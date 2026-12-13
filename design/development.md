@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [022 trace checks](assignment-022/README.md) on
+`codex/assignment-022` recover direct supporting and ending event
+attribution without crossing publication boundaries.
+
 The [021 review exercise](assignment-021/README.md) on
 `codex/assignment-021` recovers short displays across session changes
 and isolated restores. The [controlled local checklist](../examples/local/ACCEPTANCE.md)
@@ -96,6 +100,8 @@ before requesting stronger custody, freshness or recovery guarantees.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P1 | Deep histories still require full map visits. Profile repeated digest work on a concentrated belief versus many small ones. | Keep independent replay, all prefix checks and full corruption detection. Defer incremental replay policy. |
+| P1 | A stopped backup may have a database and matching checksum but no identity. Test inspection of a named local copy without starting a restore. | Preserve all original and partial files, check the exact published prefix and separate internal consistency from custody. |
+| P2 | Assess common source overlap for caller-supplied paths. | Show shared event references separately from claimed independence. No automatic standing or trust changes. |
 | P2 | Display pages need a complete upstream answer. Characterize oversize single rows and queries outside parent item limits. | Refuse incomplete evidence, preserve attribution, report practical bounds and avoid durable paging state. |
 | P2 | Large results can still allocate substantial memory before encoding. Measure materialization for session listings, trace and recall. | Keep complete disclosures, strict byte limits, capability checks and write diagnostics. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
