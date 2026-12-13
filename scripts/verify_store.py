@@ -18,6 +18,7 @@ from bisect import bisect_left
 from collections import defaultdict
 from contextlib import closing
 from copy import deepcopy
+from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache
 import json
@@ -208,6 +209,25 @@ def read_log(conn, report):
     return entries
 
 
+@dataclass(frozen=True, slots=True)
+class _Branch:
+    """Two validated children. Share descendants without copying their maps."""
+    left: object
+    right: object
+
+    def items(self):
+        stack = [self]
+        while stack:
+            part = stack.pop()
+            if isinstance(part, _Branch):
+                stack.extend((part.right, part.left))
+            else:
+                yield from part.items()
+
+    def __iter__(self):
+        return (key for key, _ in self.items())
+
+
 class Trees:
     """Traverse raw node rows, then independently rebuild declared roots."""
     def __init__(self, conn, report):
@@ -233,7 +253,7 @@ class Trees:
                 report.check('merkle', key, False, f'invalid node JSON: {error}')
         # Retained historical and unreachable nodes are part of the audit too.
         for key in self.nodes:
-            self.members(key, set())
+            self._visit(key, set())
 
     def _route(self, key):
         # Routing depends only on the immutable key, across all retained nodes.
@@ -257,6 +277,10 @@ class Trees:
         return self.hash_validity[value]
 
     def members(self, root, active):
+        part = self._visit(root, active)
+        return dict(part.items()) if part is not None else None
+
+    def _visit(self, root, active):
         if root == merkle.EMPTY:
             return {}
         if not self._valid_hash(root):
@@ -285,17 +309,20 @@ class Trees:
                      and type(node.get('bit')) is int and 0 <= node['bit'] < 256
                      and self._valid_hash(node.get('prefix')))
             if self.report.check('merkle', root, valid, 'invalid branch fields'):
-                left = self.members(node['left'], active)
-                right = self.members(node['right'], active)
+                left = self._visit(node['left'], active)
+                right = self._visit(node['right'], active)
                 if left is not None and right is not None:
-                    valid = bool(left) and bool(right) and not (left.keys() & right.keys())
+                    # A key has one route. Strictly disjoint route intervals
+                    # exclude duplicate keys, including shared descendants.
+                    # Check the exact canonical prefix and both sides as well.
+                    valid = (bool(left) and bool(right)
+                             and self.route_bounds[node['left']][1] < self.route_bounds[node['right']][0])
                     valid = valid and all(self._matches_route(child, group, node['bit'], int(node['prefix'], 16), side)
                                           for side, (child, group) in enumerate(((node['left'], left), (node['right'], right))))
                     if self.report.check('merkle', root, valid, 'noncanonical branching, duplicate key or wrong child routing'):
-                        result = {**left, **right}
-                        left_bounds, right_bounds = self.route_bounds[node['left']], self.route_bounds[node['right']]
-                        self.route_bounds[root] = (min(left_bounds[0], right_bounds[0]),
-                                                   max(left_bounds[1], right_bounds[1]))
+                        result = _Branch(left, right)
+                        self.route_bounds[root] = (self.route_bounds[node['left']][0],
+                                                   self.route_bounds[node['right']][1])
         else:
             self.report.check('merkle', root, False, 'invalid stored node kind (empty roots are implicit)')
         self.memo[root] = result
@@ -303,7 +330,9 @@ class Trees:
 
     def root(self, root, where):
         if isinstance(root, str) and root in self.root_cache:
-            return self.root_cache[root]
+            # The same root was already independently rebuilt in this audit.
+            # Enumerate again on demand. Never retain all expanded prefixes.
+            return self.members(root, set()) if self.root_cache[root] else None
         members = self.members(root, set())
         if members is not None:
             try:
@@ -314,7 +343,7 @@ class Trees:
                 self.report.check('merkle', where, False, f'cannot reconstruct canonical root: {error}')
                 members = None
         if isinstance(root, str):
-            self.root_cache[root] = members
+            self.root_cache[root] = members is not None
         return members
 
 
