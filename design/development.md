@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [012 audit comparison](assignment-012/README.md) on
+`codex/assignment-012` records less repeated key hashing, unchanged
+full reconstruction and mixed time and allocation results.
+
 The [011 opt-in metrics trial](assignment-011/README.md) on
 `codex/assignment-011` exercises a public telemetry convention with
 invented records and mock replies. No evaluation input is involved.
@@ -55,7 +59,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P1 | Other malformed indexed shapes can produce low-level errors. Review contract and diagnostic scope for invalid objects. | Test actual damaged synthetic copies. Keep legitimate named misses, relation checks and independent audit results intact. |
-| P1 | Historical verification still dominates direct costs. Identify remaining repeated work with independent prefix and corruption parity. | Keep the independent verifier complete and separate. Preserve all damaged history diagnostics. |
+| P1 | Whole-map audit costs remain high. Compare bounded admission, batch sizes and operator resource limits on larger histories. | Include peak allocations, verification coverage, failed runs and CPU losses. Avoid changing historical guarantees. |
 | P1 | Group packing can omit a whole disagreement. Measure visible conflicting pairs separately from partial groups and account for unknown source dependencies. | Compare external priorities and unseen alternatives across independently labelled workloads. Keep policy out of the kernel. |
 | P1 | A client timeout leaves write completion uncertain. Review recovery and explicit retry boundaries under pressure. | Retain exact requests and original receipts. Verify single ownership, restart, backpressure and duplicate handling. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
