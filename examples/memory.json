@@ -1,0 +1,137 @@
+{
+  "label": {
+    "event_type": "entity_mention_recorded",
+    "origin_type": "observed",
+    "source": {
+      "actor_id": "synthetic-meter",
+      "config": {
+        "run": "fixture-1"
+      }
+    },
+    "source_class": "direct_observation",
+    "occurred_at": "2026-10-10T12:00:00Z",
+    "entity_refs": [
+      "tank"
+    ],
+    "payload": {
+      "mention_id": "sensor",
+      "subject_id": "tank",
+      "text": "North tank",
+      "link_state": "constitutive"
+    }
+  },
+  "reading": {
+    "event_type": "observation_recorded",
+    "origin_type": "observed",
+    "source": {
+      "actor_id": "synthetic-meter",
+      "config": {
+        "run": "fixture-1"
+      }
+    },
+    "source_class": "direct_observation",
+    "occurred_at": "2026-10-10T12:01:00Z",
+    "entity_refs": [
+      "tank"
+    ],
+    "payload": {
+      "claims": [
+        {
+          "subject_id": "tank",
+          "mention_id": "sensor",
+          "property_id": "temperature-C",
+          "belief_id": "temperature",
+          "claim_candidate_id": "first",
+          "value": "31",
+          "verifiability": "externally_checkable"
+        }
+      ]
+    }
+  },
+  "other": {
+    "event_type": "observation_recorded",
+    "origin_type": "observed",
+    "source": {
+      "actor_id": "synthetic-meter",
+      "config": {
+        "run": "fixture-1"
+      }
+    },
+    "source_class": "direct_observation",
+    "occurred_at": "2026-10-10T12:02:00Z",
+    "entity_refs": [
+      "tank"
+    ],
+    "payload": {
+      "claims": [
+        {
+          "subject_id": "tank",
+          "mention_id": "sensor",
+          "property_id": "temperature-C",
+          "belief_id": "temperature",
+          "claim_candidate_id": "second",
+          "value": "14",
+          "verifiability": "externally_checkable"
+        }
+      ]
+    }
+  },
+  "fix": {
+    "event_type": "correction_appended",
+    "origin_type": "observed",
+    "source": {
+      "actor_id": "synthetic-meter",
+      "config": {
+        "run": "fixture-1"
+      }
+    },
+    "source_class": "direct_observation",
+    "occurred_at": "2026-10-10T12:03:00Z",
+    "entity_refs": [
+      "tank"
+    ],
+    "payload": {
+      "claim": {
+        "subject_id": "tank",
+        "mention_id": "sensor",
+        "property_id": "temperature-C",
+        "belief_id": "temperature",
+        "claim_candidate_id": "revised",
+        "value": "13",
+        "verifiability": "externally_checkable"
+      },
+      "targets": [
+        "first"
+      ],
+      "basis": {
+        "kind": "stated_error",
+        "statement": "Digits transposed in the fixture"
+      }
+    }
+  },
+  "expire": {
+    "event_type": "candidate_expired",
+    "origin_type": "observed",
+    "source": {
+      "actor_id": "synthetic-meter",
+      "config": {
+        "run": "fixture-1"
+      }
+    },
+    "source_class": "direct_observation",
+    "occurred_at": "2026-10-10T12:04:00Z",
+    "entity_refs": [
+      "tank"
+    ],
+    "payload": {
+      "belief_id": "temperature",
+      "targets": [
+        "second"
+      ],
+      "basis": {
+        "kind": "stated",
+        "statement": "The second sensor was retired"
+      }
+    }
+  }
+}
