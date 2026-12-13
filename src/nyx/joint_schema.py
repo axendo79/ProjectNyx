@@ -49,7 +49,9 @@ def create_layout(conn):
 
 
 def _definitions(conn):
-    return dict(conn.execute("SELECT name, sql FROM sqlite_schema WHERE sql IS NOT NULL"))
+    # Trigger names use a separate SQLite namespace from tables and indexes.
+    return {(kind, name): sql for kind, name, sql in conn.execute(
+        "SELECT type, name, sql FROM sqlite_schema WHERE sql IS NOT NULL")}
 
 
 def _validate_source(reference, version):
@@ -58,12 +60,29 @@ def _validate_source(reference, version):
     with closing(sqlite3.connect(':memory:')) as expected:
         expected.executescript(storage._SCHEMA_PATH.read_text(encoding='utf-8'))
         for name in _COMMITTED:
-            ddl = _definitions(expected)[name]
+            key = ('table', name)
+            ddl = _definitions(expected)[key]
             if version == 4:
                 ddl = ddl.replace("projector_version IN ('2', '3')", "projector_version = '2'")
-            sql = actual.get(name, '').replace(f'CREATE TABLE "{name}"', f'CREATE TABLE {name}', 1)
+            sql = actual.get(key, '').replace(f'CREATE TABLE "{name}"', f'CREATE TABLE {name}', 1)
             if sql != ddl:
                 raise storage.SchemaCompatibilityError('malformed_layout', f'unexpected source {name}')
+            # A wider destination CHECK cannot validate the old domain. Reject
+            # malformed source rows before opening the working copy for writing.
+            allowed = ('2',) if version == 4 else ('2', '3')
+            marks = ','.join('?' for _ in allowed)
+            if reference.execute(
+                f"SELECT 1 FROM {name} WHERE typeof(projector_version) != 'text' "
+                f"OR projector_version NOT IN ({marks}) LIMIT 1", allowed
+            ).fetchone():
+                raise storage.SchemaCompatibilityError('malformed_layout', f'invalid source row in {name}')
+            # DROP TABLE would also drop attached triggers and indexes. Recreating
+            # non-contract objects is outside the narrow migration.
+            if reference.execute(
+                "SELECT 1 FROM sqlite_schema WHERE tbl_name=? AND type IN ('trigger','index') "
+                "AND sql IS NOT NULL LIMIT 1", (name,)
+            ).fetchone():
+                raise storage.SchemaCompatibilityError('malformed_layout', f'dependent DDL on {name}')
 
 
 def validate_layout(conn):
@@ -74,10 +93,10 @@ def validate_layout(conn):
             expected.execute(statement)
         _add_discovery(expected)
         actual = _definitions(conn)
-        for name, ddl in _definitions(expected).items():
+        for (kind, name), ddl in _definitions(expected).items():
             # SQLite quotes a renamed table even when the input name is bare.
-            sql = actual.get(name, '')
-            if name in _COMMITTED:
+            sql = actual.get((kind, name), '')
+            if kind == 'table' and name in _COMMITTED:
                 sql = sql.replace(f'CREATE TABLE "{name}"', f'CREATE TABLE {name}', 1)
             if sql != ddl:
                 raise storage.SchemaCompatibilityError('malformed_layout', f'unexpected definition for {name}')
@@ -143,6 +162,6 @@ def migrate_copy(source_path, working_path):
             if conn.execute('SELECT * FROM schema_meta').fetchone() != (1, JOINT_SCHEMA, *metadata[2:]):
                 raise ValueError('migration changed metadata beyond version')
             after = _definitions(conn)
-            if any(after.get(k) != v for k, v in before.items() if k not in _COMMITTED):
+            if any(after.get(k) != v for k, v in before.items() if not (k[0] == 'table' and k[1] in _COMMITTED)):
                 raise ValueError('unrelated schema changed during migration')
             _verify_rows(reference, conn)
