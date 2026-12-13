@@ -116,6 +116,19 @@ def inspect(archive, *, agent, projector_version, profile, db_bytes, pin, destin
 
 def check_backup(home, agent, name, *, max_db_bytes, expected_sha256=None, internal_only=False):
     """Inspect one stopped home's named copy. No destination, key issuance or reconciliation."""
+    return _named(home, agent, name, max_db_bytes, expected_sha256, internal_only, None)
+
+
+def restore_backup(home, agent, name, destination, *, max_db_bytes, expected_sha256):
+    """Recheck the expected digest and restore only the resulting private image."""
+    local.require(isinstance(destination, Path) and expected_sha256 is not None)
+    local.location(destination, fresh=True)
+    result = _named(home, agent, name, max_db_bytes, expected_sha256, False, destination)
+    return dict(result, restored=True)
+
+
+def _named(home, agent, name, max_db_bytes, expected_sha256, internal_only, destination):
+    local.require(destination is None or internal_only is False)
     local.require(type(max_db_bytes) is int and max_db_bytes > 0)
     local.require(type(internal_only) is bool and internal_only == (expected_sha256 is None))
     if not internal_only:
@@ -131,6 +144,10 @@ def check_backup(home, agent, name, *, max_db_bytes, expected_sha256=None, inter
             if not internal_only:
                 local.require(hmac.compare_digest(expected_sha256, actual))
             summary = proof(folder, owner, work)
+            if destination is not None:
+                restored = local.initialize(destination, {agent: owner['projector_version']},
+                                            config['profile'], archive=folder)
+                local.validate_keys(destination, restored)
     return dict(status='ok', expected_sha256_checked=not internal_only, db_bytes=size,
                 tip=summary['tip'], published=summary['published'], stale=summary['stale'])
 
@@ -151,19 +168,26 @@ def main():
             sub.add_argument('--pin', required=True)
         if command == 'restore':
             sub.add_argument('--destination', required=True, type=Path)
-    check = commands.add_parser('check-backup', allow_abbrev=False)
-    check.add_argument('--home', required=True, type=Path)
-    check.add_argument('--agent', required=True)
-    check.add_argument('--name', required=True)
-    check.add_argument('--max-db-bytes', type=int, required=True)
-    mode = check.add_mutually_exclusive_group(required=True)
-    mode.add_argument('--expected-sha256')
-    mode.add_argument('--internal-only', action='store_true')
+    for action in ('check-backup', 'restore-backup'):
+        sub = commands.add_parser(action, allow_abbrev=False)
+        sub.add_argument('--home', required=True, type=Path)
+        sub.add_argument('--agent', required=True)
+        sub.add_argument('--name', required=True)
+        sub.add_argument('--max-db-bytes', type=int, required=True)
+        if action == 'restore-backup':
+            sub.add_argument('--destination', type=Path, required=True)
+            sub.add_argument('--expected-sha256', required=True)
+        else:
+            mode = sub.add_mutually_exclusive_group(required=True)
+            mode.add_argument('--expected-sha256')
+            mode.add_argument('--internal-only', action='store_true')
     args = vars(parser.parse_args())
     try:
         action = args.pop('action')
         if action == 'check-backup':
             answer = check_backup(**args)
+        elif action == 'restore-backup':
+            answer = restore_backup(**args)
         elif action == 'export':
             answer = export(args['home'], args['agent'], args['archive'])
         else:
