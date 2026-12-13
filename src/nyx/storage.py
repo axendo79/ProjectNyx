@@ -532,6 +532,8 @@ def retrieve_submission(conn, request, *, projector_version):
     from .contract_versions import STRICT_PROJECTOR
     if projector_version != STRICT_PROJECTOR:
         raise ValueError("strict retrieval requires projector_version 4")
+    writer.preflight(request, projector_version=projector_version)
+    require_projector_schema(conn, projector_version)
     return _retrieve_before_publication(conn, request, projector_version=projector_version)
 
 

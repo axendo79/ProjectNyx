@@ -32,6 +32,7 @@ Every claim supplies a fresh claim_candidate_id, mention_id, subject_id,
 property_id, value and verifiability. A supplied conflicting belief_id refuses;
 the writer never redirects a submitted association.
     """
+    storage._registered_projector(projector_version)
     validate_timestamp(occurred_at)
     recorded = []
     for claim in claims:
@@ -44,11 +45,14 @@ the writer never redirects a submitted association.
         elif "belief_id" not in claim:
             raise ValueError("new belief requires a retained recorded belief_id")
         recorded.append(claim)
-    return writer.prepare_event(
+    fields = dict(
         event_type=OBSERVATION_RECORDED, origin_type=ORIGIN_OBSERVED, source=source,
         source_class=source_class, occurred_at=occurred_at, payload={"claims": recorded},
         entity_refs=sorted({c["subject_id"] for c in recorded}),
         event_id=event_id)
+    if projector_version == "4":
+        return writer.prepare_strict_event(projector_version=projector_version, **fields)
+    return writer.prepare_event(**fields)
 
 
 def submit(conn, recorded_event, as_of, projector_version):
