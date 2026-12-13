@@ -1,5 +1,6 @@
 """ADR 0037 O8. Derived membership and transaction-local publication anchors."""
 from functools import cache
+import json
 
 from .contract_versions import INDEX_FORMAT, JOINT_SCHEMA, require_discovery_projector
 from .integrity import IntegrityError
@@ -196,6 +197,56 @@ def reconcile(conn, *, as_of):
     conn.reconciled = True
 
 
+def _replay_restored_prefix(conn, log, position, at, version):
+    """Check retained nodes and every published lineage, including superseded leaves."""
+    from . import committed, forward, hashing, merkle, projection, raw_projection, storage
+
+    def lineage(key, header):
+        # Publication times may vary by event and are outside the lineage hash.
+        fields = dict(header)
+        projection._instant(fields.pop('projected_as_of'), 'projected_as_of')
+        return key, hashing.canonical_json(fields)
+
+    nodes = {}
+    retained = set()
+    for digest, raw in conn.execute(
+            'SELECT node_hash, content FROM committed_nodes WHERE projector_version=?', (version,)):
+        nodes[digest] = merkle.decode(raw, digest, nodes.__getitem__)
+    for node in nodes.values():
+        if node.bit >= 0:
+            for side in (0, 1):
+                merkle._child(node, side)  # Verify both links and their routing.
+            continue
+        value = json.loads(node.value)
+        if isinstance(value, dict) and 'collection_roots' in value:
+            retained.add(lineage(node.key, value))
+            roots = value['collection_roots']
+            if not isinstance(roots, dict) or set(roots) != set(committed.COLLECTIONS):
+                raise IntegrityError('discovery restore invalid retained collection')
+            for root in roots.values():
+                if root != merkle.EMPTY and root not in nodes:
+                    raise IntegrityError('discovery restore missing retained collection')
+
+    nodes.clear()
+    if version == '4':
+        raw = storage.read_raw_events(conn, projector_version=version)
+        pairs = raw_projection._checked(raw[:position], version)
+        snapshot = raw_projection.Snapshot()
+        reduce = raw_projection._delta
+    else:
+        pairs = log[:position]  # Already verified in full by read_all_events.
+        snapshot = committed.Snapshot() if version == '2' else forward.Snapshot()
+        reduce = projection.PROJECTORS[version].reduce
+    expected = set()
+    for offset, (envelope, data) in enumerate(pairs, 1):
+        delta = reduce(snapshot, envelope, data, at)
+        expected.update(lineage(key, header) for key, header in delta.beliefs.items())
+        snapshot = snapshot.apply(delta, offset)
+    if retained != expected:
+        raise IntegrityError('discovery restore mismatch in retained lineage')
+    return snapshot
+
+
 def _check_restored_projection(conn, expected):
     """Check the paired committed records, lookup cache and ending relations."""
     from . import hashing, storage
@@ -228,8 +279,6 @@ def _check_restored_projection(conn, expected):
 
 def check_report_restore(conn, log):
     """Validate every captured public report index against its exact applied prefix."""
-    from . import projection, raw_projection, storage
-
     if conn.execute('SELECT version FROM schema_meta').fetchone() != (JOINT_SCHEMA,):
         return
     conn.execute('BEGIN')
@@ -245,11 +294,7 @@ def check_report_restore(conn, log):
             # tip and slice by position first so a tied pending suffix stays out.
             at = log[position-1][0].recorded_at if position else conn.execute(
                 'SELECT created_at FROM schema_meta').fetchone()[0]
-            if selected == '4':
-                raw = storage.read_raw_events(conn, projector_version=selected)
-                snapshot = raw_projection.project_snapshot(raw[:position], as_of=at, projector_version=selected)
-            else:
-                snapshot = projection.project_snapshot(log[:position], at, selected)
+            snapshot = _replay_restored_prefix(conn, log, position, at, selected)
             _check_restored_projection(conn, snapshot)
             for table, expected in membership(snapshot, projector_version=selected).items():
                 actual = conn.execute(f'SELECT * FROM o3_{table} WHERE projector_version=? ORDER BY 3',
