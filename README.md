@@ -6,6 +6,21 @@ contains a Python/SQLite implementation of the legacy walking skeleton and
 [stage two](decisions/0023-stage-two-contract.md), exercised through Python APIs,
 a read-only inspection CLI, and tests.
 
+## Assignment 003 experimental agent client
+
+Run `python -IB scripts/agent_demo.py --projector-version 3` from the
+checkout for a disposable, offline example. Repeat with `4` for strict
+submissions. The [agent guide](examples/AGENT_MEMORY.md) covers persistent
+identities, JSON Lines, provenance, disagreements, corrections, expiry,
+recording-time replay, budgeted context, review paths and verified recovery.
+Inference examples use mock messages only.
+
+The [measurements](design/assignment-003/evaluation.md) compare literal,
+full-text and chronological retrieval with the verified client. The
+[development record](design/assignment-003/README.md) separates experimental
+findings from the pending maintainer checkpoint. No kernel, schema, report
+or authority changes are part of this preview.
+
 ## Assignment 002 development preview
 
 Try the [offline memory lab](examples/README.md) with a fresh synthetic
