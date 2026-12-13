@@ -127,3 +127,48 @@ def test_no_cached_success_after_damage_and_no_released_savepoint(fixture, damag
                 reader.execute('RELEASE kept')
         assert reader.total_changes == 0
     assert not verify_store.verify_discovery(path, projector_version=selected)['ok']
+
+
+@pytest.mark.parametrize('cid,ending', [('c-final', None), ('c-a', 'replaced_by'),
+                                        ('c-next', 'corrected_by'), ('c-final', 'expired_at')])
+@pytest.mark.parametrize('damage', ['absent', 'null'])
+def test_belief_references_missing_indexed_candidate(fixture, cid, ending, damage):
+    db, path, selected = fixture
+    history = transition_log()
+    for pair in (history if ending == 'expired_at' else history[:-1]):
+        publish(db, selected, pair)
+    detail = storage.read_claim_candidate_details(db, cid, selected)
+    assert (detail['ending_relation'] or {}).get('relation') == ending
+    with closing(storage.open_readonly(path)) as source:
+        handle = discovery.list_beliefs(source, subject_id='s-a', projector_version=selected)['items'][0]['handle']
+    # Change only the global candidate index. Preserve the belief and all relations.
+    with db:
+        db.execute('BEGIN')
+        root = storage._read_snapshot(db, selected).roots['claim_candidates']
+        written = {}
+        tree = (merkle.delete(root, cid, written) if damage == 'absent'
+                else merkle.put(root, cid, None, written))
+        assert (merkle.get_leaf(tree, cid) is None) == (damage == 'absent')
+        db.executemany('INSERT OR IGNORE INTO committed_nodes VALUES (?,?,?)',
+                       [(selected, digest, raw) for digest, raw in written.items()])
+        assert db.execute("UPDATE committed_roots SET root_hash=? WHERE kind='claim_candidates' "
+                          "AND projector_version=?", (merkle.digest(tree), selected)).rowcount == 1
+
+    with closing(storage.open_readonly(path)) as reader:
+        reader.autocommit = True
+        for caller in (False, True):
+            if caller:
+                reader.execute('SAVEPOINT kept')
+            assert storage.read_claim_candidate_details(reader, 'missing', selected) is None
+            with pytest.raises(KeyError):
+                storage.read_claim_candidate_value(reader, 'missing', selected)
+            for read in (lambda: storage.read_candidate_sets(reader, 'b-a', selected),
+                         lambda: discovery.read_details(reader, handle=handle, projector_version=selected)):
+                with pytest.raises(ValueError, match='^belief candidate differs from indexed candidate$'):
+                    read()
+                assert reader.in_transaction is caller
+            if caller:
+                reader.execute('ROLLBACK TO kept')
+                reader.execute('RELEASE kept')
+        assert reader.total_changes == 0
+    assert not verify_store.verify_discovery(path, projector_version=selected)['ok']
