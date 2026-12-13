@@ -16,7 +16,7 @@ from scripts import local_memory as local, local_transport as wire
 
 # Target the child directly on Windows, including when running from a venv.
 PYTHON = sys._base_executable if sys.platform == 'win32' else sys.executable
-COMMAND = [PYTHON, '-IB', str(ROOT / 'scripts/local_memory.py')]
+COMMAND = [PYTHON, '-IBS', str(ROOT / 'scripts/local_memory.py')]
 QUERY = dict(op='recall', text='North tank', mode='exact', property_id='temperature-C',
              scope='live', max_items=4, max_bytes=2048)
 
@@ -132,9 +132,118 @@ def demonstrate(home, projector_version):
                 evidence=again, mock_replies=replies)
 
 
+def rehearse_recovery():
+    """Compare two independently chosen recovery points. Always own the entire trial."""
+    from io import BytesIO
+    from scripts import local_check as check, local_recovery as recovery
+
+    with TemporaryDirectory(prefix='nyx-rehearsal-') as tmp:
+        root = Path(tmp)
+        home = root / 'original'
+        versions = {'east': '3', 'west': '4'}
+        config = local.initialize(home, versions, 'compact')
+        receipts = {agent: [] for agent in versions}
+        backups = {}
+        hashes = {agent: {} for agent in versions}
+
+        def submit(agent, session, *ids):
+            events = agent_demo.submissions()
+            if agent == 'west':
+                events['reading']['payload']['claims'][0]['value'] = '39'
+                for entry in events.values():
+                    entry['payload'] = '  ' + memory.encode(entry['payload'])
+            frame = dict(agent=agent, session=session, request=dict(
+                op='submit_many', entries=[events[eid] for eid in ids]))
+            reply, = cli('stdio', '--home', home, '--key-file', home/'keys'/f'write-{agent}.key',
+                         frames=[frame])
+            for eid, item in zip(ids, reply['receipts'], strict=True):
+                local.require(item['committed']['event_id'] == eid)
+                hashes[agent][eid] = item['committed']['event_hash']
+            receipts[agent].append(wire.encode(reply) + b'\n')
+
+        def save(agent):
+            with local.exclusive(home) as current:
+                saved = local.offline(home, current, 'backup', agent, 'trial')
+            backups[agent] = saved['sha256'], b''.join(receipts[agent])
+
+        def compare(target, agent, raw):
+            key = local.keyfile(target/'keys'/f'write-{agent}.key')
+            return check.compare_receipts(target, key, BytesIO(raw), max_bytes=len(raw))
+
+        # Identical IDs and names across agents. A later correction to east
+        # deliberately falls outside its saved image, before west is copied.
+        for agent in versions:
+            submit(agent, 'morning', 'label', 'reading')
+        save('east')
+        submit('east', 'evening', 'other', 'fix')
+        submit('west', 'evening', 'other', 'fix', 'expire')
+        save('west')
+
+        def key_hashes(settings):
+            return {settings['operator']} | {record[role] for record in settings['agents'].values()
+                                              for role in ('read', 'write')}
+
+        issued = key_hashes(config)
+        reports = {}
+        for agent, version in versions.items():
+            target = root / agent
+            digest, at_copy = backups[agent]
+            all_frames = b''.join(receipts[agent])
+            expected = 2 if agent == 'east' else 5
+            restored = recovery.restore_backup(home, agent, 'trial', target, max_db_bytes=64*1024*1024,
+                                               expected_sha256=digest)
+            local.require(restored['restored'] and restored['expected_sha256_checked']
+                          and restored['tip'] == restored['published'] == expected)
+            current = local.load(target)
+            local.require(set(current['agents']) == {agent} and current['profile'] == config['profile']
+                          and current['agents'][agent]['projector_version'] == version)
+            fresh = key_hashes(current)
+            local.require(issued.isdisjoint(fresh))
+            issued.update(fresh)
+            other = 'west' if agent == 'east' else 'east'
+            local.require(compare(target, agent, backups[other][1]) == dict(status='denied'))
+            selected = compare(target, agent, at_copy)
+            local.require(selected['status'] == 'ok' and selected['matched'] == expected)
+            latest = compare(target, agent, all_frames)
+            missing = 2 if agent == 'east' else 0
+            local.require(latest['status'] == ('attention' if missing else 'ok')
+                          and latest['absent_at_tip'] == missing and latest['matched'] == expected)
+            answer, = cli('stdio', '--home', target, '--key-file', target/'keys'/f'read-{agent}.key',
+                          frames=[dict(agent=agent, session='after', request=dict(QUERY, scope='history'))])
+            rows = [memory.parse(row) for row in answer['context'].split('\n') if row]
+            wanted = ([('first', '31', 'live', 'reading', None)] if agent == 'east' else [
+                ('first', '39', 'corrected', 'reading', 'fix'),
+                ('revised', '13', 'live', 'fix', None),
+                ('second', '14', 'expired', 'other', 'expire')])
+            last = 'reading' if agent == 'east' else 'expire'
+            local.require(answer['complete'] and answer['position'] == expected
+                          and answer['prefix_hash'] == hashes[agent][last])
+            for row, (cid, value, status, eid, end) in zip(rows, wanted, strict=True):
+                support, = row['support']
+                local.require((row['candidate_id'], row['value'], row['live_status']) == (cid, value, status)
+                              and (row['ending'] is None if end is None else row['ending']['event_id'] == end)
+                              and support['event_id'] == eid and support['event_hash'] == hashes[agent][eid])
+            source = compare(home, agent, all_frames)
+            local.require(source['status'] == 'ok' and source['tip'] == expected + missing)
+            reports[agent] = dict(projector_version=version, restored=expected, source_tip=source['tip'],
+                                  absent_from_copy=latest['absent_at_tip'], receipt_check=latest['status'],
+                                  historical_rows=len(rows))
+    return dict(status='ok', synchronized=False, agents=reports)
+
+
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--projector-version', required=True, choices=['3', '4'])
+    # The fixed rehearsal has no selectable projector. Its only valid
+    # invocation runs both versions with the predefined synthetic agents.
+    if sys.argv[1:] == ['--recovery']:
+        try:
+            memory.emit(rehearse_recovery())
+        except local.POSSIBLE + (subprocess.SubprocessError,):
+            memory.emit(dict(status='unavailable'))
+            sys.exit(1)
+        sys.exit(0)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
+                                     epilog='Run --recovery alone for a fixed two-agent rehearsal.')
+    parser.add_argument('--projector-version', choices=['3', '4'], required=True)
     args = parser.parse_args()
     with TemporaryDirectory(prefix='nyx-local-') as tmp:
         print(json.dumps(demonstrate(Path(tmp) / 'trial', args.projector_version), indent=2))
