@@ -96,6 +96,10 @@ class BackdatedRecordingError(ValueError):
 
 def _validate_schema(conn: sqlite3.Connection) -> None:
     """Inspect metadata without modifying it (ADR 0011)."""
+    _validate_metadata(conn, (4, 5))
+
+
+def _validate_metadata(conn, supported):
     meta = conn.execute(
         "SELECT type, sql FROM sqlite_master WHERE name = 'schema_meta'"
     ).fetchone()
@@ -127,7 +131,7 @@ def _validate_schema(conn: sqlite3.Connection) -> None:
         raise SchemaCompatibilityError("zero_version", "explicit schema version zero is unsupported")
     if version < 0:
         raise SchemaCompatibilityError("malformed_metadata", "schema version must be positive")
-    if version not in (4, 5):
+    if version not in supported:
         raise SchemaCompatibilityError("unsupported_version", f"unsupported schema version {version}")
     expected_columns = [("INTEGER", 0, 1), ("INTEGER", 1, 0), ("TEXT", 1, 0), ("TEXT", 1, 0)]
     if [(col[2].upper(), col[3], col[5]) for col in columns] != expected_columns:
