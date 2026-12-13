@@ -90,6 +90,18 @@ def transition_store(source_path, working_path, projector_version, report_bundle
                      repositories=None):
     if projector_version != '3':
         raise ValueError('store transition requires explicitly selected projector 3')
+    return _transition(source_path, working_path, projector_version, '2', report_bundle, repositories)
+
+
+def transition_strict_copy(source_path, working_path, *, projector_version, reference,
+                           report_bundle=None, repositories=None):
+    """V7 steps 1–3 on a separate copy. No enrollment, strict event or designation."""
+    if projector_version != '4' or reference not in ('2', '3'):
+        raise ValueError('strict transition requires projector 4 and reference 2 or 3')
+    return _transition(source_path, working_path, projector_version, reference, report_bundle, repositories)
+
+
+def _transition(source_path, working_path, projector_version, reference_version, report_bundle, repositories):
     source_path, working_path = Path(source_path).resolve(), Path(working_path).resolve()
     backup_path = working_path.with_name(working_path.name + '.source-backup.db')
     manifest_path = working_path.with_name(working_path.name + '.transition.json')
@@ -105,6 +117,8 @@ def transition_store(source_path, working_path, projector_version, report_bundle
     with closing(storage.open_readonly(source_path)) as source:
         source.execute('BEGIN')
         version, created_at = source.execute('SELECT version,created_at FROM schema_meta').fetchone()
+        if projector_version == '4' and (version not in (4, 5) or (version == 4 and reference_version != '2')):
+            raise ValueError('strict transition requires a compatible schema 4 or 5 reference')
         reference = logical_image(source)
         log = storage.read_all_events(source)
         has_reports = any('report_vocabulary' in json.loads(envelope.source).get('config', {})
@@ -127,20 +141,27 @@ def transition_store(source_path, working_path, projector_version, report_bundle
             shutil.copytree(source_imports, imports_of(copy))
             if tree_hashes(imports_of(copy)) != imports:
                 raise ValueError('copied import manifests differ from the source')
-    if version == 4:
+    if projector_version == '4':
+        from nyx import joint_schema, raw_projection
+        joint_schema.migrate_copy(backup_path, working_path)
+    elif version == 4:
         storage.migrate_working_copy(backup_path, working_path)
     with closing(storage.init_db(working_path, indexed_projectors=set())) as working:
         storage.require_projector_schema(working, projector_version)
         copied_log = storage.read_all_events(working)
         if copied_log != log:
             raise ValueError('copied log differs from the pinned source')
-        for position in range(len(log) + 1):
-            old = projection.project_snapshot(log[:position], at, '2')
-            new = projection.project_snapshot(copied_log[:position], at, projector_version)
-            forward.assert_semantically_equivalent(old, new)
-            if old.log_position != position or new.log_position != position:
-                raise ValueError('prefix proof omitted a recorded position')
+        if reference_version == '2':
+            for position in range(len(log) + 1):
+                old = projection.project_snapshot(log[:position], at, '2')
+                new = projection.project_snapshot(copied_log[:position], at, '3')
+                forward.assert_semantically_equivalent(old, new)
+                if old.log_position != position or new.log_position != position:
+                    raise ValueError('prefix proof omitted a recorded position')
         forward.verify_lineage(copied_log, at)
+        if projector_version == '4':
+            raw = storage.read_raw_events(working, projector_version=projector_version)
+            raw_projection.prove_adoption(raw, as_of=at, projector_version=projector_version)
         storage.rebuild_projection(working, at, projector_version)
         working.execute('PRAGMA wal_checkpoint(TRUNCATE)')
     audit = verify_store(working_path, projector_version)

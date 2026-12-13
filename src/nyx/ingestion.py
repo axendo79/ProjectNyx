@@ -61,9 +61,16 @@ def submit(conn, recorded_event, as_of, projector_version):
     writer.validate_request(recorded_event)
     storage._registered_projector(projector_version)
     with conn.append_lock:
-        if projector_version == "4":
-            storage.require_projector_schema(conn, projector_version)
-            retained = storage.retrieve_submission(conn, recorded_event, projector_version=projector_version)
+        # Preserve frozen submit recovery when discovery is disabled. An existing
+        # build also matters during a restart that requests explicit disable.
+        desired = getattr(conn, "indexed_projectors", None)
+        if projector_version == "4" or (desired is not None and (
+            desired or conn.execute("SELECT 1 FROM o3_builds LIMIT 1").fetchone()
+        )):
+            if projector_version in ("3", "4"):
+                storage.require_projector_schema(conn, projector_version)
+            retained = storage._retrieve_before_publication(
+                conn, recorded_event, projector_version=projector_version)
             if retained is not None:
                 return retained
         storage.materialize_pending(conn, as_of, projector_version)

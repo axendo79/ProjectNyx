@@ -19,7 +19,7 @@ import re
 import sqlite3
 import warnings
 from functools import partial
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -329,6 +329,21 @@ def last_event_hash(conn: sqlite3.Connection) -> str | None:
     return row[0] if row else None
 
 
+@contextmanager
+def _write_transaction(conn):
+    """Pair an explicit SQLite BEGIN with SQL completion in every driver mode."""
+    if conn.in_transaction:
+        raise RuntimeError("write requires its own transaction")
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield
+        conn.execute("COMMIT")
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
+
+
 def _require_reconciled(conn):
     """An existing publication cannot be silently disabled by an empty selection."""
     desired = getattr(conn, 'indexed_projectors', None)
@@ -367,8 +382,7 @@ def safe_append_event(conn: sqlite3.Connection, envelope: Envelope, payload: Pay
         return _append_stage_two(conn, envelope, payload, projector_version)
     if conn.in_transaction:
         raise RuntimeError("append requires its own transaction")
-    with conn:
-        conn.execute("BEGIN IMMEDIATE")
+    with _write_transaction(conn):
         return _append_legacy_locked(conn, envelope, payload)
 
 
@@ -442,8 +456,7 @@ def append_submission(conn, request, projector_version):
     with conn.append_lock:
         if conn.in_transaction:
             raise RuntimeError("append requires its own transaction")
-        with conn:
-            conn.execute("BEGIN IMMEDIATE")
+        with _write_transaction(conn):
             writer.preflight(request, projector_version=projector_version)
             if projector_version == "4":
                 retained = _matching_submission(conn, request, key, projector_version=projector_version)
@@ -500,20 +513,35 @@ def _recorded_pair(conn, event_id):
     return pair
 
 
+@contextmanager
+def _read_transaction(conn):
+    """Borrow caller snapshots. End an owned BEGIN even under autocommit=True."""
+    if conn.in_transaction:
+        yield
+        return
+    conn.execute("BEGIN")
+    try:
+        yield
+    finally:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+
+
 def retrieve_submission(conn, request, *, projector_version):
     """S5 read-only retrieval for the strict writer, before publication or eligibility."""
     from .contract_versions import STRICT_PROJECTOR
     if projector_version != STRICT_PROJECTOR:
         raise ValueError("strict retrieval requires projector_version 4")
+    return _retrieve_before_publication(conn, request, projector_version=projector_version)
+
+
+def _retrieve_before_publication(conn, request, *, projector_version):
     writer.preflight(request, projector_version=projector_version)
     data = writer.validate_request(request)
     envelope, _ = request
     key = hashing.idempotency_key(json.loads(envelope.source)["actor_id"], envelope.occurred_at, data)
-    if not conn.in_transaction:
-        with conn:
-            conn.execute("BEGIN")
-            return _matching_submission(conn, request, key, projector_version=projector_version)
-    return _matching_submission(conn, request, key, projector_version=projector_version)
+    with _read_transaction(conn):
+        return _matching_submission(conn, request, key, projector_version=projector_version)
 
 
 def _matching_submission(conn, request, key, *, projector_version):
@@ -521,7 +549,7 @@ def _matching_submission(conn, request, key, *, projector_version):
                         (request[0].event_id, key)).fetchall()
     if not rows:
         from .contract_versions import STRICT_ENVELOPE
-        if request[0].schema_version != STRICT_ENVELOPE:
+        if projector_version == "4" and request[0].schema_version != STRICT_ENVELOPE:
             raise integrity.IntegrityError("new admission requires schema_version 1")
         return None
     if len(rows) != 1:
@@ -575,8 +603,7 @@ def _append_stage_two(conn, envelope, payload, version):
     """Validate at the locked append prefix; exact retained submissions retry."""
     if conn.in_transaction:
         raise RuntimeError("append requires its own transaction")
-    with conn:
-        conn.execute("BEGIN IMMEDIATE")
+    with _write_transaction(conn):
         return _append_stage_two_locked(conn, envelope, payload, version)
 
 
@@ -867,11 +894,7 @@ def read_snapshot(conn, projector_version):
     _snapshot_projector(projector_version)
     if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
-    if conn.in_transaction:
-        snapshot = _read_snapshot(conn, projector_version)
-        return snapshot.detached() if projector_version in ("2", "3", "4") else snapshot
-    with conn:
-        conn.execute("BEGIN")
+    with _read_transaction(conn):
         snapshot = _read_snapshot(conn, projector_version)
         return snapshot.detached() if projector_version in ("2", "3", "4") else snapshot
 
@@ -883,8 +906,7 @@ def _read_record(conn, kind, identifier, projector_version):
     if projector_version in ("2", "3", "4"):
         if conn.in_transaction:
             return _read_snapshot(conn, projector_version).record(kind, identifier)
-        with conn:
-            conn.execute("BEGIN")
+        with _read_transaction(conn):
             return _read_snapshot(conn, projector_version).record(kind, identifier)
     table, column = _RECORD_TABLES[kind]
     row = conn.execute(f"SELECT content FROM {table} WHERE projector_version=? AND {column}=?",
@@ -914,8 +936,7 @@ def read_identity_status(conn, kind, identifier, projector_version):
     if kind not in ("entities", "mentions", "entity_links"):
         raise ValueError("identity status requires an entity, mention, or entity link")
     if not conn.in_transaction:
-        with conn:
-            conn.execute("BEGIN")
+        with _read_transaction(conn):
             return read_identity_status(conn, kind, identifier, projector_version)
     record = _read_record(conn, kind, identifier, projector_version)
     progress_row = conn.execute(
@@ -1132,8 +1153,7 @@ def materialize_pending(conn: sqlite3.Connection, as_of: str,
         raise RuntimeError("derived publication requires its own transaction")
     applied = 0
     while True:
-        with conn:
-            conn.execute("BEGIN IMMEDIATE")
+        with _write_transaction(conn):
             _require_reconciled(conn)
             if projector_version == "3":
                 _initialize_forward_freshness(conn)
@@ -1176,8 +1196,7 @@ def rebuild_projection(conn: sqlite3.Connection, as_of: str,
     _snapshot_projector(projector_version)
     if conn.in_transaction:
         raise RuntimeError("recovery requires its own transaction")
-    with conn:
-        conn.execute("BEGIN IMMEDIATE")
+    with _write_transaction(conn):
         desired = getattr(conn, 'indexed_projectors', None)
         if desired is not None and projector_version not in desired:
             if conn.execute('SELECT 1 FROM o3_builds WHERE projector_version=?', (projector_version,)).fetchone():
@@ -1245,8 +1264,7 @@ def read_belief_status(conn: sqlite3.Connection, belief_id: str,
     if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
     if projector_version in ("2", "3", "4") and not conn.in_transaction:
-        with conn:
-            conn.execute("BEGIN")
+        with _read_transaction(conn):
             return read_belief_status(conn, belief_id, projector_version)
     row = conn.execute(
         "SELECT b.content, d.log_position, d.event_id, e.rowid, e.event_id, "
@@ -1353,8 +1371,7 @@ def read_claim_candidate_details(conn, candidate_id, projector_version):
         raise ValueError("ending relations require explicit projector 3")
     require_projector_schema(conn, projector_version)
     if not conn.in_transaction:
-        with conn:
-            conn.execute("BEGIN")
+        with _read_transaction(conn):
             return read_claim_candidate_details(conn, candidate_id, projector_version)
     snapshot = _read_snapshot(conn, projector_version)
     candidate = snapshot.record("claim_candidates", candidate_id)
@@ -1389,8 +1406,7 @@ def read_candidate_sets(conn, belief_id, projector_version):
         raise ValueError("live/retained sets require explicit projector 3")
     require_projector_schema(conn, projector_version)
     if not conn.in_transaction:
-        with conn:
-            conn.execute("BEGIN")
+        with _read_transaction(conn):
             return read_candidate_sets(conn, belief_id, projector_version)
     belief = _read_snapshot(conn, projector_version).belief(belief_id)
     if belief is None:

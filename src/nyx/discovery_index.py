@@ -152,9 +152,8 @@ def reconcile(conn, *, as_of):
         raise ValueError('schema 6 owner required')
     if conn.in_transaction:
         raise RuntimeError('reconciliation requires its own transaction')
-    with conn.append_lock, conn:
+    with conn.append_lock, storage._write_transaction(conn):
         conn.reconciled = False
-        conn.execute('BEGIN IMMEDIATE')
         for selected in ('2', '3', '4'):
             if selected in conn.indexed_projectors:
                 storage._rebuild_locked(conn, as_of, selected)
