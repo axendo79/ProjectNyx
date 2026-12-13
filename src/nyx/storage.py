@@ -334,6 +334,10 @@ def _require_reconciled(conn):
     ready = {v for v, in conn.execute('SELECT projector_version FROM o3_builds')}
     if ready != desired:
         raise RuntimeError('discovery configuration differs from ready publications')
+    if desired:
+        from .discovery_index import anchor
+        for selected in desired:
+            anchor(conn, projector_version=selected)
 
 
 def safe_append_event(conn: sqlite3.Connection, envelope: Envelope, payload: Payload,
@@ -974,6 +978,10 @@ def _publish_delta(conn: sqlite3.Connection, version: str, position: int, delta)
                 (version, relation["target_candidate_id"], relation["event_id"],
                  relation["relation"], position))
 
+    if version in (getattr(conn, 'indexed_projectors', None) or ()):
+        from .discovery_index import publish_delta
+        publish_delta(conn, delta, position, projector_version=version)
+
 
 def _pending_events(conn: sqlite3.Connection, position: int, *, limit: int = -1):
     if not conn.in_transaction:
@@ -1073,35 +1081,56 @@ def rebuild_projection(conn: sqlite3.Connection, as_of: str,
     No reads of derived rows or progress authorize reconstruction. On any failure
     the previous publication remains committed and available with stale labels.
     """
-    projector = _snapshot_projector(projector_version)
-    if projector_version == "3":
-        require_projector_schema(conn, projector_version)
-    cutoff = _instant(as_of, "as_of")
+    _snapshot_projector(projector_version)
     if conn.in_transaction:
         raise RuntimeError("recovery requires its own transaction")
     with conn:
         conn.execute("BEGIN IMMEDIATE")
-        _require_reconciled(conn)
-        if projector_version == "3":
-            _initialize_forward_freshness(conn)
-        log = _pending_events(conn, 0)
-        for table, _ in _RECORD_TABLES.values():
-            conn.execute(f"DELETE FROM {table} WHERE projector_version = ?", (projector_version,))
-        if projector_version in ("2", "3"):
-            conn.execute("DELETE FROM committed_roots WHERE projector_version=?", (projector_version,))
-            conn.execute("DELETE FROM committed_nodes WHERE projector_version=?", (projector_version,))
-        if projector_version == "3":
-            conn.execute("DELETE FROM candidate_relations WHERE projector_version=?", (projector_version,))
-        conn.execute("DELETE FROM derived_progress WHERE projector_version = ?", (projector_version,))
-        snapshot = (committed.Snapshot() if projector_version == "2"
-                    else forward.Snapshot() if projector_version == "3"
-                    else projection.Snapshot({}, projector_version=projector_version))
-        for next_position, envelope, payload in log:
-            if _instant(envelope.recorded_at, "recorded_at") > cutoff:
-                break
-            delta = projector.reduce(snapshot, envelope, payload, as_of)
-            snapshot = snapshot.apply(delta, next_position)
-            _publish_delta(conn, projector_version, next_position, delta)
+        desired = getattr(conn, 'indexed_projectors', None)
+        if desired is not None and projector_version not in desired:
+            if conn.execute('SELECT 1 FROM o3_builds WHERE projector_version=?', (projector_version,)).fetchone():
+                raise RuntimeError('explicit discovery reconciliation required')
+        return _rebuild_locked(conn, as_of, projector_version)
+
+
+def _rebuild_locked(conn, as_of, projector_version):
+    projector = _snapshot_projector(projector_version)
+    if projector_version == "3":
+        require_projector_schema(conn, projector_version)
+    cutoff = _instant(as_of, "as_of")
+    enrolled = projector_version in (getattr(conn, 'indexed_projectors', None) or ())
+    if enrolled:
+        from . import discovery_index
+        discovery_index._clear(conn, projector_version)
+        discovery_index._genesis(conn, projector_version)
+    if projector_version == "3":
+        _initialize_forward_freshness(conn)
+    log = _pending_events(conn, 0)
+    for table, _ in _RECORD_TABLES.values():
+        conn.execute(f"DELETE FROM {table} WHERE projector_version = ?", (projector_version,))
+    if projector_version in ("2", "3"):
+        conn.execute("DELETE FROM committed_roots WHERE projector_version=?", (projector_version,))
+        conn.execute("DELETE FROM committed_nodes WHERE projector_version=?", (projector_version,))
+    if projector_version == "3":
+        conn.execute("DELETE FROM candidate_relations WHERE projector_version=?", (projector_version,))
+    conn.execute("DELETE FROM derived_progress WHERE projector_version = ?", (projector_version,))
+    snapshot = (committed.Snapshot() if projector_version == "2"
+                else forward.Snapshot() if projector_version == "3"
+                else projection.Snapshot({}, projector_version=projector_version))
+    for next_position, envelope, payload in log:
+        if _instant(envelope.recorded_at, "recorded_at") > cutoff:
+            break
+        delta = projector.reduce(snapshot, envelope, payload, as_of)
+        snapshot = snapshot.apply(delta, next_position)
+        _publish_delta(conn, projector_version, next_position, delta)
+    if enrolled:
+        discovery_index.anchor(conn, projector_version=projector_version)
+        expected = discovery_index.membership(snapshot, projector_version=projector_version)
+        for table, rows in expected.items():
+            actual = conn.execute(f'SELECT * FROM o3_{table} WHERE projector_version=? ORDER BY 3',
+                                  (projector_version,)).fetchall()
+            if actual != rows:
+                raise integrity.IntegrityError('reconstructed membership mismatch')
     return snapshot.beliefs()
 
 

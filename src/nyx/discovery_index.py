@@ -100,3 +100,64 @@ def anchor(conn, *, projector_version):
                           (position,)).fetchone() != (eid, digest)):
         raise Unavailable('invalid_anchor')
     return position, eid, digest
+
+
+def _clear(conn, projector_version):
+    for table in ('o3_builds', 'o3_mentions', 'o3_beliefs', 'o3_subjects'):
+        conn.execute(f'DELETE FROM {table} WHERE projector_version=?', (projector_version,))
+
+
+def _genesis(conn, projector_version):
+    conn.execute('INSERT INTO o3_builds VALUES (?, ?, 0, NULL, NULL)', (projector_version, INDEX_FORMAT))
+
+
+def publish_delta(conn, delta, position, *, projector_version):
+    """Write changed associations in the projection transaction, never append."""
+    require_discovery_projector(projector_version=projector_version)
+    if not conn.in_transaction:
+        raise RuntimeError('joint publication requires a transaction')
+    for sid, subject in delta.entities.items():
+        conn.execute('INSERT INTO o3_subjects VALUES (?,?,?,?,?,?)',
+                     (projector_version, sid, _key(sid), _lifecycle(subject),
+                      subject['constituting_mention_id'], subject['event_id']))
+    for mid, mention in delta.mentions.items():
+        conn.execute('INSERT INTO o3_mentions VALUES (?,?,?,?,?,?)',
+                     (projector_version, mid, _key(mid), mention['subject_id'],
+                      _key(mention['text']), mention['event_id']))
+    for bid, belief in delta.beliefs.items():
+        prop = belief['property_id']
+        # Ordinary candidate additions and endings do not change the container.
+        row = (projector_version, bid, _key(bid), belief['subject_id'], prop,
+               _key(prop), _lifecycle(belief))
+        prior = conn.execute('SELECT * FROM o3_beliefs WHERE projector_version=? AND belief_id=?',
+                             (projector_version, bid)).fetchone()
+        if prior is None:
+            conn.execute('INSERT INTO o3_beliefs VALUES (?,?,?,?,?,?,?)', row)
+        elif prior != row:
+            raise IntegrityError('inconsistent discovery belief association')
+    result = conn.execute(
+        'UPDATE o3_builds SET log_position=?, event_id=?, event_hash='
+        '(SELECT event_hash FROM events WHERE rowid=? AND event_id=?) '
+        'WHERE projector_version=? AND index_format=? AND log_position=?',
+        (position, delta.event_id, position, delta.event_id, projector_version, INDEX_FORMAT, position-1))
+    if result.rowcount != 1:
+        raise Unavailable('missing or inconsistent build anchor')
+
+
+def reconcile(conn, *, as_of):
+    """Explicitly rebuild requested pairs and disable removed versions atomically."""
+    from . import storage, writer
+
+    if not isinstance(conn, writer.WriterConnection) or conn.owner_lock is None or conn.indexed_projectors is None:
+        raise ValueError('schema 6 owner required')
+    if conn.in_transaction:
+        raise RuntimeError('reconciliation requires its own transaction')
+    with conn.append_lock, conn:
+        conn.reconciled = False
+        conn.execute('BEGIN IMMEDIATE')
+        for selected in ('2', '3', '4'):
+            if selected in conn.indexed_projectors:
+                storage._rebuild_locked(conn, as_of, selected)
+            else:
+                _clear(conn, selected)
+    conn.reconciled = True
