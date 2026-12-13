@@ -63,7 +63,12 @@ def location(path, *, fresh=False):
     local_path(path)
     for parent in reversed(path.parents):
         plain(parent, folder=True)
-        require(not (parent / 'nyx-local.json').exists() and not (parent / memory.META).exists())
+        for marker in ('nyx-local.json', memory.META, 'nyx-runtime.json'):
+            try:
+                (parent / marker).lstat()
+            except FileNotFoundError:
+                continue
+            raise ValueError('nested installation or data directory')
     if fresh:
         require(not path.exists() and not path.is_symlink() and not path.is_junction())
     else:
