@@ -6,6 +6,24 @@ contains a Python/SQLite implementation of the legacy walking skeleton and
 [stage two](decisions/0023-stage-two-contract.md), exercised through Python APIs,
 a read-only inspection CLI, and tests.
 
+## Assignment 004 local service preview
+
+[Development state, backlog and decision register](design/development.md)
+
+Try `python -IB scripts/local_demo.py --projector-version 3` from the
+checkout and repeat with `4`. The disposable demo starts a loopback service,
+records evidence, exits the client and recovers the same event from a new
+session and after server restart. All model replies are simulated.
+
+The [operator guide](examples/local/README.md) covers the standard-library
+installation, authenticated JSON Lines and HTTP calls, separate agent
+stores, batched ingestion and recall, historical evidence, backup, restoration
+and local inference adapters. The service is for controlled synthetic use
+on a trusted host. It has no public listener. Check the
+[measurements](design/assignment-004/evaluation.md) and
+[release checklist](design/assignment-004/README.md) before considering
+any wider use.
+
 ## Assignment 003 experimental agent client
 
 Run `python -IB scripts/agent_demo.py --projector-version 3` from the
@@ -596,8 +614,10 @@ observed clock and threshold with units. Every attempt rechecks; recovery has no
 latch or acknowledgment. The production threshold is a named constant requiring
 an ADR amendment to change. `init_db`'s `clock` and `threshold` arguments are test
 seams, not runtime configuration. Fixture/probe clocks are explicitly injected.
-No cross-process submission transport, historical-import override or new-store
-recovery procedure is implemented.
+The kernel provides no cross-process transport or historical-import
+override. The [local service](examples/local/README.md) wraps ordinary
+submissions in an isolated application and restores its own disposable
+fixtures into fresh directories.
 
 ## Inspect an existing store
 

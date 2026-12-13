@@ -16,6 +16,23 @@ relitigated, it has an ADR in `decisions/` and this file points at it.
 
 ---
 
+## Local service deployment — open, experimental
+
+The [operator guide](examples/local/README.md) documents a local supervisor
+for dedicated synthetic homes. Per-agent credentials and writer ownership
+separate requests and stores. The host owner controls files, keys and the
+listener. Loopback has no server authentication or transport encryption.
+Sessions share their agent's permissions. Hardware capacity, hostile local
+tenancy, remote transport, operational key custody and multi-store disaster
+recovery remain unverified. No operational adoption is implied.
+
+Bounded messages and result packing leave historical audit work dependent
+on store contents. A mixed read batch shares a verified snapshot. An
+ordered write batch can stop after individual commits, including an append
+whose publication is still pending. Keep exact requests and trusted receipts.
+See the [costs](design/assignment-004/evaluation.md) and
+[release decisions](design/assignment-004/README.md).
+
 ## Agent evidence and client limits — open, experimental
 
 The [Assignment 003 client](examples/AGENT_MEMORY.md) exercises isolated
@@ -202,8 +219,9 @@ persisted tip automatically, without a latch. Committed retries compare every
 caller-owned field, including all source.config, and return the original pair.
 `tests/test_sole_writer.py` covers injected clocks/thresholds, field classification,
 semantic conflicts, read-only access, restart, publication failure and lock release
-after killing the owning subprocess. Cross-process transport and historical-import
-and new-store recovery procedures remain unbuilt and are not authorized here.
+after killing the owning subprocess. The kernel has no transport or
+historical-import override. Assignment 004 demonstrates application-level
+submission and recovery only for its own isolated synthetic homes.
 
 ### External source-report scope — O2, slice 1 resolved
 **Resolved for ADR 0031 slice 1:** the accepted
