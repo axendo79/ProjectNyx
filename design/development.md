@@ -7,6 +7,11 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [030 first recall study](assignment-030/README.md) on
+`codex/assignment-030` separates the cost of opening an audited snapshot
+from the first and repeated searches. Discovery details for projectors
+3 and 4 now materialize the belief once per call.
+
 The [029 rehearsal](assignment-029/README.md) on `codex/assignment-029`
 checks two independent agent restores. Both pass at backup time.
 The later receipts expose a missing correction in one copy.
@@ -128,7 +133,7 @@ before requesting stronger custody, freshness or recovery guarantees.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P1 | Canonical encoding dominates node hashing and reuse moved error boundaries. Profile the first read of a wide or dense result separately from its audit. | Keep exact serialization and full reconstruction unchanged. Report allocation and timing regressions. |
+| P1 | First recall still repeats work across distinct beliefs. Check wide historical queries for redundant traversal of all ending relations. | Compare live and replay at the same prefix. Preserve exact evidence, cutoff and error behavior. Never share derived results across views. |
 | P1 | A successful restore says nothing about replies lost during ingestion. Rehearse a real interrupted writer and restart from retained requests across sessions. | Identify committed, pending and absent requests without resubmitting, leaking another agent’s data or treating the original as a repair target. |
 | P2 | Assess common source overlap for caller-supplied paths. | Show shared event references separately from claimed independence. No automatic standing or trust changes. |
 | P2 | Display pages need a complete upstream answer. Characterize oversize single rows and queries outside parent item limits. | Refuse incomplete evidence, preserve attribution, report practical bounds and avoid durable paging state. |

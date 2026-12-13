@@ -67,7 +67,15 @@ def test_transaction_local_read_work(fixture):
         def detail():
             return discovery.read_details(reader, handle=handle, projector_version=selected)
         got, trace = probe.traced(reader, detail)
-        assert trace['relations'] == 3 and trace['roots'] == 2
+        assert trace['relations'] == 3 and trace['roots'] == 1
+        assert trace['node_reads'] == trace['distinct_nodes']
+        assert {k: got[k] for k in expected} == expected
+        # The belief and both partitions must remain separately editable.
+        before = hashing.canonical_json(got['belief'])
+        got['live'][0]['supporting_events'].append('caller')
+        got['retained'][0]['candidate']['superseding_events'].clear()
+        assert hashing.canonical_json(got['belief']) == before
+        assert not reader.in_transaction and reader.total_changes == 0
         got['live'][0]['value'] = 'caller edit'
         assert all(c['value'] != 'caller edit' for c in got['belief']['claim_candidates'])
         assert read() == expected

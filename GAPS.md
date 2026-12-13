@@ -36,7 +36,11 @@ content and candidate keys for the two forward projectors. Empty objects,
 rekeyed members and type substitutions in one index now fail. A named
 read cannot detect a missing global key without a surviving reference
 or an unrelated alias elsewhere. Independent full verification remains
-necessary. Historical audit work and per-row relation costs remain.
+necessary. [First recall measurements](design/assignment-030/README.md)
+show fewer node reads when discovery detail reuses its own snapshot
+and decoded belief. Every candidate still requires an index check and
+relation lookup. Separate calls, wide searches and historical verification
+can still be expensive.
 
 ## Local service deployment — open, experimental
 
