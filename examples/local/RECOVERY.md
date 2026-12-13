@@ -75,6 +75,37 @@ Verify the source separately and take a new backup under a fresh name
 if possible. If the source home is gone, use a separately exported
 archive with a previously retained portable pin.
 
+## Restore the checked image
+
+Use `restore-backup` with the original saved SHA-256 from `backup`.
+It repeats verification under the home lock, then initializes a new
+single-agent destination from the same verified private image. An
+earlier `check-backup` remains useful for inspection but is optional.
+The restore never accepts `--internal-only`.
+
+```bash
+restored="$lab/recovered"
+"$py" -IBS scripts/local_recovery.py restore-backup --home "$root" --agent observer \
+  --name weekly --max-db-bytes 67108864 --expected-sha256 "$expected" --destination "$restored"
+```
+
+Use a fresh sibling directory outside the service home. Confirm
+`restored` and `expected_sha256_checked` are true and check the two
+positions and `stale`. The restored home has fresh keys, the selected
+agent and the source home's configured projector and resource profile.
+Pending work stays pending. Compare the original external event receipts
+before any explicit recovery on the new copy. Do not overwrite or repair
+a partial destination after interruption. Preserve it and use another
+fresh location.
+
+The expected digest covers the input database image. It does not bind
+the name, home configuration, operator, originating machine or recovery
+time. Compare those separately with the intended recovery record. A
+SQLite backup to the new directory can change physical bytes. Verify
+logical content and event hashes there. Use [portable export](#export-and-restore-exercise)
+with its separately retained pin if you must recover without the original
+home descriptor and archive layout.
+
 ## Export and restore exercise
 
 This Bash walkthrough uses a fresh directory and the standard library.

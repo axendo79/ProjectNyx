@@ -65,7 +65,10 @@ and any future private source-only work separate from public evidence.
 
 Before the home-relative restore, [check the named copy](RECOVERY.md#check-a-named-backup)
 against the saved backup receipt. Rehearse a missing last file and an
-unpublished suffix on disposable copies. Record whether the selected
+unpublished suffix on disposable copies. Switch between two valid synthetic snapshots under one label. Require
+the old digest to reject the replacement before destination creation.
+[Restore the checked image](RECOVERY.md#restore-the-checked-image)
+using the intended independent receipt. Record whether the selected
 archive is consistent and whether its expected digest was checked.
 Preserve the original, the failed attempt and the independent receipt.
 

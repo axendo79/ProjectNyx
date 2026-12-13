@@ -200,7 +200,8 @@ assert report['tip'] == report['published'] == 2 and not report['stale']
 print('Named copy verified at position 2')
 PY
 restored="$lab/recovered"
-"${ctl[@]}" restore --home "$root" --agent observer --name weekly --destination "$restored"
+"$py" -IBS scripts/local_recovery.py restore-backup --home "$root" --agent observer \
+  --name weekly --max-db-bytes 67108864 --expected-sha256 "$expected" --destination "$restored"
 "${ctl[@]}" recover --home "$restored" --agent observer
 "${ctl[@]}" verify --home "$restored" --agent observer > "$lab/audit"
 "${ctl[@]}" stdio --home "$restored" --key-file "$restored/keys/read-observer.key" < "$lab/query" > "$lab/second"
@@ -220,7 +221,9 @@ PY
 Stop on any failure above. The 64 MiB example cap applies to the
 database file. See [checking a named backup](RECOVERY.md#check-a-named-backup)
 for scratch space, independent custody, pending events and interruption.
-Preserve any partial copy. A second backup requires a new name.
+Preserve any partial copy. A second backup requires a new name. The [digest-bound restore](RECOVERY.md#restore-the-checked-image)
+rechecks the expected SHA-256 as part of creating the destination. The
+older `local_memory.py restore` command cannot enforce a saved digest.
 
 A backup is a per-agent SQLite snapshot, identity manifest and checksum
 under `archives/agent-NAME/copy-LABEL`. Both names are prevalidated.
