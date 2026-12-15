@@ -142,7 +142,10 @@ displayed every row under the largest tested number of homonyms.
 A [multi-page review](design/assignment-021/README.md) can recover
 all rows across a restart when the parent can still obtain the complete
 answer. It does not solve upstream truncation or an oversized individual
-row. The [display measurements](design/assignment-026/README.md)
+row. [Parent limit tests](design/assignment-036/README.md) show that
+a known subject can isolate a homonym. A single belief can still exceed
+the item budget, and a complete row can still overflow a prompt.
+The [display measurements](design/assignment-026/README.md)
 show less speculative encoding. Evidence enumeration and the full audit
 remain necessary. Simple rows returned more complete results in 007. In 015 the column
 displays returned more complete results on a different workload. No default ordering,

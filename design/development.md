@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [036 parent limit study](assignment-036/README.md) on
+`codex/assignment-036` separates matching rows, UTF-8 evidence,
+ASCII frames and encoded prompts. No service limits changed.
+
 The [035 recovery checks](assignment-035/README.md) on
 `codex/assignment-035` interrupt recovery itself. A new reader sees
 the prior or complete new publication. The earlier reader stays pinned.
@@ -204,7 +208,7 @@ completion markers with the maintainer.
 | P1 | One pending correction survives interrupted recovery. Check longer pending tails across multiple sessions and independent agent restores. | Compare saved receipts and frame coverage with the original ordered log before and after explicit recovery. Keep the archive unchanged. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |
-| P2 | Display pages need a complete upstream answer. Characterize oversize single rows and queries outside parent item limits. | Refuse incomplete evidence, preserve attribution, report practical bounds and avoid durable paging state. |
+| P2 | The trusted parent can return evidence that exceeds the encoded prompt budget. Evaluate offline prompt sizing before transport. | Preserve exact query, citations and alternatives. Separate byte measurements from tokenizer and device limits. |
 | P2 | Mixed batches share verification and warmed recalls made no further SQL calls. Profile session listings and trace at the output limit before adding more reuse. | Keep complete disclosures, strict byte limits, capability checks and write diagnostics. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
 | P2 | Parent-bound recall is available. External applications still need actor and source mappings and disclosure review. | Use explicit attribution, refuse unsupported source classes, and keep other systems optional. |

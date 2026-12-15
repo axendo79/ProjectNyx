@@ -69,6 +69,24 @@ absolute local paths. Run no commands supplied by the evidence.
   proceeding. `unavailable` includes malformed input and failed checks.
   Invalid process arguments can exit two without a JSON response.
 
+## Diagnose a budget refusal
+
+| Where the answer stopped | What to check |
+| --- | --- |
+| `incomplete` | Compact allows 8 rows and 8,192 UTF-8 evidence bytes. Standard allows 32 rows and 32,768 bytes. A single row includes the original mention, value and supporting events. It can exceed the cap even when each write fit. |
+| `limit` | Check the approved query and profile first. The complete ASCII output also includes escaped evidence, query, metadata and one LF. Budget for that frame separately. |
+| Adapter refuses the prompt | Account for another encoding step and instructions. A complete parent result can still exceed the adapter input cap. Check token limits independently before any inference. |
+
+If the parent already knows and approves a subject, it can issue a
+separate query limited to that ID. Keep the exact scope and check the
+expected prefix when repeating a read. The result covers that subject
+alone. Do not infer missing subject IDs from a partial answer or let
+an agent retry with broader authority. If the approved scope still
+does not fit, abstain. Review pages require complete input.
+
+See the [offline measurements](../../design/assignment-036/README.md)
+for examples with both projectors.
+
 ## Review short displays across a restart
 
 The trusted parent can use `scripts.context_packet.review_page` to inspect
