@@ -24,6 +24,10 @@ It cannot admit external mentions, propositions or classifications.
 Support for other writer vocabularies needs a separate decision.
 Freshness relative to the original filesystem remains unchecked.
 Verifying the full captured history costs time and storage on rescans.
+[Decoded field search](design/assignment-042/README.md) covers selected
+formats. Roles and sessions come from untrusted text. Escaped fields
+can require a whole encoded field as evidence. No general export
+schema, message identity or browser rendering is inferred.
 
 ## Historical audit cost — open
 

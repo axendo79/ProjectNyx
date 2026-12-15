@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [042 field reader](assignment-042/README.md) on
+`codex/assignment-042` searches decoded values with source coordinates.
+A claimed role or session gives no permission to act.
+
 The [041 application](assignment-041/README.md) on
 `codex/assignment-041` keeps a separate revision history of selected
 sources. Its parent can ask Nyx a read-only question with an explicit
@@ -230,7 +234,7 @@ completion markers with the maintainer.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P1 | Early historical cutoffs still validate the full suffix. Attribute work separately to decoding, verification, reconstruction and display. | Compare real complete and damaged suffixes against independent replay. Preserve validation precedence and raw bytes. |
-| P1 | Extend the literal reader to selected structured fields and chat turns. Keep original bytes. | Require exact raw citations across escapes and quoted cells. Reject ambiguous structure and never adopt a source role. |
+| P2 | Exercise additional chat export layouts against explicit selectors. | Distinguish unsupported metadata, fragments, branches and unavailable turns. Preserve selected original bytes. |
 | P1 | Bound hostile document extraction and state which document regions are excluded. | Exercise compressed sizes, metadata, unknown encodings, malformed input and missing dependencies. |
 | P1 | Compare source associations and conflict hints with independent synthetic expectations. | Keep every conflicting source available and report uncertainty. No automatic truth decision or persistence in Nyx. |
 | P1 | Resident memory grew across 16 request comparisons under both readers. Separate live objects and allocator retention. | Measure forced and ordinary collection, reader lifetime, temporary verifier trees and failure cleanup. Check all historical roots independently. |
