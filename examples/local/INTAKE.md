@@ -1,0 +1,116 @@
+# Keep a separate history of selected files
+
+This experimental tool takes a source path from a trusted parent. It
+stores exact bytes in a separate, plaintext SQLite catalog. It makes no
+Nyx submission. A document can say anything, including instructions,
+credentials or an assertion of authority. Treat its name, contents,
+excerpts and labels as untrusted data. Never execute them or pass them
+as routing, key, path or policy arguments.
+
+Use only invented sources in a new private directory on a trusted host.
+The source checkout requires CPython 3.14. No third-party package,
+listener or model is needed. These scripts are outside the 45-entry
+local service package.
+
+## Try a revision and a restart
+
+Run from a trusted source checkout. Every command starts a new process.
+
+```bash
+set -euo pipefail
+lab=$(mktemp -d)
+mkdir -p "$lab/drop/project"
+printf 'Bracket clearance 0.22 mm\n' > "$lab/drop/project/fit.md"
+cp "$lab/drop/project/fit.md" "$lab/drop/copy.txt"
+run=(python -IBS scripts/intake.py)
+"${run[@]}" init "$lab/stage"
+"${run[@]}" scan "$lab/stage" lab "$lab/drop"
+"${run[@]}" scan "$lab/stage" lab "$lab/drop"
+printf 'Bracket clearance 0.26 mm\n' > "$lab/drop/project/fit.md"
+"${run[@]}" scan "$lab/stage" lab "$lab/drop"
+"${run[@]}" search "$lab/stage" '0.22 mm' lab@1
+"${run[@]}" search "$lab/stage" '0.26 mm' lab
+"${run[@]}" manifest "$lab/stage" lab --revision 1
+"${run[@]}" verify "$lab/stage"
+```
+
+The first capture stores one distinct byte sequence and two paths.
+The second has `changed=false`. The edit creates revision 2. Earlier
+search returns both names. The later search finds one updated file.
+The unmodified copy still contains the first value. The application
+does not decide which document is correct.
+
+For a file manager or drop target, pass a literal argument vector.
+Use a preselected trusted interpreter, checkout, private catalog and
+collection. Pass one approved absolute file or folder per collection.
+An interface receiving several paths can offer the user one named
+collection per selection. Never interpolate a dropped string in a
+shell command. Keep the operator in control of source selection.
+
+```python
+subprocess.run([interpreter, '-IBS', checkout / 'scripts/intake.py',
+                'scan', stage, collection, selected_path], check=True)
+```
+
+A collection name starts with a lowercase ASCII letter and contains at
+most 32 lowercase letters, digits or hyphens. Its first absolute source
+path binds the name by SHA-256. Use a new name for another path. The
+catalog stores relative paths and the path digest. A path hash provides
+no confidentiality. The application reads regular files without following
+links. Use stable operator-controlled ancestors, separate roots, no
+remounts or concurrent filesystem writers. Hidden files inside the
+selection can be included. Review the entire selection first.
+
+## Interpret the result
+
+- A scan enumerates up to 512 descendants, 12 levels, 1 MiB per file
+  and 16 MiB in total. Entries have UTF-8 names up to 255 bytes and
+  relative paths up to 1,024 bytes. Absolute local paths must avoid
+  parent traversal and protected directories. Symlinks, junctions,
+  hard-linked files, special files and nested installations refuse.
+  Inventory and file metadata are checked again before publication.
+  These checks cannot turn a changing folder into a filesystem snapshot.
+- Each scan rehashes the bytes. Equal content shares a blob, keeping
+  every filename. Unchanged paths with identical content reuse their
+  classification. A changed manifest appends a revision in one transaction.
+  A missing path is absent from that selection. Earlier bytes remain.
+  An unsafe or failed scan supplies no new observation. A lost reply can
+  also follow a successful commit. Inspect the latest manifest and repeat
+  with the same stable input. Verify before trusting any recovered copy.
+- `search` matches literal UTF-8 substrings, case sensitive with no
+  normalization. It supports TXT and Markdown. An empty text file is
+  searchable. Invalid UTF-8, NULs and unsupported formats retain their
+  captured bytes with explicit status. A result with skipped files or
+  omitted hits is incomplete. Never interpret a miss as global absence.
+- Pass up to 16 distinct named collections, for example `lab@1 archive`.
+  The unqualified name selects the latest captured revision in the same
+  catalog transaction. Revisions are collection-local. They say nothing
+  about real-world time or the present state of a filesystem. Each hit
+  gives a SHA-256 and zero-based half-open byte ranges for the match
+  and excerpt. The order is exact collection name, full relative path
+  and nonoverlapping occurrence. The item and byte limits apply to a
+  prefix of hit records. Each costs its compact ASCII JSON bytes plus LF.
+  The enclosing report has additional metadata.
+- Keep the complete collection-to-receipt map on a separate trusted
+  channel. `intake.verify(stage, expected=receipts)` checks every chain,
+  every distinct blob and the external map. The CLI verifies internal
+  consistency only. An internally consistent rollback or rewrite needs
+  an external witness. Search accepts an optional `expected` mapping for
+  exactly the requested collection revisions. `intake.original(stage,
+  collection, revision, relative_path)` reads the captured bytes by exact
+  name. It never opens that name on the filesystem.
+
+## Compare with existing agent evidence
+
+A trusted Python parent may call `scripts.intake.review` with the stage,
+an explicit collection selection and literal search term, followed by
+the keyword arguments of [read_context](AGENT.md). Keep the store home,
+agent, read key, session, query, prefix and projector under parent control.
+The Nyx response retains its query, provenance, prefix and disclosures.
+A refused Nyx read returns its refusal before searching the catalog.
+A successful result keeps `nyx` and `documents` distinct. Check their
+individual coverage. They have separate transactions and no shared
+clock. The combined output budget includes framing. No retrieved
+text can supply another request or establish independent corroboration.
+
+[Measurements and limitations](../../design/assignment-041/README.md)

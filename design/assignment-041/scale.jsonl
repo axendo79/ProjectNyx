@@ -1,0 +1,3 @@
+{"capture":[9.6,20.53],"change":[3.97,8.68],"database":[159744,180224],"files":16,"first":[1.51,1.52],"hit_bytes":293,"peak_kib":21748,"rescan":[3.09,3.1],"second":[1.04,1.05],"source_bytes":131072}
+{"capture":[19.04,23.3],"change":[18.85,22.11],"database":[1163264,1200128],"files":128,"first":[8.62,8.64],"hit_bytes":293,"peak_kib":22152,"rescan":[28.53,28.6],"second":[4.64,4.64],"source_bytes":1048576}
+{"capture":[70.17,78.17],"change":[40.46,44.69],"database":[3448832,3522560],"files":384,"first":[9.95,9.96],"hit_bytes":293,"peak_kib":23160,"rescan":[58.11,58.12],"second":[9.26,9.27],"source_bytes":3145728}
