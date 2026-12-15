@@ -30,10 +30,14 @@ class Snapshot(committed.Snapshot):
         return result
 
     def candidate_sets(self, belief_id):
+        return self._candidate_sets(belief_id, self.relations)
+
+    def _candidate_sets(self, belief_id, read_relations):
+        """Partition against this snapshot's complete ending map, checking each member."""
         belief = self.belief(belief_id)
         if belief is None:
             return None
-        relations = self.relations()
+        relations = read_relations()
         live, retained = [], []
         for candidate in belief["claim_candidates"]:
             ending = relations.get(candidate["claim_candidate_id"])
@@ -41,7 +45,7 @@ class Snapshot(committed.Snapshot):
             if ending is None:
                 live.append(candidate)
             else:
-                retained.append({"candidate": candidate, "ending_relation": ending})
+                retained.append({"candidate": candidate, "ending_relation": ending.copy()})
         return {"live": live, "retained": retained}
 
 

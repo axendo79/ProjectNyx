@@ -225,6 +225,7 @@ class View:
         self.db, self.sources = db, sources
         self.projector_version = projector_version
         self.snapshot = None
+        self._endings = None
         self.details = {}
         self.named = {}
         self.matches = {}
@@ -269,11 +270,18 @@ class View:
             for match in matches:
                 yield mention, match
 
+    def _replay_relations(self):
+        # The immutable replay and its verified input belong to just this view.
+        # Assign only after a complete walk, including when no claims ended.
+        if self._endings is None:
+            self._endings = self.snapshot.relations()
+        return self._endings
+
     def candidates(self, match):
         bid = match['belief_id']
         if bid not in self.details:
             if self.snapshot is not None:
-                detail = self.snapshot.candidate_sets(bid)
+                detail = self.snapshot._candidate_sets(bid, self._replay_relations)
             else:
                 detail = discovery.read_details(self.db, handle=match['handle'],
                                                 projector_version=self.projector_version)
@@ -289,8 +297,10 @@ class View:
                 entry = storage.read_claim_candidate_details(self.db, candidate_id, self.projector_version)
             else:
                 record = self.snapshot.record('claim_candidates', candidate_id)
-                entry = None if record is None else dict(candidate=record,
-                    ending_relation=self.snapshot.relations().get(candidate_id))
+                entry = None
+                if record is not None:
+                    ending = self._replay_relations().get(candidate_id)
+                    entry = dict(candidate=record, ending_relation=None if ending is None else ending.copy())
             self.named[candidate_id] = entry
         entry = self.named[candidate_id]
         if entry is None:

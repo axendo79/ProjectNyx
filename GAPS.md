@@ -104,6 +104,10 @@ to successful calls and does not bound the cost of creating the result.
 retry. Full verification and replay still have substantial allocation and
 CPU costs. A ceiling on event count cannot establish device capacity.
 
+The [historical agent view](design/assignment-034/README.md) reuses its
+own reconstructed ending map. It still walks the selected event chain
+and checks all relevant candidates. A later view requires fresh work.
+
 Bounded messages and result packing leave historical audit work dependent
 on store contents. A mixed read batch shares a verified snapshot. An
 ordered write batch can stop after individual commits, including an append
