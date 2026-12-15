@@ -7,6 +7,11 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [041 application](assignment-041/README.md) on
+`codex/assignment-041` keeps a separate revision history of selected
+sources. Its parent can ask Nyx a read-only question with an explicit
+selector uninfluenced by source contents.
+
 The [040 comparison](assignment-040/README.md) on
 `codex/assignment-040` checks exact repeated request pairs
 within one verified snapshot. Trials 034 through 040 now have
@@ -225,7 +230,9 @@ completion markers with the maintainer.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P1 | Early historical cutoffs still validate the full suffix. Attribute work separately to decoding, verification, reconstruction and display. | Compare real complete and damaged suffixes against independent replay. Preserve validation precedence and raw bytes. |
-| P1 | Start 041 with reversible intake of explicitly selected synthetic sources. Keep original bytes and separate extraction from admission. | Reconcile exact references, duplicates and revisions after restart. Refuse unsafe paths and preserve failures without making content authoritative. |
+| P1 | Extend the literal reader to selected structured fields and chat turns. Keep original bytes. | Require exact raw citations across escapes and quoted cells. Reject ambiguous structure and never adopt a source role. |
+| P1 | Bound hostile document extraction and state which document regions are excluded. | Exercise compressed sizes, metadata, unknown encodings, malformed input and missing dependencies. |
+| P1 | Compare source associations and conflict hints with independent synthetic expectations. | Keep every conflicting source available and report uncertainty. No automatic truth decision or persistence in Nyx. |
 | P1 | Resident memory grew across 16 request comparisons under both readers. Separate live objects and allocator retention. | Measure forced and ordinary collection, reader lifetime, temporary verifier trees and failure cleanup. Check all historical roots independently. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |
@@ -244,6 +251,11 @@ completion markers with the maintainer.
 | Admitted source types and application mappings | Existing ordinary synthetic observations and read-only adapter checks | New evidence classes or silently relabeled sources |
 | Epistemic rules and importance | Temporary client review paths, display choices and reproducible comparisons | Durable priority, automatic invalidation, new truth or retention semantics |
 | Target devices, models, evaluation independence | Mock replies, platform CI and public synthetic probes | Hardware claims, live model trials or protected evaluation access |
+
+External source admission remains limited to the reviewed public ADR
+policy. The staging catalog has no permission to submit evidence, even
+when its source was supplied by an authenticated operator. Wider
+vocabularies, private storage and source trust need separate decisions.
 
 Keep private review details out of public records. Record any changed
 decision only after explicit authorization and any required ratification.

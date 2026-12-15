@@ -16,6 +16,15 @@ relitigated, it has an ADR in `decisions/` and this file points at it.
 
 ---
 
+## External files and agent evidence — experimental
+
+[File staging](design/assignment-041/README.md) supports explicit
+source selection and a separate comparison with authorized Nyx reads.
+It cannot admit external mentions, propositions or classifications.
+Support for other writer vocabularies needs a separate decision.
+Freshness relative to the original filesystem remains unchecked.
+Verifying the full captured history costs time and storage on rescans.
+
 ## Historical audit cost — open
 
 [Assignment 012](design/assignment-012/README.md) bounds reuse of short

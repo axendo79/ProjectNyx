@@ -6,6 +6,14 @@ contains a Python/SQLite implementation of the legacy walking skeleton and
 [stage two](decisions/0023-stage-two-contract.md), exercised through Python APIs,
 a read-only inspection CLI, and tests.
 
+## Experimental document staging
+
+[Capture a synthetic folder](examples/local/INTAKE.md), retain exact
+source bytes, compare revisions and search selected snapshots. The
+[041 trial](design/assignment-041/README.md) uses a separate catalog.
+A trusted parent can compare this material with a read-only Nyx response.
+Imported content cannot submit observations or grant permissions.
+
 ## Controlled synthetic trial
 
 Start with the [local acceptance checklist](examples/local/ACCEPTANCE.md)
