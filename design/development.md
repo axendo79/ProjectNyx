@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [034 historical query study](assignment-034/README.md) on
+`codex/assignment-034` reuses complete ending relations within a
+single replay view. Full verification and per-candidate checks remain.
+
 The [033 overlap display](assignment-033/README.md) on
 `codex/assignment-033` identifies events shared across selected review
 paths. It makes no inference about independent corroboration.
@@ -142,6 +146,20 @@ Both P0 experiments from the 004 backlog now have executable checks.
 An independent receipt is still a prerequisite. Check the 005 ledger
 before requesting stronger custody, freshness or recovery guarantees.
 
+## Development resumed on 2026-12-15
+
+The maintainer authorized resumption. The December 13 entry below is
+a historical checkpoint. All 147 checkpoint files, branch tips,
+worktrees and the separate authority index matched. Retained trials
+are reconciled in order against [033](assignment-033/README.md).
+A passing trial does not by itself establish review or integration.
+
+After 040 the first ingestion work belongs in an isolated application
+with explicit provenance and reversible staging. Keep model inference
+disabled. Evaluate accuracy and missing evidence against simple controls.
+Record time, memory and storage costs, including regressions. Source
+classification must never change epistemic standing or grant authority.
+
 ## Maintainer pause on 2026-12-13
 
 Development is paused after [033](assignment-033/README.md). Resume
@@ -178,7 +196,7 @@ completion markers with the maintainer.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P1 | First recall still repeats work across distinct beliefs. Check wide historical queries for redundant traversal of all ending relations. | Compare live and replay at the same prefix. Preserve exact evidence, cutoff and error behavior. Never share derived results across views. |
+| P1 | The historical reader still loads the full log before selecting its cutoff. Measure repeated work in historical batches with mixed selectors and cutoffs. | Preserve full input checks, tied times and distinct view identities. Report costs against simple controls. |
 | P1 | Separate agent recoveries and interrupted single batches are covered. Check an interrupted recovery of an already pending copy. | Recover again from a verified image. Confirm append-only evidence and atomic publication. Keep original inputs unchanged. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |
