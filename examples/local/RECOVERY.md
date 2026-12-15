@@ -147,6 +147,11 @@ the batch length and number of distinct events.
   recovery on the working copy. A denied or unavailable result provides
   no receipt comparison.
 
+For independent coverage of attempted writes, [compare saved request
+frames](README.md#compare-saved-requests) on the restored copy with its
+fresh writer key. A complete set of successful receipts can still leave
+an absent request. Separate commands can observe different publications.
+
 An empty file or a failed or partial batch is not a set of successful
 replies. Use the [original request diagnostic](README.md#inspect-a-missing-write-reply)
 for a lost reply or an uncertain commit. Check empty archives with the

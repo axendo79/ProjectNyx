@@ -162,6 +162,42 @@ See the [recovery cases](../../design/assignment-016/README.md).
 For `denied` or `unavailable`, verify access and store health separately.
 No result authorizes an automatic retry. See the [limits](../../design/assignment-014/README.md).
 
+### Compare saved requests
+
+For several sessions belonging to one agent, use the trusted parent's
+original request frames. Keep those files private. To repeat the
+walkthrough's two-entry frame twice **without submitting it**, run
+
+```bash
+cat "$lab/request" "$lab/request" | "$py" -IBS scripts/local_check.py --home "$root" \
+  --journal-key "$root/keys/write-observer.key" --max-journal-bytes 65536
+```
+
+Expect two lists in `frames`, four `requests`, two `matched` positions
+and zero `unrepresented` IDs. Compare the repeated positions and hashes
+with the successful replies. This check opens no writer. It needs the
+agent's write capability because it checks confidential write inputs.
+
+- Supply original `submit` or `submit_many` envelopes as UTF-8 JSON
+  Lines. Use one frame per line with LF or CRLF. The final newline is
+  optional. Set a positive total byte cap including line endings.
+  Each frame can use 32,768 bytes excluding its line ending.
+- Compact accepts 4 entries per frame and 512 attempts in this check.
+  Standard accepts 12 and 2,048. Each retry counts again. A full store
+  plus retries can exceed the inspection cap. The check refuses the
+  journal as a whole. Do not silently discard attempts or claim that
+  separate comparisons share one snapshot.
+- Each inner list follows the original entry order. Interpret each state
+  using the [single-frame table](#inspect-a-missing-write-reply).
+  `matched` counts distinct matching positions, including pending ones.
+  `unrepresented` counts stored IDs absent from the input. A conflicting
+  attempt can name a stored ID without matching it.
+- Exit zero requires every occurrence published and the entire current
+  log represented by exact matches. On `attention` inspect every row
+  and the publication position. `denied` and `unavailable` disclose no
+  comparison. Quiesce writers and preserve the originals before any
+  separate recovery decision. Never resubmit based on this report alone.
+
 ### Start, status and stop
 
 Run the following after both standalone processes exit. The foreground
