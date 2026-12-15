@@ -87,7 +87,10 @@ A [staggered recovery trial](design/assignment-029/README.md) detected
 two missing events despite two valid backups. Separate per-agent
 backups do not establish a common cutoff. [Two pending corrections](design/assignment-038/README.md)
 can be recovered separately. A complete receipt set can still omit
-a request that never committed.
+a request that never committed. A [request journal check](design/assignment-039/README.md)
+compares supplied attempts across sessions in one audited snapshot.
+The caller must retain the originals. The check cannot identify the
+committing attempt or exclude later commits.
 
 [Paired loopback trials](design/assignment-010/README.md) confirmed
 that a busy worker delays every other client. Two independent homes and
