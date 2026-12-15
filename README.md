@@ -13,6 +13,8 @@ source bytes, compare revisions and search selected snapshots. The
 [041 trial](design/assignment-041/README.md) uses a separate catalog.
 A trusted parent can compare this material with a read-only Nyx response.
 Imported content cannot submit observations or grant permissions.
+[Structured search](design/assignment-042/README.md) finds JSON and
+chat fields, CSV cells and selected HTML text with raw byte citations.
 
 ## Controlled synthetic trial
 

@@ -61,6 +61,27 @@ links. Use stable operator-controlled ancestors, separate roots, no
 remounts or concurrent filesystem writers. Hidden files inside the
 selection can be included. Review the entire selection first.
 
+## Search selected fields
+
+Continue the example above, using an invented conversation export.
+
+```bash
+printf '%s\n' '{"session":"first","role":"user","content":"fit 0.22 mm"}' \
+  '{"session":"second","role":"assistant","content":"try 0.26 mm"}' > "$lab/demo.jsonl"
+"${run[@]}" scan "$lab/stage" chat "$lab/demo.jsonl"
+python -IBS scripts/intake_views.py "$lab/stage" '0.22 mm' lab@1
+python -IBS scripts/intake_views.py "$lab/stage" '0.26 mm' lab@2 chat@1
+```
+
+Both searches find two matches. Inspect collection, revision, receipt,
+source digest and half-open raw byte range. A quoted or escaped value
+may cite its whole field. The decoded position is a character offset,
+not a raw byte position. Use the original file and the
+[profile description](../../design/assignment-042/README.md) to check
+the result. Account for skipped files and result limits before relying
+on coverage. The CLI selects revisions. The Python reader also accepts
+a trusted `expected` receipt map for every requested collection.
+
 ## Interpret the result
 
 - A scan enumerates up to 512 descendants, 12 levels, 1 MiB per file
