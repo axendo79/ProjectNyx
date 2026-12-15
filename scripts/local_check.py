@@ -73,18 +73,12 @@ def retained(db, pair, owner, sources, applied):
                 position=position, event_hash=found[0].event_hash)
 
 
-def receipts(home, token, raw):
-    """Inspect one saved wire frame on a single verified snapshot using the writer's capability."""
-    config = local.load(home)
-    agent, role = local.Supervisor(home, config).authorize(token)
-    if role != 'write':
-        return dict(status='denied')
-    local.validate_keys(home, config)
+def _request_pairs(raw, owner, limits):
     local.require(isinstance(raw, bytes) and len(raw) <= wire.INPUT)
     envelope = memory.parse(raw.decode('utf-8'))
     local.exact(envelope, 'agent', 'session', 'request')
-    if envelope['agent'] != agent:
-        return dict(status='denied')
+    if envelope['agent'] != owner['agent']:
+        return None
     session, request = local.name(envelope['session']), envelope['request']
     local.require(isinstance(request, dict))
     if request.get('op') == 'submit_many':
@@ -92,14 +86,26 @@ def receipts(home, token, raw):
         entries = request['entries']
     else:
         entries = [request]
-    limits = local.PROFILES[config['profile']]
     local.require(isinstance(entries, list) and 1 <= len(entries) <= limits['batch'])
-    owner = memory.identity(agent, config['agents'][agent]['projector_version'])
     pairs = []
     for entry in entries:
         local.require(isinstance(entry, dict) and entry.get('op') == 'submit')
         pairs.append(memory.prepare(owner, session, **{k: v for k, v in entry.items() if k != 'op'}))
+    return pairs
 
+
+def receipts(home, token, raw):
+    """Inspect one saved wire frame on a single verified snapshot using the writer's capability."""
+    config = local.load(home)
+    agent, role = local.Supervisor(home, config).authorize(token)
+    if role != 'write':
+        return dict(status='denied')
+    local.validate_keys(home, config)
+    limits = local.PROFILES[config['profile']]
+    owner = memory.identity(agent, config['agents'][agent]['projector_version'])
+    pairs = _request_pairs(raw, owner, limits)
+    if pairs is None:
+        return dict(status='denied')
     db = local.directory(local.store(home, agent), owner)
     with memory.checked(db, owner) as (conn, report, sources):
         applied, _, _ = discovery_index.anchor(conn, projector_version=owner['projector_version'])
@@ -109,6 +115,46 @@ def receipts(home, token, raw):
         return dict(status='ok' if ok else 'attention', entries=entries,
                     projector_version=owner['projector_version'], tip=len(sources), published=applied,
                     stale=stale, unchecked=len(report['unchecked']))
+
+
+def compare_requests(home, token, stream, *, max_bytes):
+    """Inspect saved attempts in caller order. Matching an event cannot identify the committing attempt."""
+    config = local.load(home)
+    agent, role = local.Supervisor(home, config).authorize(token)
+    if role != 'write':
+        return dict(status='denied')
+    local.validate_keys(home, config)
+    limits = local.PROFILES[config['profile']]
+    owner = memory.identity(agent, config['agents'][agent]['projector_version'])
+    local.require(type(max_bytes) is int and max_bytes > 0)
+    # Finish consuming the bounded journal before pinning a database read.
+    frames, requested, count = [], set(), 0
+    remaining = max_bytes
+    while raw := stream.readline(min(remaining + 1, wire.INPUT + 3)):
+        remaining -= len(raw)
+        line = raw.removesuffix(b'\r\n') if raw.endswith(b'\r\n') else raw.removesuffix(b'\n')
+        local.require(remaining >= 0 and b'\r' not in line and b'\n' not in line)
+        pairs = _request_pairs(line, owner, limits)
+        if pairs is None:
+            return dict(status='denied')
+        count += len(pairs)
+        local.require(count <= limits['events'])
+        frames.append(pairs)
+        requested.update(pair[0].event_id for pair in pairs)
+    local.require(frames)
+    path = local.directory(local.store(home, agent), owner)
+    with memory.checked(path, owner) as (db, report, sources):
+        applied, _, _ = discovery_index.anchor(db, projector_version=owner['projector_version'])
+        rows = [[retained(db, pair, owner, sources, applied) for pair in frame] for frame in frames]
+        matches = {row['position'] for frame in rows for row in frame if 'position' in row}
+        ok = (applied == len(sources) == len(matches)
+              and all(row['state'] == 'published' for frame in rows for row in frame))
+        result = dict(status='ok' if ok else 'attention', projector_version=owner['projector_version'],
+                      frames=rows, requests=count, matched=len(matches),
+                      unrepresented=len(sources.keys() - requested), tip=len(sources), published=applied,
+                      stale=applied != len(sources), unchecked=len(report['unchecked']))
+    local.require(len(wire.encode(result)) + 1 <= wire.OUTPUT)
+    return result
 
 
 def _receipt_set(stream, owner, limits, max_bytes):
@@ -214,7 +260,20 @@ def main():
     parser.add_argument('--receipt-key', type=Path, help='agent write key, one original frame on stdin')
     parser.add_argument('--compare-key', type=Path, help='writer key for comparing retained replies on stdin')
     parser.add_argument('--max-receipt-bytes', type=int)
+    parser.add_argument('--journal-key', type=Path, help='writer key for comparing saved requests on stdin')
+    parser.add_argument('--max-journal-bytes', type=int)
     args = parser.parse_args()
+    if args.journal_key is not None or args.max_journal_bytes is not None:
+        if (args.home is None or args.smoke or args.receipt_key is not None or args.compare_key is not None
+                or args.max_receipt_bytes is not None or args.journal_key is None or args.max_journal_bytes is None):
+            parser.error('journal check requires --home, --journal-key and --max-journal-bytes alone')
+        try:
+            result = compare_requests(args.home, local.keyfile(args.journal_key), sys.stdin.buffer,
+                                      max_bytes=args.max_journal_bytes)
+        except local.POSSIBLE:
+            result = dict(status='unavailable')
+        memory.emit(result)
+        return int(result['status'] != 'ok')
     if args.compare_key is not None or args.max_receipt_bytes is not None:
         if (args.home is None or args.smoke or args.receipt_key is not None
                 or args.compare_key is None or args.max_receipt_bytes is None):
