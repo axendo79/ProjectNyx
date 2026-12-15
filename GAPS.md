@@ -107,6 +107,10 @@ CPU costs. A ceiling on event count cannot establish device capacity.
 The [historical agent view](design/assignment-034/README.md) reuses its
 own reconstructed ending map. It still walks the selected event chain
 and checks all relevant candidates. A later view requires fresh work.
+[Historical batches](design/assignment-037/README.md) can share one
+mention ordering within the batch. This reduced complete traversals.
+Mixed workloads still paid for full replay and took more peak memory
+during the batch in the measured sample.
 
 Bounded messages and result packing leave historical audit work dependent
 on store contents. A mixed read batch shares a verified snapshot. An
