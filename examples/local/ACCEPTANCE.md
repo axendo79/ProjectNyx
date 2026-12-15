@@ -54,6 +54,11 @@ Run `python -B -m pytest -q tests/test_interrupted_recovery.py` to
 Check the visible prefix after a missing reply. Only perform recovery
 on a disposable, digest-verified copy in this exercise.
 
+Run `python -B -m pytest -q tests/test_pending_agents.py` to check
+[two independently pending corrections](../../design/assignment-038/README.md).
+Compare successful receipts and every retained request separately.
+A request may still be absent after all committed events are published.
+
 ## 2. Verify a local integration
 
 Use [the operator walkthrough](README.md#operator-walkthrough) and keep a

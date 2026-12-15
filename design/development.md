@@ -7,6 +7,11 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [038 pending agents](assignment-038/README.md) on
+`codex/assignment-038` exercise two pending corrections in separate
+stores. The ordinary writer refused a second new append before
+publication. This narrows the earlier longer-tail test assumption.
+
 The [037 mixed selector checks](assignment-037/README.md) on
 `codex/assignment-037` share the historical mention ordering only during
 one batch. The complete input audit and reconstruction remain separate.
@@ -209,7 +214,7 @@ completion markers with the maintainer.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P1 | Early historical cutoffs still validate the full suffix. Attribute work separately to decoding, verification, reconstruction and display. | Compare real complete and damaged suffixes against independent replay. Preserve validation precedence and raw bytes. |
-| P1 | One pending correction survives interrupted recovery. Check longer pending tails across multiple sessions and independent agent restores. | Compare saved receipts and frame coverage with the original ordered log before and after explicit recovery. Keep the archive unchanged. |
+| P1 | Receipt coverage can be complete despite a missing client request. Reconcile a retained multi-session request journal with the verified log. | Show absent, unmatched and pending entries separately. Bound inputs and avoid issuing any writes or treating a journal as trusted authority. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |
 | P2 | The trusted parent can return evidence that exceeds the encoded prompt budget. Evaluate offline prompt sizing before transport. | Preserve exact query, citations and alternatives. Separate byte measurements from tokenizer and device limits. |
