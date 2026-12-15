@@ -226,6 +226,8 @@ class View:
         self.projector_version = projector_version
         self.snapshot = None
         self._endings = None
+        self._mentions = None
+        self._batching = False
         self.details = {}
         self.named = {}
         self.matches = {}
@@ -247,18 +249,34 @@ class View:
                              prefix_hash=list(sources.values())[position - 1]['event_hash'] if position else None,
                              unchecked=report['unchecked'])
 
+    def batch(self, queries):
+        # A single search should never retain unrelated historical text.
+        self._batching = len(queries) > 1
+        try:
+            return [self.recall(**query) for query in queries]
+        finally:
+            self._mentions = None
+            self._batching = False
+
     def lookup(self, text, mode, property_id, subject_id):
         if self.snapshot is not None:
             if subject_id is not None and self.snapshot.record('entities', subject_id) is None:
                 raise Unavailable('unknown_scope')
-            mentions = sorted(self.snapshot.records('mentions').values(),
-                              key=lambda r: (r['text'], r['mention_id']))
+            # A historical batch can change selectors but never its replay.
+            # Publish only a complete ordering, even for the empty prefix.
+            mentions = self._mentions
+            if mentions is None:
+                mentions = sorted(self.snapshot.records('mentions').values(),
+                                  key=lambda r: (r['text'], r['mention_id']))
+                if self._batching:
+                    self._mentions = mentions
             for mention in mentions:
                 if subject_id is not None and mention['subject_id'] != subject_id:
                     continue
                 if (mention['text'] == text if mode == 'exact' else mention['text'].startswith(text)):
                     header = self.snapshot.current_header(mention['subject_id'], property_id)
-                    yield mention, header
+                    # Each lookup previously returned fresh mention dictionaries.
+                    yield (mention.copy() if self._batching else mention), header
             return
         selected = dict(projector_version=self.projector_version)
         for mention in pages(self.db, discovery.find_mention, text=text, mode=mode,
@@ -469,7 +487,7 @@ class Service:
                 queries = fields['queries']
                 if not isinstance(queries, list) or not queries:
                     raise ValueError('nonempty queries list required')
-                items = [view.recall(**query) for query in queries]
+                items = view.batch(queries)
                 result = dict(items=items, complete=all(item['complete'] for item in items))
             elif op == 'candidate':
                 result = dict(detail=view.candidate(**fields), complete=not view.stale)
