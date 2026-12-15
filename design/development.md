@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [035 recovery checks](assignment-035/README.md) on
+`codex/assignment-035` interrupt recovery itself. A new reader sees
+the prior or complete new publication. The earlier reader stays pinned.
+
 The [034 historical query study](assignment-034/README.md) on
 `codex/assignment-034` reuses complete ending relations within a
 single replay view. Full verification and per-candidate checks remain.
@@ -197,7 +201,7 @@ completion markers with the maintainer.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P1 | The historical reader still loads the full log before selecting its cutoff. Measure repeated work in historical batches with mixed selectors and cutoffs. | Preserve full input checks, tied times and distinct view identities. Report costs against simple controls. |
-| P1 | Separate agent recoveries and interrupted single batches are covered. Check an interrupted recovery of an already pending copy. | Recover again from a verified image. Confirm append-only evidence and atomic publication. Keep original inputs unchanged. |
+| P1 | One pending correction survives interrupted recovery. Check longer pending tails across multiple sessions and independent agent restores. | Compare saved receipts and frame coverage with the original ordered log before and after explicit recovery. Keep the archive unchanged. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |
 | P2 | Display pages need a complete upstream answer. Characterize oversize single rows and queries outside parent item limits. | Refuse incomplete evidence, preserve attribution, report practical bounds and avoid durable paging state. |

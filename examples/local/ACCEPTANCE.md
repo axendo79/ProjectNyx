@@ -49,6 +49,11 @@ terminates disposable child processes at five points for each projector.
 It never needs an existing store. Keep the original recovery image
 untouched and check the restored copy before and after recovery.
 
+Run `python -B -m pytest -q tests/test_interrupted_recovery.py` to
+[interrupt recovery itself](../../design/assignment-035/README.md).
+Check the visible prefix after a missing reply. Only perform recovery
+on a disposable, digest-verified copy in this exercise.
+
 ## 2. Verify a local integration
 
 Use [the operator walkthrough](README.md#operator-walkthrough) and keep a

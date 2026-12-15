@@ -113,8 +113,9 @@ on store contents. A mixed read batch shares a verified snapshot. An
 ordered write batch can stop after individual commits, including an append
 whose publication is still pending. Keep exact requests and trusted receipts.
 [Five service interruption points](design/assignment-031/README.md) exercise
-this distinction across both forward projectors. Host loss and power
-failure still require separate tests.
+this distinction across both forward projectors. [Recovery interruptions](design/assignment-035/README.md)
+also preserve the complete old or new publication on verified copies.
+Host loss and power failure still require separate tests.
 See the [costs](design/assignment-004/evaluation.md) and
 [release decisions](design/assignment-004/README.md).
 
