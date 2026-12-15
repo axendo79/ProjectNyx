@@ -7,6 +7,12 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [040 comparison](assignment-040/README.md) on
+`codex/assignment-040` checks exact repeated request pairs
+within one verified snapshot. Trials 034 through 040 now have
+separate branch evidence. The December 13 pause table records
+their earlier state. Integration remains a maintainer decision.
+
 The [039 journal check](assignment-039/README.md) on
 `codex/assignment-039` compares saved writes across sessions with one
 verified snapshot. The parent retains the journal and decides how to
@@ -219,7 +225,8 @@ completion markers with the maintainer.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P1 | Early historical cutoffs still validate the full suffix. Attribute work separately to decoding, verification, reconstruction and display. | Compare real complete and damaged suffixes against independent replay. Preserve validation precedence and raw bytes. |
-| P1 | The journal repeats lookups for identical attempts. Measure whether exact per-snapshot reuse reduces work at high retry counts. | Preserve independent verification and distinguish session, ID and raw spelling conflicts. Keep every occurrence and avoid aliased result rows. |
+| P1 | Start 041 with reversible intake of explicitly selected synthetic sources. Keep original bytes and separate extraction from admission. | Reconcile exact references, duplicates and revisions after restart. Refuse unsafe paths and preserve failures without making content authoritative. |
+| P1 | Resident memory grew across 16 request comparisons under both readers. Separate live objects and allocator retention. | Measure forced and ordinary collection, reader lifetime, temporary verifier trees and failure cleanup. Check all historical roots independently. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |
 | P2 | The trusted parent can return evidence that exceeds the encoded prompt budget. Evaluate offline prompt sizing before transport. | Preserve exact query, citations and alternatives. Separate byte measurements from tokenizer and device limits. |

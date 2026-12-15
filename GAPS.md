@@ -91,6 +91,9 @@ a request that never committed. A [request journal check](design/assignment-039/
 compares supplied attempts across sessions in one audited snapshot.
 The caller must retain the originals. The check cannot identify the
 committing attempt or exclude later commits.
+[Exactly repeated requests](design/assignment-040/README.md) can
+share a lookup during a single comparison. Each attempt still uses
+input and output space. Full audit and parsing costs remain.
 
 [Paired loopback trials](design/assignment-010/README.md) confirmed
 that a busy worker delays every other client. Two independent homes and

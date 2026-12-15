@@ -164,6 +164,12 @@ No result authorizes an automatic retry. See the [limits](../../design/assignmen
 
 ### Compare saved requests
 
+A [repeat comparison](../../design/assignment-040/README.md) still
+reports every attempt. Within the same audited snapshot only identical
+prepared request pairs can share a lookup. Changing the session or
+strict payload spelling requires a separate comparison. Keep every
+original frame even if the caller expects a retry.
+
 For several sessions belonging to one agent, use the trusted parent's
 original request frames. Keep those files private. To repeat the
 walkthrough's two-entry frame twice **without submitting it**, run
