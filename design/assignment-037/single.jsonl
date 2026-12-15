@@ -1,0 +1,4 @@
+{"after":{"cpu_ms":0.711464,"peak":279046,"retained":864},"before":{"cpu_ms":0.638776,"peak":279046,"retained":864},"projector":"3","selection":"miss"}
+{"after":{"cpu_ms":21.528476,"peak":1189818,"retained":510262},"before":{"cpu_ms":15.206379,"peak":1189818,"retained":510262},"projector":"3","selection":"match"}
+{"after":{"cpu_ms":0.62091,"peak":279046,"retained":864},"before":{"cpu_ms":0.617325,"peak":279046,"retained":864},"projector":"4","selection":"miss"}
+{"after":{"cpu_ms":15.509367,"peak":1189818,"retained":510262},"before":{"cpu_ms":20.446783,"peak":1189818,"retained":510262},"projector":"4","selection":"match"}
