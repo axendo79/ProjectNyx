@@ -175,3 +175,43 @@ def test_occurrence_limit_applies_to_duplicate_attempts_and_caps_output(lab):
     with patch.object(memory, 'checked', side_effect=AssertionError('unexpected audit')):
         with pytest.raises(ValueError):
             check_all(lab, many + raw)
+
+
+def test_only_identical_prepared_attempts_share_work_in_one_journal(lab):
+    _, token, app, version = lab
+    label = frame('label')
+    reading = frame('reading')
+    changed = frame('reading', session='elsewhere')
+    conflict = frame('reading', reference='other')
+    frames = [label, reading, changed, conflict, reading, frame('label', 'reading'), changed]
+    if version == '4':
+        raw = ' ' + memory.encode(memory.parse(reading.decode())['request']['payload'])
+        frames.extend([frame('reading', payload=raw)] * 2)
+    assert app.dispatch(token, label)['status'] == 'ok'
+    journal = b'\n'.join(frames)
+    earlier = check_all(lab, journal)
+    assert earlier['frames'][1] == [dict(state='absent_at_tip')]
+    assert app.dispatch(token, reading)['status'] == 'ok'
+    expected = [check.receipts(lab[0], token, f)['entries'] for f in frames]
+    with patch.object(check, 'retained', wraps=check.retained) as lookups:
+        result = check_all(lab, journal)
+    assert result['frames'] == expected and result['status'] == 'attention'
+    assert result['matched'] == 2 and result['unrepresented'] == 0
+    assert lookups.call_count == (5 if version == '4' else 4)
+    result['frames'][1][0].clear()
+    result['frames'][2][0].clear()
+    for index in [4, 5, 6]:
+        assert result['frames'][index] == expected[index]
+
+
+def test_duplicate_failures_never_survive_into_another_snapshot(lab):
+    _, token, app, _ = lab
+    label = frame('label')
+    data = b'\n'.join([label, label])
+    with patch.object(check, 'retained', side_effect=ValueError('interrupted')):
+        with pytest.raises(ValueError, match='interrupted'):
+            check_all(lab, data)
+    pending = check_all(lab, data)
+    assert pending['matched'] == 0 and pending['status'] == 'attention'
+    assert app.dispatch(token, label)['status'] == 'ok'
+    assert check_all(lab, data)['status'] == 'ok'

@@ -145,7 +145,21 @@ def compare_requests(home, token, stream, *, max_bytes):
     path = local.directory(local.store(home, agent), owner)
     with memory.checked(path, owner) as (db, report, sources):
         applied, _, _ = discovery_index.anchor(db, projector_version=owner['projector_version'])
-        rows = [[retained(db, pair, owner, sources, applied) for pair in frame] for frame in frames]
+        if len(requested) == count:
+            rows = [[retained(db, pair, owner, sources, applied) for pair in frame] for frame in frames]
+        else:
+            # Cache only inside this snapshot. The frozen pair includes source,
+            # session and payload spelling. An ID or idempotency key alone cannot suffice.
+            seen = {}
+
+            def inspect(pair):
+                if pair in seen:
+                    return seen[pair].copy()
+                row = retained(db, pair, owner, sources, applied)
+                seen[pair] = row
+                return row
+
+            rows = [[inspect(pair) for pair in frame] for frame in frames]
         matches = {row['position'] for frame in rows for row in frame if 'position' in row}
         ok = (applied == len(sources) == len(matches)
               and all(row['state'] == 'published' for frame in rows for row in frame))
