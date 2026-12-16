@@ -66,6 +66,13 @@ def _bounded(base, candidates, max_bytes, *, together):
 def context(home, selections, *, term=None, project=None, key=None, limit=32, max_bytes=32768,
             expected=None, pdf_wheel=None):
     """Return one exact query with coverage. Comparison references travel together."""
+    def read(term,limit):
+        return intake_review.review(home,selections,term=term,limit=limit,expected=expected,
+                                    pdf_wheel=pdf_wheel)
+    return _context(read,term=term,project=project,key=key,limit=limit,max_bytes=max_bytes)
+
+
+def _context(read, *, term=None, project=None, key=None, limit=32, max_bytes=32768):
     require(type(max_bytes) is int and 1 <= max_bytes <= 524288)
     require(type(limit) is int and 1 <= limit <= 256)
     if term is not None:
@@ -74,7 +81,7 @@ def context(home, selections, *, term=None, project=None, key=None, limit=32, ma
     else:
         require(all(type(v) is str and re.fullmatch(intake_review.LABEL,v) for v in (project,key)))
         query = dict(project=project,key=key)
-    report = intake_review.review(home,selections,term=term,limit=limit,expected=expected,pdf_wheel=pdf_wheel)
+    report = read(term,limit)
     docs = report['documents']
     failures = Counter(d['status'] for d in docs if d['status']!='ok')
     base = dict(profile='source-context/1', reader=report['profile'], status='ok', query=query,
@@ -95,6 +102,70 @@ def context(home, selections, *, term=None, project=None, key=None, limit=32, ma
     base["complete"] = base["complete"] and not base["disabled"]
     rows = _relations(docs,refs) if len(refs)<=limit else ()
     return _bounded(base,rows,max_bytes,together=True)
+
+
+def batch(home, selections, requests, *, expected=None, pdf_wheel=None, max_bytes=1048576):
+    """Select once, then assemble up to sixteen independent contexts in input order."""
+    require(type(requests) is list and 1 <= len(requests) <= 16)
+    require(type(max_bytes) is int and 1 <= max_bytes <= 1048576)
+    queries = []
+    for request in requests:
+        require(type(request) is dict and all(type(k) is str for k in request))
+        selectors = request.keys() - {'limit','max_bytes'}
+        require(selectors=={'term'} or selectors=={'project','key'})
+        queries.append(request.copy())
+
+    snapshot = None
+    cached = {}
+    budget = 4 * 1024 * 1024
+    parts_left = mappings_left = 4096
+
+    def select():
+        nonlocal snapshot
+        if snapshot is None:
+            snapshot = intake_review._selected(home,selections,expected)
+        scopes, files, blobs = snapshot
+        return [s.copy() for s in scopes],files,blobs
+
+    def body(path,data,ext,wheel):
+        # Frozen bytes are already verified. Only this selection and one
+        # trusted decoder are visible to the per-call cache.
+        nonlocal budget, parts_left, mappings_left
+        key = (data,ext)
+        if key in cached:
+            return cached[key]
+        value = intake_review._body(path,data,ext,wheel)
+        _, units, offsets = value
+        cost = len(data)+sum(len(text.encode()) for text,_ in units)
+        mappings = 0
+        if offsets:
+            cost += len(offsets)*offsets.itemsize
+            for _, part in units:
+                mappings += len(part.mapping)
+                cost += sum(len(item.encode()) for item in (part.locator,part.role,part.session) if item)
+        if ext=='.pdf' and wheel is not None:
+            # At most four selected PDF workers. Preserve an unavailable
+            # response as well, so a later query cannot retry a failed page.
+            cached[key] = value
+        elif (len(cached)<64 and cost<=budget and len(units)<=parts_left
+              and mappings<=mappings_left):
+            mappings_left -= mappings
+            budget -= cost
+            parts_left -= len(units)
+            cached[key] = value
+        return value
+
+    def read(term,limit):
+        return intake_review._review(select,body,term=term,limit=limit,pdf_wheel=pdf_wheel)
+
+    responses = []
+    used = 2
+    for query in queries:
+        response = _context(read,**query)
+        used += len(wire.encode(response)) + int(bool(responses))
+        require(used <= max_bytes)
+        responses.append(response)
+    return responses
 
 
 def main():

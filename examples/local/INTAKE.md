@@ -138,6 +138,23 @@ rendered citation type, excluded claims and coverage. The application
 never chooses a winner. Review [context limits](../../design/assignment-047/README.md)
 before handing any data to a separate application.
 
+## Ask several questions at the same revision
+
+A trusted Python parent can submit this list using a staging path
+`stage` and trusted receipt `pin` from the notes example.
+
+```python
+from scripts.intake_context import batch
+answers = batch(stage, {'notes': 1}, [
+    {'term': 'gap', 'limit': 1},
+    {'project': 'mount', 'key': 'gap', 'max_bytes': 4096},
+], expected={'notes': pin}, max_bytes=8192)
+```
+
+Both see one selected snapshot. The literal has one omitted hit.
+The comparison keeps both values. Check coverage for each answer.
+A batch failure returns no list. See the [cache and output limits](../../design/assignment-049/README.md).
+
 ## Back up and restore a synthetic history
 
 This independent example starts a new two-revision catalog. Use a

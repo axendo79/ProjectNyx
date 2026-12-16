@@ -84,8 +84,8 @@ def _body(path, data, ext, pdf_wheel):
     return dict(profile=views.PROFILE, status=status), [(p.text,p) for p in parts], offsets
 
 
-def _project(path, data, ext, wheel, rules, term, limit, room):
-    doc, units, offsets = _body(path, data, ext, wheel)
+def _project(path, data, ext, wheel, rules, term, limit, room, body):
+    doc, units, offsets = body(path, data, ext, wheel)
     signals, hits, seen = [], [], set()
     matches = unrecognized = 0
     invalid_project = False
@@ -179,12 +179,18 @@ def _associate(docs):
 def review(home, selections, *, expected=None, topics=None, projects=None, term=None, limit=32,
            max_bytes=MAX_REPORT, pdf_wheel=None):
     """Return an ephemeral review. Completeness means selected projections and hit budget only."""
+    return _review(lambda: _selected(home,selections,expected), _body, topics=topics, projects=projects,
+                   term=term, limit=limit, max_bytes=max_bytes, pdf_wheel=pdf_wheel)
+
+
+def _review(select, body, *, topics=None, projects=None, term=None, limit=32,
+            max_bytes=MAX_REPORT, pdf_wheel=None):
     require(type(limit) is int and 1 <= limit <= 256)
     require(type(max_bytes) is int and 1 <= max_bytes <= MAX_REPORT)
     if term is not None:
         _needle(term)
     rules = _rules(topics, projects)
-    scopes, files, blobs = _selected(home,selections,expected)
+    scopes, files, blobs = select()
     docs, cache = [], {}
     returned = matches = workers = 0
     room = max_bytes
@@ -195,7 +201,7 @@ def review(home, selections, *, expected=None, topics=None, projects=None, term=
         if (key,ext) not in cache:
             workers += int(ext=='.pdf' and pdf_wheel is not None)
             require(workers <= 4)
-            cache[key,ext] = _project(path,blobs[key],ext,pdf_wheel,rules,term,limit-returned,room)
+            cache[key,ext] = _project(path,blobs[key],ext,pdf_wheel,rules,term,limit-returned,room,body)
         view = cache[key,ext]
         doc = dict(item, **view)
         doc['hits'] = view['hits'][:limit-returned]
