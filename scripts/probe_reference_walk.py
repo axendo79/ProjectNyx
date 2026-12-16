@@ -24,7 +24,7 @@ def sample(shape, size, repeat):
     calls = scalar = depth = count = 0
     ordered = sha256()
 
-    def track(record):
+    def track(record, **options):
         nonlocal calls, scalar, depth, count
         calls += 1
         scalar += not isinstance(record, (dict, list))
@@ -33,7 +33,7 @@ def sample(shape, size, repeat):
         outer = depth == 0
         depth += 1
         try:
-            for ref in walk(record):
+            for ref in walk(record, **options):
                 if outer:
                     ordered.update(hashing.canonical_json(ref).encode() + b'\n')
                     count += 1

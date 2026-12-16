@@ -423,18 +423,44 @@ def compare_maps(kind, expected, stored, report):
                      'missing, extra or differing projected record relative to independent reconstruction')
 
 
-def references(value):
+def references(value, *, retained=None):
     """Only structural event-reference fields, never arbitrary claim/source data."""
     if isinstance(value, dict):
+        seen = None
+        if retained is not None:
+            # Trees owns these decoded leaves during this check_headers call.
+            # A key alone could name different records at different prefixes.
+            hit = retained.get(id(value))
+            if hit is not None and hit[0] is value:
+                yield from hit[1]
+                return
+            if len(retained) < 512:
+                seen = []
         for key, member in value.items():
             if key in ('value', 'current_value', 'payload', 'source', 'text'):
                 continue
             if key == 'event_id':
-                yield member
+                items = (member,)
             elif key in ('event_ids', 'supporting_events', 'opposing_events', 'superseding_events') and isinstance(member, list):
-                yield from member
+                items = member
             elif isinstance(member, (dict, list)):
-                yield from references(member)
+                items = references(member)
+            else:
+                continue
+            # Capture in this frame. Wrapping the walk in another generator
+            # can put a deep but previously readable record over the stack limit.
+            if seen is None:
+                yield from items
+            else:
+                for ref in items:
+                    yield ref
+                    if seen is not None:
+                        if type(ref) is str and len(ref) <= 256 and len(seen) < 8:
+                            seen.append(ref)
+                        else:
+                            seen = None
+        if seen is not None:
+            retained[id(value)] = value, tuple(seen)
     elif isinstance(value, list):
         for member in value:
             if isinstance(member, (dict, list)):
@@ -653,6 +679,7 @@ class Replay:
 
 
 def check_headers(headers, trees, replay, entries, report):
+    retained = {}
     log = {envelope['event_id']: (position, envelope) for position, envelope, _ in entries}
     for where, header in headers:
         report.data['merkle_inventory']['lineage_headers'] += 1
@@ -671,7 +698,7 @@ def check_headers(headers, trees, replay, entries, report):
                         expected_key = (hashing.canonical_json(member) if kind == 'identity_records' else
                                         member.get('claim_candidate_id' if kind == 'claim_candidates' else 'event_id'))
                         report.check('merkle', f'{where}/{kind}/{key}', key == expected_key, 'incorrect collection member key')
-                        for ref in references(member):
+                        for ref in references(member, retained=retained):
                             report.check('coverage', where, isinstance(ref, str) and ref in log, f'projected reference absent from log: {ref!r}')
             dependencies = groups['event_dependencies']
             if not dependencies or any(k not in log for k in dependencies):
