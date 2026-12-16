@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [060 anchor guard](assignment-060/README.md) on
+`codex/assignment-060` checks first positions and cursor identities
+before serving live pages or resolving detail handles.
+
 The [059 recovery correction](assignment-059/README.md) on
 `codex/assignment-059` rejects damaged enrolled position ranges before
 derived replacement and preserves repair of missing derived rows.
@@ -307,7 +311,7 @@ completion markers with the maintainer.
 | --- | --- | --- |
 | P1 | Unindexed full reads can omit all nonpositive positions. | Check zero as an empty-prefix sentinel, preserve positive sparse legacy behavior and test rollback before any cutoff. |
 | P2 | Four client retry responses failed on negative append tips. | Distinguish exact receipt retrieval from positional status and verified evidence. Preserve retry semantics and never invent a checkpoint. |
-| P1 | A live discovery page can report fresh emptiness for a nonpositive first position. | Use a bounded genesis check on pages and detail handles. Preserve cursor bytes and refusal precedence. |
+| P1 | Compare ordinary unindexed verifier results against full-read rejection at the empty prefix. | Cover valid progress, missing legacy checkpoints, overlapping failures and positive sparse controls. |
 | P2 | Attribute remaining first-query CPU under longer histories. | Preserve independent full-log checks and include first, repeated and damaged reads. |
 | P2 | Assess large conversation exports outside the 256 KiB field budget. | Preserve exact original bytes, source offsets and coverage. Avoid automatic splitting, decompression and unsupported format guesses. |
 | P2 | Check reproducible offline document testing on additional platforms. | Verify pinned decoder availability, negative cases and resource limits. Require separate review before processing real inputs. |

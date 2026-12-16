@@ -90,6 +90,10 @@ enrolled or explicitly requested older discovery histories.
 position range before replacing older discovery indexes. Nonpositive
 rows can still masquerade as an empty log on unindexed recovery. Four
 synthetic all-negative retry responses failed on both revisions.
+
+[Live discovery](design/assignment-060/README.md) now refuses a bad
+first position or malformed cursor identity. An interior gap requires
+explicit verification. A bounded query cannot certify a whole log.
 Windows metadata comparison and ZIP fixture portability are tracked in
 [the 044 review](design/assignment-044/README.md). A local Linux simulation
 cannot establish availability on a particular Windows filesystem.
