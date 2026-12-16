@@ -63,6 +63,8 @@ provider body bytes and overage without calling an inference server.
 residency and traced allocations in paired offline read schedules.
 [Support review](design/assignment-065/README.md) shows all supplied
 links for selected targets, including alternatives hidden by a single path.
+[Digest validation](design/assignment-066/README.md) compares exact
+hash syntax checks with complete first-read costs.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 
