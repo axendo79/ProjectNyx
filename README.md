@@ -51,6 +51,8 @@ of gaps even after the published prefix.
 positions before clients claim session completeness.
 [Discovery recovery](design/assignment-059/README.md) checks the full
 position range before replacing an enrolled publication.
+[Live anchor checks](design/assignment-060/README.md) cover cursor
+identities, first positions and detail handles.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 
