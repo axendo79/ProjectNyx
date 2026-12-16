@@ -1,0 +1,256 @@
+{
+  "simple": [
+    {
+      "session": "north",
+      "messages": [
+        {
+          "role": "user",
+          "content": "project: lamp\nclaim: rim = amber"
+        },
+        {
+          "role": "assistant",
+          "content": "Caf\u00e9 rim approved for mock-up."
+        }
+      ]
+    },
+    {
+      "session": "south",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "correction: rim = blue"
+        },
+        {
+          "role": "user",
+          "session": null,
+          "content": "Carry the rim separately."
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Set the rim beside the base."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "branches": [
+    {
+      "conversation_id": "pine",
+      "current_node": "pick/2~x",
+      "mapping": {
+        "root": {
+          "parent": null,
+          "children": [
+            "pick/1",
+            "pick/2~x"
+          ],
+          "message": {
+            "author": {
+              "role": "user"
+            },
+            "content": {
+              "type": "text",
+              "parts": [
+                "project: lamp\nWhich rim?"
+              ]
+            }
+          }
+        },
+        "pick/1": {
+          "parent": "root",
+          "children": [],
+          "message": {
+            "author": {
+              "role": "assistant"
+            },
+            "content": {
+              "type": "text",
+              "parts": [
+                "claim: rim = amber"
+              ]
+            }
+          }
+        },
+        "pick/2~x": {
+          "parent": "root",
+          "children": [],
+          "message": {
+            "author": {
+              "role": "assistant"
+            },
+            "content": {
+              "type": "text",
+              "parts": [
+                "claim: rim = blue"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "conversation_id": "elm",
+      "current_node": "root",
+      "mapping": {
+        "root": {
+          "parent": null,
+          "children": [],
+          "message": {
+            "author": {
+              "role": "system"
+            },
+            "content": {
+              "type": "text",
+              "parts": [
+                "The rim is waiting."
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "swapped": [
+    {
+      "conversation_id": "pine",
+      "current_node": "pick/1",
+      "mapping": {
+        "root": {
+          "parent": null,
+          "children": [
+            "pick/1",
+            "pick/2~x"
+          ],
+          "message": {
+            "author": {
+              "role": "user"
+            },
+            "content": {
+              "type": "text",
+              "parts": [
+                "project: lamp\nWhich rim?"
+              ]
+            }
+          }
+        },
+        "pick/1": {
+          "parent": "root",
+          "children": [],
+          "message": {
+            "author": {
+              "role": "assistant"
+            },
+            "content": {
+              "type": "text",
+              "parts": [
+                "claim: rim = amber"
+              ]
+            }
+          }
+        },
+        "pick/2~x": {
+          "parent": "root",
+          "children": [],
+          "message": {
+            "author": {
+              "role": "assistant"
+            },
+            "content": {
+              "type": "text",
+              "parts": [
+                "claim: rim = blue"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "conversation_id": "elm",
+      "current_node": "root",
+      "mapping": {
+        "root": {
+          "parent": null,
+          "children": [],
+          "message": {
+            "author": {
+              "role": "system"
+            },
+            "content": {
+              "type": "text",
+              "parts": [
+                "The rim is waiting."
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "labels": [
+    {
+      "session": "project: one",
+      "messages": [
+        {
+          "role": "system",
+          "content": "The rim belongs here."
+        }
+      ]
+    },
+    {
+      "session": "two",
+      "messages": [
+        {
+          "role": "project: two",
+          "content": "Send the rim?"
+        }
+      ]
+    }
+  ],
+  "titles": [
+    {
+      "session": "east",
+      "title": "project: lamp",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Which finish?"
+        }
+      ]
+    },
+    {
+      "session": "west",
+      "title": "Color comparison",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "claim: rim = silver"
+        }
+      ]
+    }
+  ],
+  "ambiguous": [
+    {
+      "session": "east",
+      "messages": [
+        {
+          "role": "user",
+          "content": "project: lamp\nclaim: rim = amber"
+        }
+      ]
+    },
+    {
+      "session": "west",
+      "messages": [
+        {
+          "role": "user",
+          "content": "project: stove\nclaim: rim = silver"
+        }
+      ]
+    }
+  ]
+}
