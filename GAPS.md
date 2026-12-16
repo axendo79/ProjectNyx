@@ -123,6 +123,10 @@ records within a 1 MiB capture. Complete results concern the selected
 bodies only. Oversized individual conversations, compressed inputs and
 exports beyond the capture bound still require separate handling.
 
+[Live traces](design/assignment-069/README.md) removed repeated root
+reads on a pinned publication. Singleton allocation rose slightly and
+complete operation timings were mixed under concurrent Cloud load.
+
 [Live discovery](design/assignment-060/README.md) now refuses a bad
 first position or malformed cursor identity. An interior gap requires
 explicit verification. A bounded query cannot certify a whole log.

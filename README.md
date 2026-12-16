@@ -69,6 +69,8 @@ hash syntax checks with complete first-read costs.
 exact source citations across padded export records.
 [Conversation ranges](design/assignment-068/README.md) search selected
 complete records in a captured JSON array or JSON Lines export.
+[Live trace reads](design/assignment-069/README.md) share one scoped
+snapshot and retain the individual candidate checks.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 

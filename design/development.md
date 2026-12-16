@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [069 trace read](assignment-069/README.md) on
+`codex/assignment-069` reuses one lazy publication inside the current
+verified trace and releases it on return or interruption.
+
 The [068 records reader](assignment-068/README.md) on
 `codex/assignment-068` accepts explicit conversation intervals and
 preserves original byte positions and unchecked record counts.
@@ -350,7 +354,6 @@ completion markers with the maintainer.
 | P2 | Check sustained saturation and interrupted sessions on approved hardware before sizing deployments. | Repeat controlled schedules under documented load. Distinguish process residency, live allocations and host pressure. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | Test adapter byte counts against real template and tokenizer limits only with approval. | Retain the complete parent selection, explicit abstentions and exact evidence. Report device and model versions. |
-| P2 | Mixed batches share verification and warmed recalls made no further SQL calls. Profile session listings and trace at the output limit before adding more reuse. | Keep complete disclosures, strict byte limits, capability checks and write diagnostics. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
 | P2 | Parent-bound recall is available. External applications still need actor and source mappings and disclosure review. | Use explicit attribution, refuse unsupported source classes, and keep other systems optional. |
 
