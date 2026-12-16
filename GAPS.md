@@ -54,6 +54,10 @@ extractions still cost time. The 512-file batch was slower here.
 invented inputs with a trusted record class and same-process receipt
 custody. Application prefix exchange, deletion mapping, external
 measurement governance and rates have not been adopted.
+
+[Offline checks](design/assignment-051/README.md) use a public fixture
+and mocked profiles. A successful run says nothing about live inference,
+actual hardware, disk quotas or deployment isolation.
 Windows metadata comparison and ZIP fixture portability are tracked in
 [the 044 review](design/assignment-044/README.md). A local Linux simulation
 cannot establish availability on a particular Windows filesystem.

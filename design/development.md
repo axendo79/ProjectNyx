@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [051 offline runner](assignment-051/README.md) on
+`codex/assignment-051` checks fixed evidence, isolation, recovery,
+operations and mock prompts in six fresh processes.
+
 The [050 operations adapter](assignment-050/README.md) on
 `codex/assignment-050` binds synthetic writes to exact verified
 evidence and reopens sessions on either forward projector.
@@ -274,7 +278,7 @@ completion markers with the maintainer.
 | P2 | Check reproducible offline document testing on additional platforms. | Verify pinned decoder availability, negative cases and resource limits. Require separate review before processing real inputs. |
 | P2 | Exercise interrupted backup recovery on target filesystems under separate approval. | Distinguish process exits from device power loss. Keep backups and external receipt custody independent. |
 | P2 | Attribute repeated work in large multi-query reviews. | Check retained memory and CPU at the admission boundaries against the slower 512-file sample. Keep calls and snapshots isolated. |
-| P1 | Prepare privacy-conscious offline regression checks with interruption recovery and history comparison. | Use fixed synthetic cases, independent validation, strict numeric records and no scheduled execution or unratified rates. |
+| P1 | Preserve offline validation results through interruption and compare repeated runs. | Verify pinned closed records, recover into a fresh directory and expose failures ahead of resource changes. |
 | P2 | Remeasure sustained resident memory after the verifier lifetime fix. | Separate live allocations and process residency under concurrent agent workloads. Check saturation and interruption before changing any limits. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |
