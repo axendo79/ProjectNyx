@@ -36,6 +36,9 @@ isolation, OCR and hardware validation remain outside this experiment.
 projects sharing a label. They compare strings within selected files.
 There is no automated conflict resolution or evidence admission.
 Review output can be much larger than its source even with few excerpts.
+Windows metadata comparison and ZIP fixture portability are tracked in
+[the 044 review](design/assignment-044/README.md). A local Linux simulation
+cannot establish availability on a particular Windows filesystem.
 
 ## Historical audit cost — open
 

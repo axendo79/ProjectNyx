@@ -131,3 +131,32 @@ One Cloud sample per size cannot predict target hardware performance.
   `/workspace/ProjectNyx/.git`. The Cloud ledger, checksums, patch,
   full-history bundle and validation logs are in `/workspace/work/resume`
   under `044`. Authority and integration decisions remain separate.
+
+## Windows capture and portable ZIP fixtures
+
+[Windows run 041](https://github.com/axendo79/ProjectNyx/actions/runs/49678397945),
+[042](https://github.com/axendo79/ProjectNyx/actions/runs/49678898213)
+and [043](https://github.com/axendo79/ProjectNyx/actions/runs/49679445328)
+failed when comparing path and open-handle metadata. The original
+compound check did not identify the differing field. A separate
+[portability change](https://github.com/axendo79/ProjectNyx/commit/0915439789cf363600eaf777390d4730b16844bf)
+keeps exact device and nonzero file identity, size, modification time,
+regular-file, link and reparse checks. On Windows it compares change
+or creation time separately within each API. It checks the path again
+after opening. A change within either view still refuses publication.
+Synthetic tests exercise cross-view skew and changes during capture.
+Use only closed, stable inputs under trusted ancestors.
+
+The 043 run also exposed ZIP name normalization in a test writer.
+Windows can replace a backslash before writing the archive. The revised
+fixture inserts the intended name directly in both headers. All seven
+malformed archives have identical SHA-256 digests to the original
+Linux inputs, including when simulating Windows name normalization.
+This test-only correction leaves the archive reader unchanged.
+
+The additional implementation gate on Cloud Linux recorded 119 focused
+passes and 3186 passed, 9 skipped in 539.06s (0:08:59). Docs checks reported zero failures,
+80 baseline and 102 design items unchecked. The portable fixture was
+verified separately after the full implementation gate. See the
+stacked draft's Windows checks for native results. Linux simulation
+alone cannot confirm the original Windows discrepancy.

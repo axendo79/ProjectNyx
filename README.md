@@ -20,6 +20,8 @@ and ODT paragraphs and optionally PDF pages on Linux. Citations for
 these formats refer to rendered text and the original file digest.
 [Collection review](design/assignment-044/README.md) groups duplicates,
 topic and project leads and explicit value differences for inspection.
+Use stable, closed source files. Review the Windows capture checks
+in the same trial before any local use.
 
 ## Controlled synthetic trial
 

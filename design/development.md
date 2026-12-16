@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The Windows failures on drafts #75 through #77 have a separate
+[044 portability follow-up](assignment-044/README.md). Keep those
+original pins for evidence and check native CI on the combined candidate.
+
 The [044 cross-collection review](assignment-044/README.md) on
 `codex/assignment-044` groups source leads and exact differences with
 citations. Original labels and every conflicting value remain untrusted.
