@@ -135,6 +135,13 @@ def batch(home, selections, requests, *, expected=None, pdf_wheel=None, max_byte
         if key in cached:
             return cached[key]
         value = intake_review._body(path,data,ext,wheel)
+        if ext=='.pdf' and wheel is not None:
+            # At most four selected PDF workers. Preserve an unavailable
+            # response as well, so a later query cannot retry a failed page.
+            cached[key] = value
+            return value
+        if len(cached)>=64:
+            return value
         _, units, offsets = value
         cost = len(data)+sum(len(text.encode()) for text,_ in units)
         mappings = 0
@@ -143,12 +150,7 @@ def batch(home, selections, requests, *, expected=None, pdf_wheel=None, max_byte
             for _, part in units:
                 mappings += len(part.mapping)
                 cost += sum(len(item.encode()) for item in (part.locator,part.role,part.session) if item)
-        if ext=='.pdf' and wheel is not None:
-            # At most four selected PDF workers. Preserve an unavailable
-            # response as well, so a later query cannot retry a failed page.
-            cached[key] = value
-        elif (len(cached)<64 and cost<=budget and len(units)<=parts_left
-              and mappings<=mappings_left):
+        if cost<=budget and len(units)<=parts_left and mappings<=mappings_left:
             mappings_left -= mappings
             budget -= cost
             parts_left -= len(units)
