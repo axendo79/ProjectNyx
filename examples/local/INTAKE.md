@@ -118,6 +118,39 @@ to use. Inspect the original citations and coverage before making any
 decision. Supply repeated `--expected collection=receipt` for all scopes
 to check trusted pins. See [review limits](../../design/assignment-044/README.md).
 
+## Back up and restore a synthetic history
+
+This independent example starts a new two-revision catalog. Use a
+trusted checkout with CPython 3.14 and a private scratch location.
+It records both capture receipts and the backup ticket outside the
+catalog. For real custody these would require separate trusted storage.
+
+```bash
+set -euo pipefail
+demo=$(mktemp -d)
+stage=(python -IBS scripts/intake.py)
+copy=(python -IBS scripts/intake_recovery.py)
+"${stage[@]}" init "$demo/original"
+for n in 1 2; do
+  printf 'version %s\n' "$n" > "$demo/note.txt"
+  "${stage[@]}" scan "$demo/original" lab "$demo/note.txt" > "$demo/scan-$n"
+done
+pin=$(python -IBS -c 'import json,sys; print(json.load(sys.stdin)["receipt"])' < "$demo/scan-2")
+"${copy[@]}" backup "$demo/original" "$demo/saved" --expected "lab=$pin" > "$demo/ticket"
+hash=$(python -IBS -c 'import json,sys; print(json.load(sys.stdin)["sha256"])' < "$demo/ticket")
+"${copy[@]}" inspect "$demo/saved" --expected "lab=$pin" --sha256 "$hash"
+"${copy[@]}" restore "$demo/saved" "$demo/new" --expected "lab=$pin" --sha256 "$hash"
+"${stage[@]}" search "$demo/new" 'version 1' lab@1
+"${stage[@]}" search "$demo/new" 'version 2' lab@2
+```
+
+Both searches should yield one hit. Provide one `--expected` per
+collection when several are present. After an interrupted operation,
+preserve the attempt, check the [recovery boundary](../../design/assignment-046/README.md)
+and retry into a fresh directory. Keep all input and output under the
+operator's exclusive control. The staging database and backup are
+plaintext. Kernel backup procedures remain separate.
+
 ## Interpret the result
 
 - A scan enumerates up to 512 descendants, 12 levels, 1 MiB per file

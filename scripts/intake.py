@@ -15,12 +15,13 @@ from scripts import agent_memory as memory, local_memory as local, local_transpo
 from scripts.local_memory import require
 
 DB = 'nyx-intake.sqlite'
+PENDING_DB = 'nyx-intake.pending.sqlite'
 FORMAT = 'nyx-intake/1'
 WINDOWS = os.name == 'nt'
 MAX_ENTRIES = 512
 MAX_FILE = 1024 * 1024
 MAX_TOTAL = 16 * MAX_FILE
-MARKERS = ('nyx-local.json', memory.META, 'nyx-runtime.json', DB)
+MARKERS = ('nyx-local.json', memory.META, 'nyx-runtime.json', DB, PENDING_DB)
 SCHEMA = (
     'CREATE TABLE blobs (sha TEXT PRIMARY KEY, data BLOB NOT NULL) STRICT',
     'CREATE TABLE scans (collection TEXT, revision INTEGER, body TEXT NOT NULL, '
