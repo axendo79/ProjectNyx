@@ -28,6 +28,10 @@ a complete group of competing declarations with omission counts.
 synthetic source queries offline with explicit controls and loss counts.
 [Batch context](design/assignment-049/README.md) can pin several
 questions to one selection, with a limit on the combined output.
+
+[Operations adapter](design/assignment-050/README.md) exercises a
+separate public mock protocol on disposable projectors 3 and 4.
+Synthetic fixture writes remain separate from document staging.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 
