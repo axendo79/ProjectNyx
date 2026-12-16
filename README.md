@@ -47,6 +47,8 @@ bodies and shows reported branch links and label provenance.
 checks, independent audit and historical reconstruction separately.
 [Strict positions](design/assignment-057/README.md) explains refusal
 of gaps even after the published prefix.
+[Discovery verification](design/assignment-058/README.md) checks
+positions before clients claim session completeness.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 
