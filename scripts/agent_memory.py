@@ -1,7 +1,7 @@
 """Local JSON Lines memory client. One trusted agent per disposable synthetic store."""
 import argparse
 from collections import defaultdict, deque
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from dataclasses import asdict
 from hashlib import file_digest
 import json
@@ -228,6 +228,7 @@ class View:
         self._endings = None
         self._mentions = None
         self._batching = False
+        self._trace_snapshot = None
         self.details = {}
         self.named = {}
         self.matches = {}
@@ -310,7 +311,10 @@ class View:
     def candidate(self, candidate_id):
         label(candidate_id)
         if candidate_id not in self.named:
-            if self.snapshot is None:
+            if self._trace_snapshot is not None:
+                entry = storage._candidate_details(self.db, self._trace_snapshot, candidate_id,
+                                                   self.projector_version)
+            elif self.snapshot is None:
                 entry = storage.read_claim_candidate_details(self.db, candidate_id, self.projector_version)
             else:
                 record = self.snapshot.record('claim_candidates', candidate_id)
@@ -366,6 +370,12 @@ class View:
         return dict(**result, mentions=len(mentions), beliefs=len(seen), live=live, retained=retained,
                     scope=scope, order=order, complete=not (self.stale or result['truncated']))
 
+    def _trace_candidate(self, node):
+        try:
+            return self.candidate(node)
+        except Unavailable:
+            return None
+
     def trace(self, *, dependencies, signals=None, include_sources=False):
         """Caller-owned hypotheses. Edges point from a dependent to its possible support."""
         if type(include_sources) is not bool:
@@ -381,15 +391,22 @@ class View:
                 reverse[source].append(claim)
         nodes = sorted(set(dependencies) | set(reverse) | set(signals))
         missing, paths, evidence = [], {}, {}
-        for node in nodes:
-            try:
-                item = self.candidate(node)
-            except Unavailable:
-                missing.append(node)
-                continue
-            evidence[node] = item
-            if node in signals or item['ending_relation']:
-                paths[node] = [node]
+        # Reuse only the root inventory and validated nodes of this pinned
+        # publication. Each ID still checks membership and its ending relation.
+        with ExitStack() as scope:
+            for node in nodes:
+                if (self._trace_snapshot is None and self.snapshot is None and node not in self.named
+                        and self.projector_version in ('3', '4') and self.db.in_transaction):
+                    label(node)
+                    scope.callback(setattr, self, '_trace_snapshot', None)
+                    self._trace_snapshot = storage._read_snapshot(self.db, self.projector_version, scope=scope)
+                item = self._trace_candidate(node)
+                if item is None:
+                    missing.append(node)
+                    continue
+                evidence[node] = item
+                if node in signals or item['ending_relation']:
+                    paths[node] = [node]
         queue = deque(paths)
         while queue:
             node = queue.popleft()
