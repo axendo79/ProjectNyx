@@ -35,6 +35,8 @@ Synthetic fixture writes remain separate from document staging.
 
 [Offline checks](design/assignment-051/README.md) run six fixed
 synthetic cases in disposable workers with redacted output.
+[Validation history](design/assignment-052/README.md) can resume a
+pinned partial run in a fresh directory and compare two completed runs.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 

@@ -58,6 +58,10 @@ measurement governance and rates have not been adopted.
 [Offline checks](design/assignment-051/README.md) use a public fixture
 and mocked profiles. A successful run says nothing about live inference,
 actual hardware, disk quotas or deployment isolation.
+
+[Validation history](design/assignment-052/README.md) requires external
+digest custody and stable private directories. Host load and hardware
+can differ even when runtime and workload fingerprints match.
 Windows metadata comparison and ZIP fixture portability are tracked in
 [the 044 review](design/assignment-044/README.md). A local Linux simulation
 cannot establish availability on a particular Windows filesystem.

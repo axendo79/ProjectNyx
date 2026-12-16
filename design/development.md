@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [052 history runner](assignment-052/README.md) on
+`codex/assignment-052` preserves completed checks through interruption
+and recommends follow-up on verified observations.
+
 The [051 offline runner](assignment-051/README.md) on
 `codex/assignment-051` checks fixed evidence, isolation, recovery,
 operations and mock prompts in six fresh processes.
@@ -278,7 +282,7 @@ completion markers with the maintainer.
 | P2 | Check reproducible offline document testing on additional platforms. | Verify pinned decoder availability, negative cases and resource limits. Require separate review before processing real inputs. |
 | P2 | Exercise interrupted backup recovery on target filesystems under separate approval. | Distinguish process exits from device power loss. Keep backups and external receipt custody independent. |
 | P2 | Attribute repeated work in large multi-query reviews. | Check retained memory and CPU at the admission boundaries against the slower 512-file sample. Keep calls and snapshots isolated. |
-| P1 | Preserve offline validation results through interruption and compare repeated runs. | Verify pinned closed records, recover into a fresh directory and expose failures ahead of resource changes. |
+| P1 | Package the offline checks for a separate trusted machine. | Compare pinned public blobs, repeatable builds, isolated execution and recovery without installing the service. |
 | P2 | Remeasure sustained resident memory after the verifier lifetime fix. | Separate live allocations and process residency under concurrent agent workloads. Check saturation and interruption before changing any limits. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |
