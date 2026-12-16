@@ -80,6 +80,10 @@ Neither view verifies speaker identity or establishes a true branch.
 repeated production pass. Independent verification accepted synthetic
 position gaps refused by strict replay and by full discovery rebuild.
 A projector 3 agent could claim completeness while omitting an event.
+
+[Strict audit](design/assignment-057/README.md) now checks positions for
+projector 4 with or without discovery. A gap leaves freshness unknown.
+The older discovery audit and recovery paths need separate checks.
 Windows metadata comparison and ZIP fixture portability are tracked in
 [the 044 review](design/assignment-044/README.md). A local Linux simulation
 cannot establish availability on a particular Windows filesystem.

@@ -822,6 +822,15 @@ def verify_discovery(db, *, projector_version):
     return report.result()
 
 
+def _audit_positions(entries, report):
+    """Check the entire ordered log, including any unpublished suffix."""
+    for expected, (position, envelope, _) in enumerate(entries, 1):
+        if position != expected:
+            report.check('coverage', envelope['event_id'], False, 'non-contiguous event positions')
+            report.data['freshness'].update(state='unknown', unpublished_events=None)
+            break
+
+
 def verify_connection(conn, version, report):
     conn.row_factory = sqlite3.Row
     conn.execute('BEGIN')  # One consistent snapshot for log, roots and progress.
@@ -864,6 +873,8 @@ def verify_connection(conn, version, report):
                                           'unpublished' if position < tip else 'current'),
                                    applied_position=progress[0] if progress else None, append_position=tip,
                                    unpublished_events=sum(p > position for p, _, _ in entries) if prefix_valid else None)
+    if version == '4':
+        _audit_positions(entries, report)
     ids = {e['event_id'] for _, e, _ in entries}
     represented = set(records['events']) if version != '0' else set()
     for kind, members in records.items():

@@ -45,6 +45,8 @@ accounting and copy counts on unique and duplicate files.
 bodies and shows reported branch links and label provenance.
 [Strict replay](design/assignment-056/README.md) measures full suffix
 checks, independent audit and historical reconstruction separately.
+[Strict positions](design/assignment-057/README.md) explains refusal
+of gaps even after the published prefix.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 
