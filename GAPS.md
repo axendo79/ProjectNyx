@@ -110,6 +110,10 @@ alternatives under an explicit budget. It depends on a trusted reader.
 Three fabricated metadata substitutions could remain internally
 consistent. Loss of support leaves falsity undetermined.
 
+[Digest validation](design/assignment-066/README.md) used less CPU
+on two medium input sequences. Whole-query CPU results were mixed.
+Concentrated histories still pay for repeated full map reconstruction.
+
 [Live discovery](design/assignment-060/README.md) now refuses a bad
 first position or malformed cursor identity. An interior gap requires
 explicit verification. A bounded query cannot certify a whole log.
