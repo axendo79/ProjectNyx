@@ -32,6 +32,9 @@ questions to one selection, with a limit on the combined output.
 [Operations adapter](design/assignment-050/README.md) exercises a
 separate public mock protocol on disposable projectors 3 and 4.
 Synthetic fixture writes remain separate from document staging.
+
+[Offline checks](design/assignment-051/README.md) run six fixed
+synthetic cases in disposable workers with redacted output.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 
