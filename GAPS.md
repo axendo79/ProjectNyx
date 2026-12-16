@@ -118,6 +118,11 @@ Concentrated histories still pay for repeated full map reconstruction.
 valid padding before commas in the field reader and its dependent
 views. The 256 KiB whole-document field limit remains.
 
+[Conversation ranges](design/assignment-068/README.md) read explicit
+records within a 1 MiB capture. Complete results concern the selected
+bodies only. Oversized individual conversations, compressed inputs and
+exports beyond the capture bound still require separate handling.
+
 [Live discovery](design/assignment-060/README.md) now refuses a bad
 first position or malformed cursor identity. An interior gap requires
 explicit verification. A bounded query cannot certify a whole log.
