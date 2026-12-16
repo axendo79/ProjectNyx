@@ -42,6 +42,10 @@ host security and power-loss durability remain operator concerns.
 [Bounded context](design/assignment-047/README.md) limits encoded
 response size. The intermediate review can refuse before the requested
 response is assembled. Its cost still grows with the selected files.
+[Source comparisons](design/assignment-048/README.md) show repeated
+decoding of selected documents. Simpler controls tied intake accuracy
+on the development fixture. No claim of a general retrieval advantage
+or a shared measurement standard follows.
 Windows metadata comparison and ZIP fixture portability are tracked in
 [the 044 review](design/assignment-044/README.md). A local Linux simulation
 cannot establish availability on a particular Windows filesystem.

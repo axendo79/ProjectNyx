@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [048 source comparison](assignment-048/README.md) on
+`codex/assignment-048` records six methods. The dictionary and SQLite
+matched intake on 21 ordered tasks with lower sampled retrieval cost.
+
 The [047 context reader](assignment-047/README.md) on
 `codex/assignment-047` accounts for the encoded response and withholds
 a comparison as a unit when it would not fit.
@@ -261,7 +265,8 @@ completion markers with the maintainer.
 | P2 | Exercise additional chat export layouts against explicit selectors. | Distinguish unsupported metadata, fragments, branches and unavailable turns. Preserve selected original bytes. |
 | P2 | Check reproducible offline document testing on additional platforms. | Verify pinned decoder availability, negative cases and resource limits. Require separate review before processing real inputs. |
 | P2 | Exercise interrupted backup recovery on target filesystems under separate approval. | Distinguish process exits from device power loss. Keep backups and external receipt custody independent. |
-| P1 | Compare a bounded source context with simpler recall controls. | Count missing and wrong citations, measured bytes, time and repeated work. Preserve competing evidence and signal omissions. |
+| P1 | Investigate the 94 repeated file projections and blob checks in a 21-query pass. | Compare explicit batching with separate calls at the same pinned scopes, keeping every failure and response byte equivalent. |
+| P1 | Prepare a separate public operations adapter and privacy-conscious offline regression checks. | Require exact supplied types, recovery after incomplete runs, named provenance, explicit omissions and no unratified rates. |
 | P2 | Remeasure sustained resident memory after the verifier lifetime fix. | Separate live allocations and process residency under concurrent agent workloads. Check saturation and interruption before changing any limits. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |
