@@ -784,7 +784,8 @@ def _audit_discovery(conn, report, records, entries, position):
         for table in ('o3_builds', 'o3_subjects', 'o3_mentions', 'o3_beliefs')}
     if not any(rows.values()) and not getattr(report, 'require_discovery', False):
         return
-    if selected in ('2', '3'):  # Strict logs are checked even without discovery.
+    # Strict logs and nonpositive starts were already checked before replay.
+    if selected in ('2', '3') and entries and entries[0][0] > 0:
         _audit_positions(entries, report)
     _audit_access_paths(conn, report)
     if records is None:
@@ -878,7 +879,8 @@ def verify_connection(conn, version, report):
                                           'unpublished' if position < tip else 'current'),
                                    applied_position=progress[0] if progress else None, append_position=tip,
                                    unpublished_events=sum(p > position for p, _, _ in entries) if prefix_valid else None)
-    if version == '4':
+    # Zero denotes an empty prefix. Older unindexed positive gaps stay unchanged.
+    if version == '4' or (entries and entries[0][0] <= 0):
         _audit_positions(entries, report)
     ids = {e['event_id'] for _, e, _ in entries}
     represented = set(records['events']) if version != '0' else set()
