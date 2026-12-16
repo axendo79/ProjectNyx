@@ -265,10 +265,10 @@ def _live(conn, operation, *, projector_version, cursor, **fields):
         query = _descriptor(operation, projector_version=projector_version, source='live', as_of=None, **fields)
         token = _decode(cursor)
         with _transaction(conn), ExitStack() as scope:
-            prefix = _position(index.anchor(conn, projector_version=projector_version))
+            anchor, first = index._anchor_and_first(conn, projector_version=projector_version)
+            prefix = _position(anchor)
             tip = conn.execute('SELECT rowid,event_id,event_hash FROM events ORDER BY rowid DESC LIMIT 1').fetchone()
-            first = conn.execute('SELECT event_id,event_hash FROM events ORDER BY rowid LIMIT 1').fetchone()
-            genesis = dict(zip(('event_id', 'event_hash'), first or (None, None)))
+            genesis = dict(zip(('event_id', 'event_hash'), first))
             try:
                 snapshot = storage._read_snapshot(conn, projector_version, scope=scope)
             except ValueError as exc:

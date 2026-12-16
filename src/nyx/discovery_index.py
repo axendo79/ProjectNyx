@@ -1,6 +1,8 @@
 """ADR 0037 O8. Derived membership and transaction-local publication anchors."""
 from functools import cache
 import json
+import re
+import sqlite3
 
 from .contract_versions import INDEX_FORMAT, JOINT_SCHEMA, require_discovery_projector
 from .integrity import IntegrityError
@@ -76,6 +78,12 @@ def _access_ddl():
 
 def anchor(conn, *, projector_version):
     """Validate readiness association, without claiming exhaustive row coverage."""
+    prefix, _ = _anchor_and_first(conn, projector_version=projector_version)
+    return prefix
+
+
+def _anchor_and_first(conn, *, projector_version):
+    """Share the bounded cursor genesis probe across live page and detail checks."""
     require_discovery_projector(projector_version=projector_version)
     if not conn.in_transaction:
         raise RuntimeError('discovery requires a consistent read transaction')
@@ -96,7 +104,21 @@ def anchor(conn, *, projector_version):
     if projector_version in ('2', '3') and conn.execute(
             "SELECT 1 FROM events WHERE schema_version='1' LIMIT 1").fetchone():
         raise Unavailable('unsupported_log_profile')
-    return _publication(conn, projector_version)
+    try:
+        prefix = _publication(conn, projector_version)
+        first = conn.execute('SELECT rowid,event_id,event_hash FROM events ORDER BY rowid LIMIT 1').fetchone()
+    except sqlite3.DatabaseError as error:
+        # SQLite can reject invalid UTF-8 while fetching the anchor itself.
+        raise Unavailable('invalid_index') from error
+    if first is not None and first[0] != 1:
+        raise Unavailable('invalid_anchor')
+    # O6 requires each positive cursor anchor to have this exact shape.
+    for row in (first, prefix):
+        if row is not None and row[0] and not (
+                isinstance(row[1], str) and row[1] and isinstance(row[2], str)
+                and re.fullmatch('[0-9a-f]{64}', row[2])):
+            raise Unavailable('invalid_anchor')
+    return prefix, first[1:] if first is not None else (None, None)
 
 
 def _publication(conn, projector_version):
