@@ -96,6 +96,10 @@ layouts retain their original treatment outside discovery.
 Negative publication positions can prevent a client response after
 successful retrieval of the exact pair. Response semantics remain open.
 
+[Prompt sizing](design/assignment-063/README.md) checks the adapter
+body separately from parent and evidence bytes. Tokenizer limits and
+real server acceptance still require authorized target trials.
+
 [Live discovery](design/assignment-060/README.md) now refuses a bad
 first position or malformed cursor identity. An interior gap requires
 explicit verification. A bounded query cannot certify a whole log.
