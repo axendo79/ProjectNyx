@@ -689,8 +689,8 @@ def _append_stage_two_locked(conn, envelope, payload, projector_version, before_
     return True
 
 
-def read_raw_events(conn, *, projector_version):
-    """Return a verified raw history, retaining the exact payload strings."""
+def _load_unverified_raw_pairs(conn, *, projector_version):
+    """Storage shape only. The caller must validate all pairs before use."""
     if projector_version != "4":
         raise ValueError("raw storage replay requires projector_version 4")
     require_projector_schema(conn, projector_version)
@@ -702,8 +702,20 @@ def read_raw_events(conn, *, projector_version):
         if position != row[0]:
             raise integrity.IntegrityError("non-contiguous event positions")
         pairs.append((Envelope(*row[1:1+len(_EVENT_COLUMNS)]), Payload(*row[1+len(_EVENT_COLUMNS):])))
+    return pairs
+
+
+def read_raw_events(conn, *, projector_version):
+    """Return a verified raw history, retaining the exact payload strings."""
+    pairs = _load_unverified_raw_pairs(conn, projector_version=projector_version)
     raw_projection._checked(pairs, projector_version)
     return pairs
+
+
+def _strict_snapshot(conn, *, as_of, projector_version):
+    # project_snapshot checks every original pair before the cutoff.
+    pairs = _load_unverified_raw_pairs(conn, projector_version=projector_version)
+    return raw_projection.project_snapshot(pairs, as_of=as_of, projector_version=projector_version)
 
 
 def _strict_next(conn, position):
@@ -730,7 +742,7 @@ def _strict_next(conn, position):
 
 
 def _strict_log(conn):
-    raw = read_raw_events(conn, projector_version="4")
+    raw = _load_unverified_raw_pairs(conn, projector_version="4")
     return [(i, env, data) for i, (env, data) in enumerate(raw_projection._checked(raw, "4"), 1)]
 
 
@@ -762,8 +774,7 @@ def evaluate_whole_view(
     if projector_version in ("3", "4"):
         require_projector_schema(conn, projector_version)
     if projector_version == "4":
-        return raw_projection.project_snapshot(read_raw_events(conn, projector_version=projector_version),
-                                               as_of=as_of, projector_version=projector_version).beliefs()
+        return _strict_snapshot(conn, as_of=as_of, projector_version=projector_version).beliefs()
     return projection.project(read_all_events(conn), as_of, projector_version)
 
 
