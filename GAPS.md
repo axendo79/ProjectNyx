@@ -32,6 +32,13 @@ schema, message identity or browser rendering is inferred.
 visual or whole-document completeness. PDF support needs a pinned
 optional reader on Linux. Untrusted third-party documents, production
 isolation, OCR and hardware validation remain outside this experiment.
+[Association hints](design/assignment-044/README.md) can confuse unrelated
+projects sharing a label. They compare strings within selected files.
+There is no automated conflict resolution or evidence admission.
+Review output can be much larger than its source even with few excerpts.
+Windows metadata comparison and ZIP fixture portability are tracked in
+[the 044 review](design/assignment-044/README.md). A local Linux simulation
+cannot establish availability on a particular Windows filesystem.
 
 ## Historical audit cost — open
 

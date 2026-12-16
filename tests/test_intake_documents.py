@@ -63,7 +63,13 @@ def test_unsafe_or_incomplete_office_body_produces_no_evidence(body):
 def test_unsafe_member_even_after_selected_body(member):
     with ZipFile(BytesIO(cases.docx())) as src:
         items = [(n,src.read(n).decode()) for n in src.namelist()]
-    result = docs.extract('x.docx',cases.archive([*items,(member,'other')]))
+    # Windows normalizes backslashes in ZipInfo before writing. Insert
+    # the intended bytes in both headers only after creating the archive.
+    placeholder = 'x' * len(member)
+    raw = cases.archive([*items,(placeholder,'other')])
+    assert raw.count(placeholder.encode())==2
+    data = raw.replace(placeholder.encode(),member.encode())
+    result = docs.extract('x.docx',data)
     assert result['status']=='invalid' and 'units' not in result
 
 
