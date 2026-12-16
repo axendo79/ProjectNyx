@@ -98,6 +98,26 @@ The command returns JSON with selected paragraphs. For PDF supply
 creates synthetic documents and checks every citation. Treat omissions
 as unknown. The reader never establishes complete document coverage.
 
+## Find a related record and revisit a disagreement
+
+Continue in the same disposable lab. Keep the original chat and
+folder. Add an invented project note with two different values.
+
+```bash
+printf '%s\n' 'project: mount' 'topic: fit' 'claim: gap = 0.22 mm' \
+  'correction: gap = 0.26 mm' > "$lab/change.md"
+"${run[@]}" scan "$lab/stage" notes "$lab/change.md"
+python -IBS scripts/intake_review.py "$lab/stage" lab@2 chat@1 notes@1 \
+  --topic 'fit=mm' --project 'mount=clearance' --term '0.26 mm'
+```
+
+Expect three literal hits and one comparison with two references.
+The explicit project identifies only the note. The caller's rule can
+suggest a connection to the folder. Neither determines which value
+to use. Inspect the original citations and coverage before making any
+decision. Supply repeated `--expected collection=receipt` for all scopes
+to check trusted pins. See [review limits](../../design/assignment-044/README.md).
+
 ## Interpret the result
 
 - A scan enumerates up to 512 descendants, 12 levels, 1 MiB per file

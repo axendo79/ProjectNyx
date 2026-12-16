@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [044 cross-collection review](assignment-044/README.md) on
+`codex/assignment-044` groups source leads and exact differences with
+citations. Original labels and every conflicting value remain untrusted.
+
 The [043 document reader](assignment-043/README.md) on
 `codex/assignment-043` checks selected Office bodies and optionally
 extracts PDF pages in a separate, resource-limited Linux process.
@@ -240,7 +244,8 @@ completion markers with the maintainer.
 | P1 | Early historical cutoffs still validate the full suffix. Attribute work separately to decoding, verification, reconstruction and display. | Compare real complete and damaged suffixes against independent replay. Preserve validation precedence and raw bytes. |
 | P2 | Exercise additional chat export layouts against explicit selectors. | Distinguish unsupported metadata, fragments, branches and unavailable turns. Preserve selected original bytes. |
 | P2 | Check reproducible offline document testing on additional platforms. | Verify pinned decoder availability, negative cases and resource limits. Require separate review before processing real inputs. |
-| P1 | Compare source associations and conflict hints with independent synthetic expectations. | Keep every conflicting source available and report uncertainty. No automatic truth decision or persistence in Nyx. |
+| P1 | Verify staging backup, interruption and restoration against separately pinned receipts. | Check every revision, byte and source citation on a fresh destination. Refuse stale, unsafe and damaged copies. |
+| P1 | Compare a bounded source context with simpler recall controls. | Count missing and wrong citations, measured bytes, time and repeated work. Preserve competing evidence and signal omissions. |
 | P1 | Resident memory grew across 16 request comparisons under both readers. Separate live objects and allocator retention. | Measure forced and ordinary collection, reader lifetime, temporary verifier trees and failure cleanup. Check all historical roots independently. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |

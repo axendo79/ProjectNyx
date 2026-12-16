@@ -1,0 +1,4 @@
+{"catalog_bytes": 20480, "complete": true, "cpu_ns": 1696674, "files": 8, "match_count": 8, "peak_traced_bytes_repeat": 58043, "report_ascii_bytes": 8115, "returned": 8, "source_bytes": 472, "wall_ns": 1692811}
+{"catalog_bytes": 49152, "complete": false, "cpu_ns": 9498601, "files": 64, "match_count": 64, "peak_traced_bytes_repeat": 430284, "report_ascii_bytes": 51782, "returned": 16, "source_bytes": 3830, "wall_ns": 9696030}
+{"catalog_bytes": 110592, "complete": false, "cpu_ns": 27432282, "files": 256, "match_count": 256, "peak_traced_bytes_repeat": 1715752, "report_ascii_bytes": 197211, "returned": 16, "source_bytes": 15506, "wall_ns": 27942241}
+{"catalog_bytes": 204800, "complete": false, "cpu_ns": 51590100, "files": 512, "match_count": 512, "peak_traced_bytes_repeat": 3446433, "report_ascii_bytes": 391259, "returned": 16, "source_bytes": 31122, "wall_ns": 51608595}

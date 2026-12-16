@@ -18,6 +18,8 @@ chat fields, CSV cells and selected HTML text with raw byte citations.
 [Document review](design/assignment-043/README.md) reads selected DOCX
 and ODT paragraphs and optionally PDF pages on Linux. Citations for
 these formats refer to rendered text and the original file digest.
+[Collection review](design/assignment-044/README.md) groups duplicates,
+topic and project leads and explicit value differences for inspection.
 
 ## Controlled synthetic trial
 
