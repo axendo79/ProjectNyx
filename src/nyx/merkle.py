@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import Callable
@@ -47,7 +48,13 @@ def digest(tree: Tree) -> str:
     return EMPTY if tree is None else tree.digest
 
 
+_LOWER_HEX = re.compile(r"[0-9a-f]{64}")
+
+
 def valid_hash(value):
+    if type(value) is str:
+        return len(value) == 64 and _LOWER_HEX.fullmatch(value) is not None
+    # A text subclass can override length and iteration.
     return (isinstance(value, str) and len(value) == 64
             and all(c in "0123456789abcdef" for c in value))
 
