@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [057 audit correction](assignment-057/README.md) on
+`codex/assignment-057` checks all strict positions and preserves valid
+report counts. Older discovery audits are tracked separately.
+
 The [056 strict replay change](assignment-056/README.md) on
 `codex/assignment-056` keeps whole-log validation and independent audit.
 The 128-event first-query CPU measurement barely changed.
@@ -293,7 +297,7 @@ completion markers with the maintainer.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P1 | Strict replay refuses positions accepted by independent verification. | Check pending and published positions, report competing damage and preserve valid audit bytes. |
+| P1 | Check discovery recovery before replacing a valid publication. | Reject invalid positions before the cutoff. Verify direct rebuild, reconciliation, rollback and exact retries. |
 | P1 | Enrolled discovery can report a complete session on a gapped log. | Check enrolled and explicitly required audits without changing old unindexed behavior. |
 | P2 | Attribute remaining first-query CPU under longer histories. | Preserve independent full-log checks and include first, repeated and damaged reads. |
 | P2 | Assess large conversation exports outside the 256 KiB field budget. | Preserve exact original bytes, source offsets and coverage. Avoid automatic splitting, decompression and unsupported format guesses. |
