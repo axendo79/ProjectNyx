@@ -1128,6 +1128,9 @@ def _pending_events(conn: sqlite3.Connection, position: int, *, limit: int = -1)
         envelope, _ = _recorded_pair(conn, anchor[0])
         previous_hash = envelope.event_hash
         previous_recorded_at = _instant(envelope.recorded_at, "recorded_at")
+    elif conn.execute("SELECT 1 FROM events WHERE rowid <= 0 LIMIT 1").fetchone() is not None:
+        # Starting at the empty prefix must not silently omit stored events.
+        raise integrity.IntegrityError("nonpositive event position")
     rows = conn.execute(
         f"SELECT e.rowid, e.{', e.'.join(_EVENT_COLUMNS)}, "
         "p.payload_hash,p.event_id,p.canonical_entity_id,p.ciphertext,p.redacted "
