@@ -55,6 +55,8 @@ position range before replacing an enrolled publication.
 identities, first positions and detail handles.
 [Replay origin](design/assignment-061/README.md) explains why a stored
 event at or below zero must never be skipped.
+[Audit coverage](design/assignment-062/README.md) includes a bad first
+event even with matching progress or no legacy checkpoint.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 

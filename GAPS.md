@@ -90,7 +90,9 @@ enrolled or explicitly requested older discovery histories.
 position range before replacing older discovery indexes. Nonpositive
 rows also caused silent omissions on unindexed recovery.
 [Empty-prefix reads](design/assignment-061/README.md) now refuse them.
-Twenty unindexed verifier results still disagreed with full reads.
+[Unindexed verification](design/assignment-062/README.md) now refuses
+all 20 previously accepted malformed examples. Positive sparse older
+layouts retain their original treatment outside discovery.
 Negative publication positions can prevent a client response after
 successful retrieval of the exact pair. Response semantics remain open.
 
