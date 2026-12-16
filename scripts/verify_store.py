@@ -784,7 +784,12 @@ def _audit_discovery(conn, report, records, entries, position):
         for table in ('o3_builds', 'o3_subjects', 'o3_mentions', 'o3_beliefs')}
     if not any(rows.values()) and not getattr(report, 'require_discovery', False):
         return
+    if selected in ('2', '3'):  # Strict logs are checked even without discovery.
+        _audit_positions(entries, report)
     _audit_access_paths(conn, report)
+    if records is None:
+        report.check('coverage', 'o3_builds', False, 'published prefix cannot be reconstructed')
+        return
     if position == 0:
         for table in ('committed_roots', 'committed_nodes', 'candidate_relations',
                       *(f'projected_{kind}' for kind in KINDS)):
@@ -921,11 +926,9 @@ def verify_connection(conn, version, report):
         except (KeyError, TypeError, ValueError) as error:
             complete = False
             report.check('coverage', envelope['event_id'], False, f'independent reconstruction failed: {error}')
-    if version in ('2', '3', '4') and prefix_valid:
-        if prefix_complete:
-            _audit_discovery(conn, report, expected, entries, position)
-        elif getattr(report, 'require_discovery', False):
-            report.check('coverage', 'o3_builds', False, 'published prefix cannot be reconstructed')
+    if version in ('2', '3', '4'):
+        reconstructed = expected if prefix_valid and prefix_complete else None
+        _audit_discovery(conn, report, reconstructed, entries, position)
     if prefix_valid and (complete or (version in ('2', '3', '4') and prefix_complete)):
         for kind in KINDS:
             compare_maps(kind, expected[kind], records[kind], report)

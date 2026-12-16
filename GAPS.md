@@ -83,7 +83,9 @@ A projector 3 agent could claim completeness while omitting an event.
 
 [Strict audit](design/assignment-057/README.md) now checks positions for
 projector 4 with or without discovery. A gap leaves freshness unknown.
-The older discovery audit and recovery paths need separate checks.
+[Discovery audit](design/assignment-058/README.md) also refuses gaps on
+enrolled or explicitly requested older discovery histories. Live first
+positions and recovery still require separate checks.
 Windows metadata comparison and ZIP fixture portability are tracked in
 [the 044 review](design/assignment-044/README.md). A local Linux simulation
 cannot establish availability on a particular Windows filesystem.
