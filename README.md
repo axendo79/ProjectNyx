@@ -24,6 +24,8 @@ topic and project leads and explicit value differences for inspection.
 staging histories against separately retained receipts and digests.
 [Bounded context](design/assignment-047/README.md) returns excerpts or
 a complete group of competing declarations with omission counts.
+[Six-method comparison](design/assignment-048/README.md) runs the same
+synthetic source queries offline with explicit controls and loss counts.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 
