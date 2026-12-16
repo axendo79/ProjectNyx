@@ -65,6 +65,8 @@ residency and traced allocations in paired offline read schedules.
 links for selected targets, including alternatives hidden by a single path.
 [Digest validation](design/assignment-066/README.md) compares exact
 hash syntax checks with complete first-read costs.
+[JSON separator handling](design/assignment-067/README.md) preserves
+exact source citations across padded export records.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 

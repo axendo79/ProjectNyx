@@ -86,7 +86,10 @@ def _json(source, origin=0, label=''):
                 if session is not None:
                     require(len(session) <= 256)
             for index, (key, child) in enumerate(entries):
-                pos = ws.match(source, pos + int(index > 0)).end()
+                pos = ws.match(source, pos).end()
+                if index:
+                    require(source[pos] == ',')
+                    pos = ws.match(source, pos+1).end()
                 tag = None
                 if isinstance(node, dict):
                     parsed, end = decoder.raw_decode(source, pos)

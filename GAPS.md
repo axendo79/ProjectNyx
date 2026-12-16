@@ -114,6 +114,10 @@ consistent. Loss of support leaves falsity undetermined.
 on two medium input sequences. Whole-query CPU results were mixed.
 Concentrated histories still pay for repeated full map reconstruction.
 
+[JSON separator handling](design/assignment-067/README.md) now accepts
+valid padding before commas in the field reader and its dependent
+views. The 256 KiB whole-document field limit remains.
+
 [Live discovery](design/assignment-060/README.md) now refuses a bad
 first position or malformed cursor identity. An interior gap requires
 explicit verification. A bounded query cannot certify a whole log.
