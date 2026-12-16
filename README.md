@@ -71,6 +71,8 @@ exact source citations across padded export records.
 complete records in a captured JSON array or JSON Lines export.
 [Live trace reads](design/assignment-069/README.md) share one scoped
 snapshot and retain the individual candidate checks.
+[Historical references](design/assignment-070/README.md) reuse a
+bounded structural walk within one retained-header audit.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 

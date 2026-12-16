@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [070 reference walk](assignment-070/README.md) on
+`codex/assignment-070` preserves every per-location membership check.
+The measured CPU tradeoff depends on history size.
+
 The [069 trace read](assignment-069/README.md) on
 `codex/assignment-069` reuses one lazy publication inside the current
 verified trace and releases it on return or interruption.
@@ -345,7 +349,7 @@ completion markers with the maintainer.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P2 | Test whether concentrated histories can reduce repeated reference traversal. | Preserve every reported occurrence in order, independent map reconstruction and damage detection. Compare end-to-end and repeated reads. |
+| P2 | Revisit historical walk costs if representative target traces are authorized. | Separate the additional bounded memory from total audit cost. Include small workloads and matched complete reports. |
 | P2 | Measure repeated selected intervals on larger arrays before changing extraction costs. | Retain strict whole-array grammar, receipt and byte checks. Leave oversize single groups unavailable. |
 | P2 | Check reproducible offline document testing on additional platforms. | Verify pinned decoder availability, negative cases and resource limits. Require separate review before processing real inputs. |
 | P2 | Exercise interrupted backup recovery on target filesystems under separate approval. | Distinguish process exits from device power loss. Keep backups and external receipt custody independent. |
