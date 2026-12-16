@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [067 separator fix](assignment-067/README.md) on
+`codex/assignment-067` recovered padded arrays and objects while
+preserving original source bytes, positions and invalid-input refusals.
+
 The [066 digest check](assignment-066/README.md) on
 `codex/assignment-066` keeps identical verification call counts and
 compares first historical reads over three synthetic workloads.
