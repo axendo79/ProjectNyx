@@ -66,6 +66,10 @@ can differ even when runtime and workload fingerprints match.
 [Offline kit](design/assignment-053/README.md) integrity depends on a
 trusted launcher, verified commit and independently held packet hash.
 Target device testing and real inference still require separate approval.
+
+[Review accounting](design/assignment-054/README.md) avoids encoding
+whole documents twice. Duplicate occurrences still need separate
+mutable results. Batching remained slower on one 512-file input.
 Windows metadata comparison and ZIP fixture portability are tracked in
 [the 044 review](design/assignment-044/README.md). A local Linux simulation
 cannot establish availability on a particular Windows filesystem.

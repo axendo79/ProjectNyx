@@ -198,7 +198,8 @@ def _review(select, body, *, topics=None, projects=None, term=None, limit=32,
         path, key = item['path'], item['source_sha256']
         ext = Path(path).suffix.lower()
         # A hit prefix is reusable for duplicates because remaining capacity only decreases.
-        if (key,ext) not in cache:
+        duplicate = (key,ext) in cache
+        if not duplicate:
             workers += int(ext=='.pdf' and pdf_wheel is not None)
             require(workers <= 4)
             cache[key,ext] = _project(path,blobs[key],ext,pdf_wheel,rules,term,limit-returned,room,body)
@@ -207,7 +208,9 @@ def _review(select, body, *, topics=None, projects=None, term=None, limit=32,
         doc['hits'] = view['hits'][:limit-returned]
         room -= len(wire.encode(doc))
         require(room >= 0)
-        docs.append(deepcopy(doc))
+        # Each new projection owns its nested fields. Only later
+        # occurrences of that projection would share those fields.
+        docs.append(deepcopy(doc) if duplicate else doc)
         matches += doc['matches']
         returned += len(doc['hits'])
     complete = matches == returned and all(
@@ -216,7 +219,10 @@ def _review(select, body, *, topics=None, projects=None, term=None, limit=32,
                   rules=[list(rule) for rule in rules], term=term, freshness='unchecked',
                   complete=complete, document_complete=False, matches=matches, returned=returned,
                   **_associate(docs))
-    require(len(wire.encode(report)) <= max_bytes)
+    # Each document has already been charged once. The empty array
+    # includes both brackets. Compact wire JSON adds one comma per gap.
+    envelope = len(wire.encode(dict(report,documents=[])))
+    require(envelope + max(0,len(docs)-1) <= room)
     return report
 
 

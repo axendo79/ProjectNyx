@@ -39,6 +39,8 @@ synthetic cases in disposable workers with redacted output.
 pinned partial run in a fresh directory and compare two completed runs.
 [Offline kit](design/assignment-053/README.md) packages those checks
 for an isolated CPython interpreter with SQLite.
+[Review costs](design/assignment-054/README.md) compare exact byte
+accounting and copy counts on unique and duplicate files.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 
