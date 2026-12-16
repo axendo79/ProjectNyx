@@ -87,7 +87,12 @@ def _full_root(members, *, route=None):
         return digest(dict(format='nyx-map/1', kind='branch', bit=256 - width,
                            prefix=f'{prefix:064x}', left=build(start, split), right=build(split, end)))
 
-    return build(0, len(leaves))
+    try:
+        return build(0, len(leaves))
+    finally:
+        # Break the self-reference even on failed audits. Otherwise a full
+        # leaf list per reconstruction can survive until cyclic collection.
+        del build
 
 
 def instant(value):
