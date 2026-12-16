@@ -15,6 +15,9 @@ A trusted parent can compare this material with a read-only Nyx response.
 Imported content cannot submit observations or grant permissions.
 [Structured search](design/assignment-042/README.md) finds JSON and
 chat fields, CSV cells and selected HTML text with raw byte citations.
+[Document review](design/assignment-043/README.md) reads selected DOCX
+and ODT paragraphs and optionally PDF pages on Linux. Citations for
+these formats refer to rendered text and the original file digest.
 
 ## Controlled synthetic trial
 
