@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [055 conversation view](assignment-055/README.md) on
+`codex/assignment-055` keeps alternatives, reports missing links and
+restricts literal matches to supported message parts.
+
 The [054 review change](assignment-054/README.md) on
 `codex/assignment-054` reuses document lengths while maintaining
 exact byte limits and independent occurrence data.
@@ -286,7 +290,7 @@ completion markers with the maintainer.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P1 | Early historical cutoffs still validate the full suffix. Attribute work separately to decoding, verification, reconstruction and display. | Compare real complete and damaged suffixes against independent replay. Preserve validation precedence and raw bytes. |
-| P2 | Exercise additional chat export layouts against explicit selectors. | Distinguish unsupported metadata, fragments, branches and unavailable turns. Preserve selected original bytes. |
+| P2 | Assess large conversation exports outside the 256 KiB field budget. | Preserve exact original bytes, source offsets and coverage. Avoid automatic splitting, decompression and unsupported format guesses. |
 | P2 | Check reproducible offline document testing on additional platforms. | Verify pinned decoder availability, negative cases and resource limits. Require separate review before processing real inputs. |
 | P2 | Exercise interrupted backup recovery on target filesystems under separate approval. | Distinguish process exits from device power loss. Keep backups and external receipt custody independent. |
 | P2 | Revisit repeated matching if larger source trials justify it. | Preserve bounded memory, per-query citations, aggregate coverage and duplicate isolation. |

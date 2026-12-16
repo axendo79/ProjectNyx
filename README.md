@@ -41,6 +41,8 @@ pinned partial run in a fresh directory and compare two completed runs.
 for an isolated CPython interpreter with SQLite.
 [Review costs](design/assignment-054/README.md) compare exact byte
 accounting and copy counts on unique and duplicate files.
+[Conversation search](design/assignment-055/README.md) selects message
+bodies and shows reported branch links and label provenance.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 

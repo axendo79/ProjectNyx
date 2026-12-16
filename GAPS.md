@@ -70,6 +70,11 @@ Target device testing and real inference still require separate approval.
 [Review accounting](design/assignment-054/README.md) avoids encoding
 whole documents twice. Duplicate occurrences still need separate
 mutable results. Batching remained slower on one 512-file input.
+
+[Conversation exports](design/assignment-055/README.md) support two
+explicit JSON layouts on small pinned files. The generic field reader
+can still join project declarations across sessions within one file.
+Neither view verifies speaker identity or establishes a true branch.
 Windows metadata comparison and ZIP fixture portability are tracked in
 [the 044 review](design/assignment-044/README.md). A local Linux simulation
 cannot establish availability on a particular Windows filesystem.
