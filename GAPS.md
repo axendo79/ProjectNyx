@@ -49,6 +49,11 @@ or a shared measurement standard follows.
 [Explicit batches](design/assignment-049/README.md) reuse verified
 bytes within one selection. Repeated matching and out-of-budget
 extractions still cost time. The 512-file batch was slower here.
+
+[Operations compatibility](design/assignment-050/README.md) is limited to
+invented inputs with a trusted record class and same-process receipt
+custody. Application prefix exchange, deletion mapping, external
+measurement governance and rates have not been adopted.
 Windows metadata comparison and ZIP fixture portability are tracked in
 [the 044 review](design/assignment-044/README.md). A local Linux simulation
 cannot establish availability on a particular Windows filesystem.
