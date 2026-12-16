@@ -49,6 +49,8 @@ checks, independent audit and historical reconstruction separately.
 of gaps even after the published prefix.
 [Discovery verification](design/assignment-058/README.md) checks
 positions before clients claim session completeness.
+[Discovery recovery](design/assignment-059/README.md) checks the full
+position range before replacing an enrolled publication.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 

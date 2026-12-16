@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [059 recovery correction](assignment-059/README.md) on
+`codex/assignment-059` rejects damaged enrolled position ranges before
+derived replacement and preserves repair of missing derived rows.
+
 The [058 discovery audit](assignment-058/README.md) on
 `codex/assignment-058` refuses discontinuities before verified agent
 reads, including when progress is also damaged.
@@ -301,7 +305,8 @@ completion markers with the maintainer.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P1 | Check discovery recovery before replacing a valid publication. | Reject invalid positions before the cutoff. Verify direct rebuild, reconciliation, rollback and exact retries. |
+| P1 | Unindexed full reads can omit all nonpositive positions. | Check zero as an empty-prefix sentinel, preserve positive sparse legacy behavior and test rollback before any cutoff. |
+| P2 | Four client retry responses failed on negative append tips. | Distinguish exact receipt retrieval from positional status and verified evidence. Preserve retry semantics and never invent a checkpoint. |
 | P1 | A live discovery page can report fresh emptiness for a nonpositive first position. | Use a bounded genesis check on pages and detail handles. Preserve cursor bytes and refusal precedence. |
 | P2 | Attribute remaining first-query CPU under longer histories. | Preserve independent full-log checks and include first, repeated and damaged reads. |
 | P2 | Assess large conversation exports outside the 256 KiB field budget. | Preserve exact original bytes, source offsets and coverage. Avoid automatic splitting, decompression and unsupported format guesses. |

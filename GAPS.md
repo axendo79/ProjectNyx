@@ -84,8 +84,12 @@ A projector 3 agent could claim completeness while omitting an event.
 [Strict audit](design/assignment-057/README.md) now checks positions for
 projector 4 with or without discovery. A gap leaves freshness unknown.
 [Discovery audit](design/assignment-058/README.md) also refuses gaps on
-enrolled or explicitly requested older discovery histories. Live first
-positions and recovery still require separate checks.
+enrolled or explicitly requested older discovery histories.
+
+[Enrolled rebuild](design/assignment-059/README.md) now checks the full
+position range before replacing older discovery indexes. Nonpositive
+rows can still masquerade as an empty log on unindexed recovery. Four
+synthetic all-negative retry responses failed on both revisions.
 Windows metadata comparison and ZIP fixture portability are tracked in
 [the 044 review](design/assignment-044/README.md). A local Linux simulation
 cannot establish availability on a particular Windows filesystem.
