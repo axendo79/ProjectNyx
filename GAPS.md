@@ -127,6 +127,10 @@ exports beyond the capture bound still require separate handling.
 reads on a pinned publication. Singleton allocation rose slightly and
 complete operation timings were mixed under concurrent Cloud load.
 
+[Historical reference checks](design/assignment-070/README.md) visit
+fewer containers in repeated histories. Small samples took more CPU.
+Extremely deep derived data can still reach Python's recursion limit.
+
 [Live discovery](design/assignment-060/README.md) now refuses a bad
 first position or malformed cursor identity. An interior gap requires
 explicit verification. A bounded query cannot certify a whole log.
