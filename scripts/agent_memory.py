@@ -14,7 +14,7 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'src')]
 
-from nyx import discovery, discovery_index, events, hashing, projection, raw_projection
+from nyx import discovery, discovery_index, events, hashing, projection
 from nyx import storage, strict_payload, writer
 from scripts import verify_store
 
@@ -236,8 +236,7 @@ class View:
         if as_of is not None:
             label(as_of)
             if projector_version == '4':
-                raw = storage.read_raw_events(db, projector_version='4')
-                self.snapshot = raw_projection.project_snapshot(raw, as_of=as_of, projector_version='4')
+                self.snapshot = storage._strict_snapshot(db, as_of=as_of, projector_version='4')
             else:
                 self.snapshot = projection.project_snapshot(storage.read_all_events(db), as_of, '3')
             position = self.snapshot.log_position

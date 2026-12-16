@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [056 strict replay change](assignment-056/README.md) on
+`codex/assignment-056` keeps whole-log validation and independent audit.
+The 128-event first-query CPU measurement barely changed.
+
 The [055 conversation view](assignment-055/README.md) on
 `codex/assignment-055` keeps alternatives, reports missing links and
 restricts literal matches to supported message parts.
@@ -289,7 +293,9 @@ completion markers with the maintainer.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P1 | Early historical cutoffs still validate the full suffix. Attribute work separately to decoding, verification, reconstruction and display. | Compare real complete and damaged suffixes against independent replay. Preserve validation precedence and raw bytes. |
+| P1 | Strict replay refuses positions accepted by independent verification. | Check pending and published positions, report competing damage and preserve valid audit bytes. |
+| P1 | Enrolled discovery can report a complete session on a gapped log. | Check enrolled and explicitly required audits without changing old unindexed behavior. |
+| P2 | Attribute remaining first-query CPU under longer histories. | Preserve independent full-log checks and include first, repeated and damaged reads. |
 | P2 | Assess large conversation exports outside the 256 KiB field budget. | Preserve exact original bytes, source offsets and coverage. Avoid automatic splitting, decompression and unsupported format guesses. |
 | P2 | Check reproducible offline document testing on additional platforms. | Verify pinned decoder availability, negative cases and resource limits. Require separate review before processing real inputs. |
 | P2 | Exercise interrupted backup recovery on target filesystems under separate approval. | Distinguish process exits from device power loss. Keep backups and external receipt custody independent. |

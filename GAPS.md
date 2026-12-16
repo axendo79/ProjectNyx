@@ -75,6 +75,11 @@ mutable results. Batching remained slower on one 512-file input.
 explicit JSON layouts on small pinned files. The generic field reader
 can still join project declarations across sessions within one file.
 Neither view verifies speaker identity or establishes a true branch.
+
+[Strict historical replay](design/assignment-056/README.md) removes a
+repeated production pass. Independent verification accepted synthetic
+position gaps refused by strict replay and by full discovery rebuild.
+A projector 3 agent could claim completeness while omitting an event.
 Windows metadata comparison and ZIP fixture portability are tracked in
 [the 044 review](design/assignment-044/README.md). A local Linux simulation
 cannot establish availability on a particular Windows filesystem.
