@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [063 prompt measurement](assignment-063/README.md) on
+`codex/assignment-063` reports exact adapter bytes and overflow. A
+parent frame measurement cannot substitute for that check.
+
 The [062 independent check](assignment-062/README.md) on
 `codex/assignment-062` covers invalid first positions even with valid
 later progress. Healthy prior reports matched.
@@ -326,7 +330,7 @@ completion markers with the maintainer.
 | P2 | Remeasure sustained resident memory after the verifier lifetime fix. | Separate live allocations and process residency under concurrent agent workloads. Check saturation and interruption before changing any limits. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |
-| P2 | The trusted parent can return evidence that exceeds the encoded prompt budget. Evaluate offline prompt sizing before transport. | Preserve exact query, citations and alternatives. Separate byte measurements from tokenizer and device limits. |
+| P2 | Test adapter byte counts against real template and tokenizer limits only with approval. | Retain the complete parent selection, explicit abstentions and exact evidence. Report device and model versions. |
 | P2 | Mixed batches share verification and warmed recalls made no further SQL calls. Profile session listings and trace at the output limit before adding more reuse. | Keep complete disclosures, strict byte limits, capability checks and write diagnostics. |
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
 | P2 | Parent-bound recall is available. External applications still need actor and source mappings and disclosure review. | Use explicit attribution, refuse unsupported source classes, and keep other systems optional. |

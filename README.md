@@ -57,6 +57,8 @@ identities, first positions and detail handles.
 event at or below zero must never be skipped.
 [Audit coverage](design/assignment-062/README.md) includes a bad first
 event even with matching progress or no legacy checkpoint.
+[Offline prompt sizing](design/assignment-063/README.md) reports exact
+provider body bytes and overage without calling an inference server.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 
