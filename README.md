@@ -733,7 +733,9 @@ It uses the read-only opener and shared hash/Merkle primitives, independently
 reconstructing log integrity, projected event coverage and belief contents
 without normal readers, validators or reducers. For projectors "2", "3" and "4" it also
 rebuilds declared roots from leaves and checks retained historical headers
-against independently reconstructed predecessor lineage. Projectors "3" and "4" additionally
+against independently reconstructed predecessor lineage. Each independent
+[map reconstruction](design/assignment-045/README.md) releases its local
+recursive helper on return or error. Projectors "3" and "4" additionally
 reconstruct transitions and check relation rows against retained candidate
 status, ending event and log position. Counts and all
 failures are reported; failures return exit status 1.

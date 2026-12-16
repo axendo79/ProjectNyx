@@ -48,6 +48,10 @@ reduces duplicate route hashing. Full maps are still reconstructed at
 each relevant prefix. Long concentrated histories retain high CPU and
 allocation costs. Some measured cases used more CPU or memory with
 routing reuse. No cross-audit cache or selective verification is enabled.
+[Assignment 045](design/assignment-045/README.md) releases temporary leaf
+lists previously retained by a local recursive function until cyclic
+collection. The measured reduction in traced allocations does not
+establish sustained process memory use on target devices.
 
 ## Direct candidate reads — missing-reference diagnostic resolved
 

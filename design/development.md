@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [045 verifier lifetime fix](assignment-045/README.md) on
+`codex/assignment-045` breaks a temporary recursive reference after
+every root reconstruction. The full independent audit remains in place.
+
 The Windows failures on drafts #75 through #77 have a separate
 [044 portability follow-up](assignment-044/README.md). Keep those
 original pins for evidence and check native CI on the combined candidate.
@@ -250,7 +254,7 @@ completion markers with the maintainer.
 | P2 | Check reproducible offline document testing on additional platforms. | Verify pinned decoder availability, negative cases and resource limits. Require separate review before processing real inputs. |
 | P1 | Verify staging backup, interruption and restoration against separately pinned receipts. | Check every revision, byte and source citation on a fresh destination. Refuse stale, unsafe and damaged copies. |
 | P1 | Compare a bounded source context with simpler recall controls. | Count missing and wrong citations, measured bytes, time and repeated work. Preserve competing evidence and signal omissions. |
-| P1 | Resident memory grew across 16 request comparisons under both readers. Separate live objects and allocator retention. | Measure forced and ordinary collection, reader lifetime, temporary verifier trees and failure cleanup. Check all historical roots independently. |
+| P2 | Remeasure sustained resident memory after the verifier lifetime fix. | Separate live allocations and process residency under concurrent agent workloads. Check saturation and interruption before changing any limits. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |
 | P2 | The trusted parent can return evidence that exceeds the encoded prompt budget. Evaluate offline prompt sizing before transport. | Preserve exact query, citations and alternatives. Separate byte measurements from tokenizer and device limits. |
