@@ -46,6 +46,9 @@ response is assembled. Its cost still grows with the selected files.
 decoding of selected documents. Simpler controls tied intake accuracy
 on the development fixture. No claim of a general retrieval advantage
 or a shared measurement standard follows.
+[Explicit batches](design/assignment-049/README.md) reuse verified
+bytes within one selection. Repeated matching and out-of-budget
+extractions still cost time. The 512-file batch was slower here.
 Windows metadata comparison and ZIP fixture portability are tracked in
 [the 044 review](design/assignment-044/README.md). A local Linux simulation
 cannot establish availability on a particular Windows filesystem.

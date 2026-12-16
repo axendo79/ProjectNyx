@@ -26,6 +26,8 @@ staging histories against separately retained receipts and digests.
 a complete group of competing declarations with omission counts.
 [Six-method comparison](design/assignment-048/README.md) runs the same
 synthetic source queries offline with explicit controls and loss counts.
+[Batch context](design/assignment-049/README.md) can pin several
+questions to one selection, with a limit on the combined output.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 
