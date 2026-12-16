@@ -1235,6 +1235,15 @@ def _rebuild_locked(conn, as_of, projector_version):
     enrolled = projector_version in (getattr(conn, 'indexed_projectors', None) or ())
     if enrolled:
         from . import discovery_index
+        if projector_version in ("2", "3"):
+            # The pending reader starts after zero. Check all rowids before
+            # clearing the build, even when the cutoff excludes the gap.
+            # Distinct integer positions fill 1..N iff both endpoints agree.
+            first, last, size = conn.execute(
+                "SELECT (SELECT min(rowid) FROM events), (SELECT max(rowid) FROM events), "
+                "(SELECT count(*) FROM events)").fetchone()
+            if size and (first != 1 or last != size):
+                raise integrity.IntegrityError("non-contiguous event positions")
         discovery_index._clear(conn, projector_version)
         discovery_index._genesis(conn, projector_version)
     if projector_version == "3":
