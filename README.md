@@ -59,6 +59,8 @@ event at or below zero must never be skipped.
 event even with matching progress or no legacy checkpoint.
 [Offline prompt sizing](design/assignment-063/README.md) reports exact
 provider body bytes and overage without calling an inference server.
+[Persistent worker study](design/assignment-064/README.md) compares process
+residency and traced allocations in paired offline read schedules.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 

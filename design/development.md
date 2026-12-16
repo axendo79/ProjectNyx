@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [064 residency probe](assignment-064/README.md) on
+`codex/assignment-064` compares two independent persistent workers
+across three revisions, three sizes and two schedules.
+
 The [063 prompt measurement](assignment-063/README.md) on
 `codex/assignment-063` reports exact adapter bytes and overflow. A
 parent frame measurement cannot substitute for that check.
@@ -327,7 +331,7 @@ completion markers with the maintainer.
 | P2 | Exercise interrupted backup recovery on target filesystems under separate approval. | Distinguish process exits from device power loss. Keep backups and external receipt custody independent. |
 | P2 | Revisit repeated matching if larger source trials justify it. | Preserve bounded memory, per-query citations, aggregate coverage and duplicate isolation. |
 | P2 | Check the offline kit on approved target machines. | Verify independent pins, exit behavior, cleanup, recovery and matching evidence before interpreting measurements. |
-| P2 | Remeasure sustained resident memory after the verifier lifetime fix. | Separate live allocations and process residency under concurrent agent workloads. Check saturation and interruption before changing any limits. |
+| P2 | Check sustained saturation and interrupted sessions on approved hardware before sizing deployments. | Repeat controlled schedules under documented load. Distinguish process residency, live allocations and host pressure. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |
 | P2 | Test adapter byte counts against real template and tokenizer limits only with approval. | Retain the complete parent selection, explicit abstentions and exact evidence. Report device and model versions. |

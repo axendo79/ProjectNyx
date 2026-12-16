@@ -100,6 +100,11 @@ successful retrieval of the exact pair. Response semantics remain open.
 body separately from parent and evidence bytes. Tokenizer limits and
 real server acceptance still require authorized target trials.
 
+[Persistent worker measurements](design/assignment-064/README.md)
+show lower traced allocation on one history after the lifetime fix.
+Resident memory did not fall in the same comparison. Sustained
+saturation and target-device behavior remain unverified.
+
 [Live discovery](design/assignment-060/README.md) now refuses a bad
 first position or malformed cursor identity. An interior gap requires
 explicit verification. A bounded query cannot certify a whole log.
