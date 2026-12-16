@@ -67,6 +67,8 @@ links for selected targets, including alternatives hidden by a single path.
 hash syntax checks with complete first-read costs.
 [JSON separator handling](design/assignment-067/README.md) preserves
 exact source citations across padded export records.
+[Conversation ranges](design/assignment-068/README.md) search selected
+complete records in a captured JSON array or JSON Lines export.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 

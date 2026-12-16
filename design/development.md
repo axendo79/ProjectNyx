@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [068 records reader](assignment-068/README.md) on
+`codex/assignment-068` accepts explicit conversation intervals and
+preserves original byte positions and unchecked record counts.
+
 The [067 separator fix](assignment-067/README.md) on
 `codex/assignment-067` recovered padded arrays and objects while
 preserving original source bytes, positions and invalid-input refusals.
@@ -338,7 +342,7 @@ completion markers with the maintainer.
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
 | P2 | Test whether concentrated histories can reduce repeated reference traversal. | Preserve every reported occurrence in order, independent map reconstruction and damage detection. Compare end-to-end and repeated reads. |
-| P2 | Assess large conversation exports outside the 256 KiB field budget. | Preserve exact original bytes, source offsets and coverage. Avoid automatic splitting, decompression and unsupported format guesses. |
+| P2 | Measure repeated selected intervals on larger arrays before changing extraction costs. | Retain strict whole-array grammar, receipt and byte checks. Leave oversize single groups unavailable. |
 | P2 | Check reproducible offline document testing on additional platforms. | Verify pinned decoder availability, negative cases and resource limits. Require separate review before processing real inputs. |
 | P2 | Exercise interrupted backup recovery on target filesystems under separate approval. | Distinguish process exits from device power loss. Keep backups and external receipt custody independent. |
 | P2 | Revisit repeated matching if larger source trials justify it. | Preserve bounded memory, per-query citations, aggregate coverage and duplicate isolation. |
