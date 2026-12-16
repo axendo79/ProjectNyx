@@ -61,6 +61,8 @@ event even with matching progress or no legacy checkpoint.
 provider body bytes and overage without calling an inference server.
 [Persistent worker study](design/assignment-064/README.md) compares process
 residency and traced allocations in paired offline read schedules.
+[Support review](design/assignment-065/README.md) shows all supplied
+links for selected targets, including alternatives hidden by a single path.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 

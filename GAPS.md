@@ -105,6 +105,11 @@ show lower traced allocation on one history after the lifetime fix.
 Resident memory did not fall in the same comparison. Sustained
 saturation and target-device behavior remain unverified.
 
+[Support review](design/assignment-065/README.md) preserves supplied
+alternatives under an explicit budget. It depends on a trusted reader.
+Three fabricated metadata substitutions could remain internally
+consistent. Loss of support leaves falsity undetermined.
+
 [Live discovery](design/assignment-060/README.md) now refuses a bad
 first position or malformed cursor identity. An interior gap requires
 explicit verification. A bounded query cannot certify a whole log.

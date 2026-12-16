@@ -1,0 +1,58 @@
+{
+    "provenance": "NEW independent public synthetic fixture from a standalone review of the Assignment 033 display. No asserted real relationships or recorded dependencies.",
+    "times": ["2026-12-01T00:00:00+00:00", "2026-12-01T00:01:00+00:00", "2026-12-01T00:02:00+00:00"],
+    "observations": {
+        "reading": {"first": "31", "aux": "32"},
+        "other": {"second": "41"},
+        "left-log": {"left": "51"},
+        "right-log": {"right": "52"},
+        "fuse": {"joint": "61", "loop": "62", "out": "63", "safe": "64"}
+    },
+    "query": {
+        "op": "trace",
+        "include_sources": true,
+        "dependencies": {
+            "left": ["first", "second"],
+            "right": ["first", "aux"],
+            "joint": ["left", "right", "loop", "revised", "safe"],
+            "loop": ["joint"],
+            "revised": ["first"],
+            "out": ["joint", "second"]
+        },
+        "signals": {"aux": "weakened"}
+    },
+    "targets": ["joint","out"],
+    "support_event": {
+        "first": "reading", "aux": "reading", "second": "other", "left": "left-log", "right": "right-log",
+        "joint": "fuse", "loop": "fuse", "out": "fuse", "safe": "fuse", "revised": "fix"
+    },
+    "ending_event": {"first": ["corrected_by", "fix", 7], "second": ["expired_at", "expire", 8]},
+    "selected_live": {
+        "aux": ["aux"], "first": ["first"], "second": ["second"],
+        "left": ["first","left"], "right": ["aux","right"], "revised": ["first","revised"],
+        "joint": ["aux","right","joint"], "out": ["second","out"], "loop": ["aux","right","joint","loop"]
+    },
+    "simple_live": {
+        "joint": [
+            ["aux","right","joint"],
+            ["first","left","joint"],
+            ["first","revised","joint"],
+            ["first","right","joint"],
+            ["second","left","joint"]
+        ],
+        "out": [
+            ["second","out"],
+            ["aux","right","joint","out"],
+            ["first","left","joint","out"],
+            ["first","revised","joint","out"],
+            ["first","right","joint","out"],
+            ["second","left","joint","out"]
+        ]
+    },
+    "slice_nodes": ["aux","first","joint","left","loop","out","revised","right","safe","second"],
+    "slice_edges": 13,
+    "cycle": ["joint","loop","joint"],
+    "unflagged": ["safe"],
+    "selected_events": ["reading","other","right-log","fuse","expire"],
+    "omitted_events": ["left-log","fix"]
+}
