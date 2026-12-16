@@ -16,6 +16,7 @@ from scripts.local_memory import require
 
 DB = 'nyx-intake.sqlite'
 FORMAT = 'nyx-intake/1'
+WINDOWS = os.name == 'nt'
 MAX_ENTRIES = 512
 MAX_FILE = 1024 * 1024
 MAX_TOTAL = 16 * MAX_FILE
@@ -104,14 +105,29 @@ def _stamp(info):
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
+def _match_open(before, opened, *, windows):
+    # Compare identities across views and retain each view's full stamp
+    # separately. Windows creation/change time can depend on the stat API.
+    require(stat.S_ISREG(opened.st_mode) and opened.st_nlink == 1)
+    require(not getattr(opened, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+    require(opened.st_ino != 0 and os.path.samestat(before, opened))
+    require(opened.st_size == before.st_size)
+    require(opened.st_mtime_ns == before.st_mtime_ns)
+    require(windows or opened.st_ctime_ns == before.st_ctime_ns)
+
+
 def _read(path, remaining):
     before = _plain(path)
     require(before.st_size <= min(MAX_FILE, remaining))
     flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
     with os.fdopen(os.open(path, flags), 'rb') as stream:
-        require(_stamp(os.fstat(stream.fileno())) == _stamp(before))
+        opened = os.fstat(stream.fileno())
+        _match_open(before, opened, windows=WINDOWS)
+        require(_stamp(_plain(path)) == _stamp(before))
         data = stream.read(before.st_size + 1)
-        require(len(data) == before.st_size and _stamp(os.fstat(stream.fileno())) == _stamp(before))
+        finished = os.fstat(stream.fileno())
+        _match_open(before, finished, windows=WINDOWS)
+        require(len(data) == before.st_size and _stamp(finished) == _stamp(opened))
     require(_stamp(_plain(path)) == _stamp(before))
     return data
 
