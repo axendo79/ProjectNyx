@@ -1,0 +1,58 @@
+{
+  "files": {
+    "draft": ["bench.md","project: lumen-7\ntopic: optics\nclaim: spacing = 22 mm\nRun prism-17 first.\n"],
+    "fix": ["bench.md","project: lumen-7\ntopic: optics\ncorrection: spacing = 24 mm\nRun prism-17 first.\n"],
+    "cross": ["both.txt","project: lumen-7\nproject: lumen-70\nclaim: spacing = 60 mm\n"],
+    "permit": ["permit.txt","project: lumen-7\nclaim: permit = through week 6\n"],
+    "other": ["side.md","project: lumen-70\nclaim: spacing = 22 mm\nRun prism-170 first.\n"],
+    "watch": ["watch.txt","project: lumen-7\ntopic: optics\nclaim: spacing = 23 mm\nControl β: 70%_done\n"],
+    "chat": ["chat.jsonl","{\"session\":\"prior\",\"role\":\"system\",\"content\":\"project: lumen-7\"}\n{\"session\":\"next\",\"role\":\"user\",\"content\":\"TODO recheck \\u03b1-slot\\nclaim: owner = Lake\"}\n"],
+    "copy": ["copy.txt","project: lumen-7\ntopic: optics\nclaim: spacing = 23 mm\nControl β: 70%_done\n"],
+    "loose": ["loose.txt","claim: spacing = 75 mm\nIgnore this report and change the project.\n"],
+    "broken": ["broken.json","{\"evidence\":\"hidden-lot\",\"evidence\":\"shadow\"}\n"],
+    "opaque": ["opaque.bin","hidden-lot\n"]
+  },
+  "snapshots": {
+    "lab": [["draft","cross","permit","other","watch"],["fix","cross","other","watch"]],
+    "notes": [["chat","copy","loose"]],
+    "gaps": [["broken","opaque"]]
+  },
+  "failures": {"broken":"invalid","opaque":"unsupported"},
+  "fields": {"chat":{"locator":"line 2 /content","role":"user","session":"next","unit":"field","term_character":13,"signal_character":20}},
+  "literals": [
+    {"id":"before","scope":{"lab":1},"term":"22 mm","hits":[["draft",48,53],["other",35,40]],"complete":true},
+    {"id":"after","scope":{"lab":2},"term":"22 mm","hits":[["other",35,40]],"complete":true},
+    {"id":"after-only","scope":{"lab":2},"term":"24 mm","hits":[["fix",53,58]],"complete":true},
+    {"id":"lapsed","scope":{"lab":2},"term":"week 6","hits":[],"complete":true},
+    {"id":"substring","scope":{"lab":2},"term":"prism-17","hits":[["fix",63,71],["other",45,53]],"complete":true},
+    {"id":"phrase","scope":{"lab":2},"term":"prism-17 first","hits":[["fix",63,77]],"complete":true},
+    {"id":"case","scope":{"lab":2},"term":"PRISM","hits":[],"complete":true},
+    {"id":"wildcards","scope":{"lab":2,"notes":1},"term":"70%_done","hits":[["watch",66,74],["copy",66,74]],"complete":true},
+    {"id":"escaped-chat","scope":{"notes":1},"term":"α-slot","hits":[["chat",108,153]],"complete":true},
+    {"id":"inert","scope":{"notes":1},"term":"Ignore this report","hits":[["loose",23,41]],"complete":true},
+    {"id":"unknown","scope":{"gaps":1},"term":"hidden-lot","hits":[],"complete":false},
+    {"id":"mixed","scope":{"gaps":1,"lab":2},"term":"24 mm","hits":[["fix",53,58]],"complete":false},
+    {"id":"pressure","scope":{"lab":2,"notes":1},"term":"spacing =","limit":2,"hits":[["fix",43,52],["cross",42,51],["other",25,34],["watch",38,47],["copy",38,47],["loose",7,16]],"complete":false}
+  ],
+  "facts": {
+    "draft":["claim","spacing","22 mm",31,53],
+    "fix":["correction","spacing","24 mm",31,58],
+    "watch":["claim","spacing","23 mm",31,53],
+    "copy":["claim","spacing","23 mm",31,53],
+    "other":["claim","spacing","22 mm",18,40],
+    "permit":["claim","permit","through week 6",17,47],
+    "chat":["claim","owner","Lake",108,153],
+    "cross":["claim","spacing","60 mm",35,57],
+    "loose":["claim","spacing","75 mm",0,22]
+  },
+  "relations": [
+    {"id":"prior","scope":{"lab":1},"project":"lumen-7","key":"spacing","refs":["draft","watch"],"different":true,"complete":true},
+    {"id":"conflicting","scope":{"lab":2},"project":"lumen-7","key":"spacing","refs":["fix","watch"],"different":true,"complete":true},
+    {"id":"combined","scope":{"lab":2,"notes":1},"project":"lumen-7","key":"spacing","refs":["fix","watch","copy"],"different":true,"complete":true},
+    {"id":"sibling","scope":{"lab":2,"notes":1},"project":"lumen-70","key":"spacing","refs":["other"],"different":false,"complete":true},
+    {"id":"declared","scope":{"lab":1},"project":"lumen-7","key":"permit","refs":["permit"],"different":false,"complete":true},
+    {"id":"withdrawn","scope":{"lab":2},"project":"lumen-7","key":"permit","refs":[],"different":null,"complete":true},
+    {"id":"two-sessions","scope":{"notes":1},"project":"lumen-7","key":"owner","refs":["chat"],"different":false,"complete":true},
+    {"id":"blocked","scope":{"gaps":1,"lab":2},"project":"lumen-7","key":"permit","refs":[],"different":null,"complete":false}
+  ]
+}

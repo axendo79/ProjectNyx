@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [047 context reader](assignment-047/README.md) on
+`codex/assignment-047` accounts for the encoded response and withholds
+a comparison as a unit when it would not fit.
+
 The [046 staging recovery commands](assignment-046/README.md) on
 `codex/assignment-046` reconstruct all revisions in a fresh catalog.
 They require a trusted receipt map and separately supplied backup digest.

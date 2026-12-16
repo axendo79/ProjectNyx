@@ -118,6 +118,26 @@ to use. Inspect the original citations and coverage before making any
 decision. Supply repeated `--expected collection=receipt` for all scopes
 to check trusted pins. See [review limits](../../design/assignment-044/README.md).
 
+## Select context for a trusted parent
+
+Continue the disagreement example. Choose one selector and pass an
+explicit budget. All returned excerpts and values remain untrusted.
+
+```bash
+python -IBS scripts/intake_context.py "$lab/stage" lab@2 chat@1 notes@1 \
+  --term '0.26 mm' --max-bytes 4096
+python -IBS scripts/intake_context.py "$lab/stage" notes@1 \
+  --project mount --key gap --max-bytes 4096
+python -IBS scripts/intake_context.py "$lab/stage" notes@1 \
+  --project mount --key gap --limit 1
+```
+
+Expect three excerpts, then two declarations, then zero displayed
+declarations and two omissions. Check the source receipts, raw or
+rendered citation type, excluded claims and coverage. The application
+never chooses a winner. Review [context limits](../../design/assignment-047/README.md)
+before handing any data to a separate application.
+
 ## Back up and restore a synthetic history
 
 This independent example starts a new two-revision catalog. Use a

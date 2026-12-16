@@ -22,6 +22,8 @@ these formats refer to rendered text and the original file digest.
 topic and project leads and explicit value differences for inspection.
 [Backup and restore](design/assignment-046/README.md) verify complete
 staging histories against separately retained receipts and digests.
+[Bounded context](design/assignment-047/README.md) returns excerpts or
+a complete group of competing declarations with omission counts.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 

@@ -94,7 +94,7 @@ def test_search_rules_originals_and_separate_rendered_coordinates(tmp_path,monke
     home, root, pin = stage(tmp_path,{'a.docx':office.docx(),'b.docx':office.docx(),
                                       'other.odt':office.odt(),'unreadable.pdf':office.pdf()})
     extra = tmp_path/'note.md'
-    extra.write_text('project: shelf\nCafé '+office.TOPIC,encoding='utf8')
+    extra.write_bytes(('project: shelf\nCafé '+office.TOPIC).encode('utf-8'))
     other = intake.scan(home,'other',extra)['receipt']
     called = []
     original = review.documents.extract
