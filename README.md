@@ -53,6 +53,8 @@ positions before clients claim session completeness.
 position range before replacing an enrolled publication.
 [Live anchor checks](design/assignment-060/README.md) cover cursor
 identities, first positions and detail handles.
+[Replay origin](design/assignment-061/README.md) explains why a stored
+event at or below zero must never be skipped.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 

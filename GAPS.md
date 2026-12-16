@@ -88,8 +88,11 @@ enrolled or explicitly requested older discovery histories.
 
 [Enrolled rebuild](design/assignment-059/README.md) now checks the full
 position range before replacing older discovery indexes. Nonpositive
-rows can still masquerade as an empty log on unindexed recovery. Four
-synthetic all-negative retry responses failed on both revisions.
+rows also caused silent omissions on unindexed recovery.
+[Empty-prefix reads](design/assignment-061/README.md) now refuse them.
+Twenty unindexed verifier results still disagreed with full reads.
+Negative publication positions can prevent a client response after
+successful retrieval of the exact pair. Response semantics remain open.
 
 [Live discovery](design/assignment-060/README.md) now refuses a bad
 first position or malformed cursor identity. An interior gap requires

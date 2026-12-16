@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [061 lower bound](assignment-061/README.md) on
+`codex/assignment-061` protects full reads, first publication and
+stage-two rebuild without reinterpreting old positive gaps.
+
 The [060 anchor guard](assignment-060/README.md) on
 `codex/assignment-060` checks first positions and cursor identities
 before serving live pages or resolving detail handles.
@@ -309,8 +313,6 @@ completion markers with the maintainer.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P1 | Unindexed full reads can omit all nonpositive positions. | Check zero as an empty-prefix sentinel, preserve positive sparse legacy behavior and test rollback before any cutoff. |
-| P2 | Four client retry responses failed on negative append tips. | Distinguish exact receipt retrieval from positional status and verified evidence. Preserve retry semantics and never invent a checkpoint. |
 | P1 | Compare ordinary unindexed verifier results against full-read rejection at the empty prefix. | Cover valid progress, missing legacy checkpoints, overlapping failures and positive sparse controls. |
 | P2 | Attribute remaining first-query CPU under longer histories. | Preserve independent full-log checks and include first, repeated and damaged reads. |
 | P2 | Assess large conversation exports outside the 256 KiB field budget. | Preserve exact original bytes, source offsets and coverage. Avoid automatic splitting, decompression and unsupported format guesses. |
@@ -331,6 +333,7 @@ completion markers with the maintainer.
 | Open decision | Safe work that can continue | Hold until resolved |
 | --- | --- | --- |
 | Maintainer integration order and ADR 0036/0037 completion | Review branches, tests and evidence | Marker commits and integration |
+| [Retry with an invalid publication position](assignment-061/README.md) | Retain the request, distinguish exact pair recovery from verified status and preserve refusal | Decide whether the client must remain unavailable or may return a receipt with an explicit unverified status. Specify its fields and consumer behavior first. |
 | Host trust, key custody, access control and operator responsibilities | Disposable local trials with explicit roles and redacted diagnostics | Live data, exposed listeners and remote credentials |
 | Backup custody, freshness and retention objectives | Synthetic copy comparisons against external receipts | Production recovery guarantees, deletion or rollback policy |
 | Admitted source types and application mappings | Existing ordinary synthetic observations and read-only adapter checks | New evidence classes or silently relabeled sources |
