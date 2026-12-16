@@ -37,6 +37,8 @@ Synthetic fixture writes remain separate from document staging.
 synthetic cases in disposable workers with redacted output.
 [Validation history](design/assignment-052/README.md) can resume a
 pinned partial run in a fresh directory and compare two completed runs.
+[Offline kit](design/assignment-053/README.md) packages those checks
+for an isolated CPython interpreter with SQLite.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 
