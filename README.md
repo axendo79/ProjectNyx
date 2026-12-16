@@ -20,6 +20,8 @@ and ODT paragraphs and optionally PDF pages on Linux. Citations for
 these formats refer to rendered text and the original file digest.
 [Collection review](design/assignment-044/README.md) groups duplicates,
 topic and project leads and explicit value differences for inspection.
+[Backup and restore](design/assignment-046/README.md) verify complete
+staging histories against separately retained receipts and digests.
 Use stable, closed source files. Review the Windows capture checks
 in the same trial before any local use.
 

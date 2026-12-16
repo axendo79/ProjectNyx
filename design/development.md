@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [046 staging recovery commands](assignment-046/README.md) on
+`codex/assignment-046` reconstruct all revisions in a fresh catalog.
+They require a trusted receipt map and separately supplied backup digest.
+
 The [045 verifier lifetime fix](assignment-045/README.md) on
 `codex/assignment-045` breaks a temporary recursive reference after
 every root reconstruction. The full independent audit remains in place.
@@ -252,7 +256,7 @@ completion markers with the maintainer.
 | P1 | Early historical cutoffs still validate the full suffix. Attribute work separately to decoding, verification, reconstruction and display. | Compare real complete and damaged suffixes against independent replay. Preserve validation precedence and raw bytes. |
 | P2 | Exercise additional chat export layouts against explicit selectors. | Distinguish unsupported metadata, fragments, branches and unavailable turns. Preserve selected original bytes. |
 | P2 | Check reproducible offline document testing on additional platforms. | Verify pinned decoder availability, negative cases and resource limits. Require separate review before processing real inputs. |
-| P1 | Verify staging backup, interruption and restoration against separately pinned receipts. | Check every revision, byte and source citation on a fresh destination. Refuse stale, unsafe and damaged copies. |
+| P2 | Exercise interrupted backup recovery on target filesystems under separate approval. | Distinguish process exits from device power loss. Keep backups and external receipt custody independent. |
 | P1 | Compare a bounded source context with simpler recall controls. | Count missing and wrong citations, measured bytes, time and repeated work. Preserve competing evidence and signal omissions. |
 | P2 | Remeasure sustained resident memory after the verifier lifetime fix. | Separate live allocations and process residency under concurrent agent workloads. Check saturation and interruption before changing any limits. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
