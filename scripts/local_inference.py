@@ -40,7 +40,7 @@ class Agent:
         return wire.call(self.port, self.token, memory.encode(frame).encode())
 
 
-def body(config, result, question):
+def _encode_prompt(config, result, question):
     config = configuration(config)
     if not isinstance(question, str) or not question.strip():
         raise ValueError('question required')
@@ -51,8 +51,24 @@ def body(config, result, question):
         data['options'] = dict(num_predict=limits['generation_tokens'])
     else:
         data['max_tokens'] = limits['generation_tokens']
-    encoded = memory.encode(data).encode()
-    if len(encoded) > limits['max_input_bytes']:
+    return memory.encode(data).encode(), limits['max_input_bytes']
+
+
+def prompt_size(config, result, question):
+    """Count the exact request body for a trusted parent's recall, without transport.
+
+    The caller keeps the evidence and selector. This does not estimate tokens
+    or certify that the provider will accept the prompt.
+    """
+    encoded, limit = _encode_prompt(config, result, question)
+    size = len(encoded)
+    return dict(encoded_bytes=size, limit_bytes=limit, remaining_bytes=max(0, limit - size),
+                excess_bytes=max(0, size - limit), fits=size <= limit)
+
+
+def body(config, result, question):
+    encoded, limit = _encode_prompt(config, result, question)
+    if len(encoded) > limit:
         raise ValueError('encoded prompt exceeds local budget')
     return encoded
 
