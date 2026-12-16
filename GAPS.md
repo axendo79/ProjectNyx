@@ -62,6 +62,10 @@ actual hardware, disk quotas or deployment isolation.
 [Validation history](design/assignment-052/README.md) requires external
 digest custody and stable private directories. Host load and hardware
 can differ even when runtime and workload fingerprints match.
+
+[Offline kit](design/assignment-053/README.md) integrity depends on a
+trusted launcher, verified commit and independently held packet hash.
+Target device testing and real inference still require separate approval.
 Windows metadata comparison and ZIP fixture portability are tracked in
 [the 044 review](design/assignment-044/README.md). A local Linux simulation
 cannot establish availability on a particular Windows filesystem.

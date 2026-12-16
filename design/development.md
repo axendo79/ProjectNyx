@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [053 offline kit](assignment-053/README.md) on
+`codex/assignment-053` transports 55 public source files and runs the
+fixed synthetic checks without a service installation.
+
 The [052 history runner](assignment-052/README.md) on
 `codex/assignment-052` preserves completed checks through interruption
 and recommends follow-up on verified observations.
@@ -282,7 +286,7 @@ completion markers with the maintainer.
 | P2 | Check reproducible offline document testing on additional platforms. | Verify pinned decoder availability, negative cases and resource limits. Require separate review before processing real inputs. |
 | P2 | Exercise interrupted backup recovery on target filesystems under separate approval. | Distinguish process exits from device power loss. Keep backups and external receipt custody independent. |
 | P2 | Attribute repeated work in large multi-query reviews. | Check retained memory and CPU at the admission boundaries against the slower 512-file sample. Keep calls and snapshots isolated. |
-| P1 | Package the offline checks for a separate trusted machine. | Compare pinned public blobs, repeatable builds, isolated execution and recovery without installing the service. |
+| P2 | Check the offline kit on approved target machines. | Verify independent pins, exit behavior, cleanup, recovery and matching evidence before interpreting measurements. |
 | P2 | Remeasure sustained resident memory after the verifier lifetime fix. | Separate live allocations and process residency under concurrent agent workloads. Check saturation and interruption before changing any limits. |
 | P2 | Early node release reduced peak allocation but sometimes took more CPU. Recheck the tradeoff on dedicated target hardware before tuning other paths. | Report timing distributions and process memory in addition to traced allocations, with complete audited outputs. |
 | P2 | A selected review path may hide another support route. Compare path display against a complete caller-supplied synthetic graph. | Quantify omitted alternatives and attribution under a caller budget. Preserve explicit missing evidence and uncertainty. |
