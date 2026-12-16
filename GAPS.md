@@ -28,6 +28,10 @@ Verifying the full captured history costs time and storage on rescans.
 formats. Roles and sessions come from untrusted text. Escaped fields
 can require a whole encoded field as evidence. No general export
 schema, message identity or browser rendering is inferred.
+[Document extraction](design/assignment-043/README.md) cannot establish
+visual or whole-document completeness. PDF support needs a pinned
+optional reader on Linux. Untrusted third-party documents, production
+isolation, OCR and hardware validation remain outside this experiment.
 
 ## Historical audit cost — open
 

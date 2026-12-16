@@ -82,6 +82,22 @@ the result. Account for skipped files and result limits before relying
 on coverage. The CLI selects revisions. The Python reader also accepts
 a trusted `expected` receipt map for every requested collection.
 
+## Inspect an Office or PDF body
+
+After scanning a disposable synthetic collection, select its exact
+revision and a literal relative path from the manifest. Supply the
+receipt from your trusted capture record. For example, with a fixture
+named `guide.docx` in collection `manuals` use
+
+```bash
+python -IBS scripts/intake_documents.py "$lab/stage" manuals 1 guide.docx --expected "$receipt"
+```
+
+The command returns JSON with selected paragraphs. For PDF supply
+`--pdf-wheel "$WHEEL"` on Linux. The [offline example](../../design/assignment-043/README.md)
+creates synthetic documents and checks every citation. Treat omissions
+as unknown. The reader never establishes complete document coverage.
+
 ## Interpret the result
 
 - A scan enumerates up to 512 descendants, 12 levels, 1 MiB per file
