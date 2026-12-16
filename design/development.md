@@ -7,6 +7,10 @@ and follow the repository reading order on each new checkout.
 
 ## Current state
 
+The [062 independent check](assignment-062/README.md) on
+`codex/assignment-062` covers invalid first positions even with valid
+later progress. Healthy prior reports matched.
+
 The [061 lower bound](assignment-061/README.md) on
 `codex/assignment-061` protects full reads, first publication and
 stage-two rebuild without reinterpreting old positive gaps.
@@ -313,7 +317,6 @@ completion markers with the maintainer.
 
 | Order | Evidence and next action | Exit check |
 | --- | --- | --- |
-| P1 | Compare ordinary unindexed verifier results against full-read rejection at the empty prefix. | Cover valid progress, missing legacy checkpoints, overlapping failures and positive sparse controls. |
 | P2 | Attribute remaining first-query CPU under longer histories. | Preserve independent full-log checks and include first, repeated and damaged reads. |
 | P2 | Assess large conversation exports outside the 256 KiB field budget. | Preserve exact original bytes, source offsets and coverage. Avoid automatic splitting, decompression and unsupported format guesses. |
 | P2 | Check reproducible offline document testing on additional platforms. | Verify pinned decoder availability, negative cases and resource limits. Require separate review before processing real inputs. |
