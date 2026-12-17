@@ -77,3 +77,35 @@ Merge and split handlers remain unimplemented; current stage limits are governed
 Event-sourced store. Layer A is append-only. fold is equivalent to
 replay-from-genesis, an executable invariant rather than an aspiration. Any
 change that makes replay non-deterministic is wrong regardless of what it fixes.
+
+## Recovery for a fresh agent
+
+As of 17 December 2026, follow the reading order above. Check HEAD,
+worktree state and actual PR ancestry. Main cc7a0e3 is the merged baseline.
+The development stack runs from #34 through #104 at 852bd9e on
+codex/assignment-070. Separate review lines #29 and #33 do not replace it.
+Newer documentation PRs do not change runtime status.
+
+Use the [install steps](README.md#install-and-run-the-suite) with SQLite
+FTS5. The December 17 Windows suites passed 2,234 tests on main and 3,816
+on the draft, each with nine projector-specific skips. Use separate environments.
+The durable log preserves provenance. Recency cannot settle a contradiction.
+Trace one corrected candidate to original support and its ending under ADRs
+0034 and 0035. The supplied reason cannot establish a model diagnosis.
+Keep the R4 public-corpus restriction in [GAPS](GAPS.md). Use invented cases.
+
+Next compare the decision-to-code map with the selected revision. On the draft
+read the existing prioritized backlog in design/development.md and inspect the
+070 depth regression before proposing performance work. The maintainer owns
+integration order, missing authority markers and unresolved semantics.
+No merge or migration follows from a passing test.
+
+## Close every development assignment
+
+Update the current status and recovery notes before closing work. Record
+base and development revisions, changes, failed and rejected alternatives
+with reasons, checks and skips, dependencies, unresolved risks, owner
+decisions and the smallest safe next step. Preserve previous findings.
+Separate proposal, authorization, implementation and verification. Exclude
+private records and credentials. For read-only tasks provide the update
+separately and flag pending documentation. A handoff grants no authority.

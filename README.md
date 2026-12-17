@@ -6,6 +6,19 @@ contains a Python/SQLite implementation of the legacy walking skeleton and
 [stage two](decisions/0023-stage-two-contract.md), exercised through Python APIs,
 a read-only inspection CLI, and tests.
 
+## Read a correction
+
+On main, projector 3 can correct a named candidate. Follow the original
+support, the `corrected_by` relation and the new candidate's support.
+Read the correction event for the supplied reason. It records what the
+writer stated and cannot establish why an assistant made a mistake.
+See [ADR 0034](decisions/0034-forward-state-transitions.md) and the
+[implementation boundaries](decisions/0035-adr-0034-implementation-boundaries.md).
+
+The [development stack through draft #104](https://github.com/axendo79/ProjectNyx/pull/104)
+includes separate synthetic client and recovery exercises. Its projector 4
+examples require that draft checkout. Keep existing stores separate.
+
 ## Model and current implementation
 
 **Layer A** is the durable event log. SQLite triggers prevent updates and deletes
