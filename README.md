@@ -6,6 +6,15 @@ contains a Python/SQLite implementation of the legacy walking skeleton and
 [stage two](decisions/0023-stage-two-contract.md), exercised through Python APIs,
 a read-only inspection CLI, and tests.
 
+## Check what a client receives
+
+Start with the [continuity checks](design/development.md#continuity-checks)
+and the [synthetic client](scripts/agent_demo.py). Compare the original
+event, the corrected live value and the evidence in the outgoing request.
+The demo uses mock replies. The [operations adapter](scripts/operation_memory.py)
+returns matching revisions for a caller to interpret. A successful lookup
+alone says nothing about which answer a client will give.
+
 ## Experimental document staging
 
 [Capture a synthetic folder](examples/local/INTAKE.md), retain exact
