@@ -376,8 +376,9 @@ Keep ordinary recall as a control throughout.
    13 with the same event hash as the receipt. The supplied reason
    lives on the correction event. The live evidence alone omits it.
    Reject a stale selection, missing lineage or invented diagnosis.
-   The mock request check leaves both directions of LM Studio and Codex
-   handoff unverified. Before testing either direction, agree on actor
+   The [subsequent handoff](continuity-trials.md#bidirectional-development-handoff)
+   tested both directions with constrained synthetic records and a trusted
+   parent. For any wider use, agree on actor
    mapping and permitted disclosures with the [trusted parent](../examples/local/README.md#local-inference-and-development-agents).
    Require the receiving client to cite the same source and distinguish
    an unavailable reason from one it actually received.
@@ -442,3 +443,21 @@ decision only after explicit authorization and any required ratification.
 ## Synthetic handoff evidence
 
 The [December trials](continuity-trials.md) preserve failed answers and distinguish delivery from uptake. Existing decision gates still apply.
+
+### Decision integrity
+
+The [saved-answer audit and separate trial](decision-integrity.md) cover
+the numerical failure and the offline portion of continuity check 3.
+ACC-lite is the existing derivation validator design in architecture
+section 5 and the audit-demotion note. Pre-delivery use remains untested.
+First compare a saved
+request and supported limit with the receiver's stated limit, fit and
+decision on paper. Check both correction directions and an unresolved
+permission. A check that accepts an inconsistent answer or rejects a
+consistent answer needs a recorded counterexample. Count missed errors
+and false alarms separately, including coherent decisions based on a
+misread limit. Preserve the original answer in every case.
+
+The maintainer owns any decision to intercept an answer, resolve conflicting
+authority, change client behavior or advance Dream. No changes to the
+projector or activation policy follow from a receiver error.

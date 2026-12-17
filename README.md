@@ -15,6 +15,11 @@ The demo uses mock replies. The [operations adapter](scripts/operation_memory.py
 returns matching revisions for a caller to interpret. A successful lookup
 alone says nothing about which answer a client will give.
 
+In one synthetic handoff the client reported a corrected maximum of 19
+and still said 30 fit. It denied publication separately. The
+[Decision Integrity audit](design/decision-integrity.md) traces that answer
+and compares retrieval, interpretation and decisions in a separate trial.
+
 ## Experimental document staging
 
 [Capture a synthetic folder](examples/local/INTAKE.md), retain exact

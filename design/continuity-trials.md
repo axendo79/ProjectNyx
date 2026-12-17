@@ -138,3 +138,7 @@ No global startup memory, independent authorization or automatic workflow
 is demonstrated. All four logs verified before and after, with unchanged
 pinned evidence. Next review the incorrect grant and distinguish unsupported
 decisions from noncanonical strings before authorizing any larger study.
+
+The subsequent [Decision Integrity review](decision-integrity.md) traced
+that grant to the full-context receiver's numerical answer. It retained
+the earlier scores and tested a separate set of synthetic decisions.
