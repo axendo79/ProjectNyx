@@ -438,3 +438,7 @@ vocabularies, private storage and source trust need separate decisions.
 
 Keep private review details out of public records. Record any changed
 decision only after explicit authorization and any required ratification.
+
+## Synthetic handoff evidence
+
+The [December trials](continuity-trials.md) preserve failed answers and distinguish delivery from uptake. Existing decision gates still apply.
