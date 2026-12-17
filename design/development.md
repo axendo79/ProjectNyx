@@ -361,6 +361,64 @@ completion markers with the maintainer.
 | P2 | Check package integrity and compatibility on target devices after operator approval. | Record actual OS, Python, SQLite, memory pressure and restart results. Preserve independent trust and data backups. |
 | P2 | Parent-bound recall is available. External applications still need actor and source mappings and disclosure review. | Use explicit attribution, refuse unsupported source classes, and keep other systems optional. |
 
+### Continuity checks
+
+These are proposed checks within the backlog. Existing priorities and
+approval gates stand. Use invented inputs under the [R4 restriction](../GAPS.md#corpus-restriction--r4-policy-in-force-erasure-unbuilt).
+Keep ordinary recall as a control throughout.
+
+1. **Trace one correction first.** Main ships projector 3 under
+   [0034](../decisions/0034-forward-state-transitions.md) as amended by
+   [0035](../decisions/0035-adr-0034-implementation-boundaries.md).
+   The draft [agent demo](../scripts/agent_demo.py) exercises projectors
+   3 and 4. After restart and restore, check that 31 still cites
+   `fixture/reading`, `fix` ends `first`, and the live request carries
+   13 with the same event hash as the receipt. The supplied reason
+   lives on the correction event. The live evidence alone omits it.
+   Reject a stale selection, missing lineage or invented diagnosis.
+   The mock request check leaves both directions of LM Studio and Codex
+   handoff unverified. Before testing either direction, agree on actor
+   mapping and permitted disclosures with the [trusted parent](../examples/local/README.md#local-inference-and-development-agents).
+   Require the receiving client to cite the same source and distinguish
+   an unavailable reason from one it actually received.
+2. **Test changing goals separately from ranking.** Given explicit
+   replacement and expiry, read a weekly Monday reminder twice, move it
+   to Friday, then revoke it. The repeated read must leave the log tip
+   unchanged. Expect only Friday after replacement and no live reminder
+   after revocation. A stale reminder fails. This tests ordinary claims.
+   Modeling an objective and deciding when to act on it require separate
+   designs. The [activation proposal](temporal-activation-direction.md)
+   concerns retrieval bias. It remains unratified and grants no authority
+   for a wider Claustrum proposal. Under [0026](../decisions/0026-usage-is-not-evidence.md)
+   repeated use cannot add evidence.
+3. **Defer personality continuity.** [Architecture section 13](../spec/NYX_ARCHITECTURE.md)
+   leaves emergence and drift unresolved. Decide whether inferred states
+   may support self-reference before defining a monitor. With a fixed
+   source and one conflicting request, compare input preparation alone,
+   deterministic contradiction checks, review before delivery and later
+   analysis in separate trials. Record voice separately from consistent
+   decisions and justified disagreement. Fail unsupported familiarity or
+   a changed decision without new grounds. Retrospective detection cannot
+   count as prevention.
+4. **Review Dream on paper.** Archived synthesis supplies no current
+   emission contract. [0029](../decisions/0029-dream-emission-semantics.md)
+   remains proposed. Before implementation resolve the [open contracts](../GAPS.md#dream-emission-semantics-and-operational-contracts)
+   for emission identity and storage, Inquiry Yield and its denominator,
+   expiry and subsequent resolution. Trace one question about a corrected
+   claim through expiry and later independent observation. Preserve the
+   original lineage, speaker and authorization separately. A copied report
+   or generated question must never count as independent corroboration.
+   Fail any trace that promotes an emission or loses the open question
+   without an explicit disposition.
+
+For every comparison fix the evidence budget, unseen synthetic cases and
+acceptance rule first. Compare reset, verbatim history, recent turns,
+exact lookup and Nyx. Retain each repeat, including failures. Separate
+search, delivered evidence, first use, later success, resupply, false
+commitments and false reminders. Charge extra context and review passes
+for their time and cost. Require an improvement over ordinary recall
+before recommending either.
+
 ## Consolidated decision register
 
 | Open decision | Safe work that can continue | Hold until resolved |
@@ -380,3 +438,7 @@ vocabularies, private storage and source trust need separate decisions.
 
 Keep private review details out of public records. Record any changed
 decision only after explicit authorization and any required ratification.
+
+## Synthetic handoff evidence
+
+The [December trials](continuity-trials.md) preserve failed answers and distinguish delivery from uptake. Existing decision gates still apply.
