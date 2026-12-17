@@ -99,7 +99,11 @@ read the existing prioritized backlog in design/development.md and inspect the
 070 depth regression before proposing performance work. The maintainer owns
 integration order, missing authority markers and unresolved semantics.
 No merge or migration follows from a passing test.
-See the [December trials](design/continuity-trials.md) for handoff limits.
+See the [December trials](design/continuity-trials.md) and the
+[decision audit](design/decision-integrity.md) for handoff limits.
+The saved numerical error has been reviewed. Check a recorded decision
+against the supported cap and the client's stated cap separately.
+Preserve first attempts. Offline checks grant no operational authority.
 
 ## Close every development assignment
 
